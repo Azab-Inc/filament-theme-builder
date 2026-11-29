@@ -15,7 +15,7 @@ import * as themeValidation from '@/utils/theme-validation'
 import * as vanillaCssExport from '@/utils/vanilla-css-export'
 import { describe, expect, it } from 'vitest'
 
-const migratedRuntimeExports = {
+const migratedRuntimeExports: Record<string, readonly string[]> = {
   foundationDefaults: ['createDefaultCurrentThemeState', 'createDefaultFoundationState', 'createDefaultThemeState', 'densityPreset'],
   foundationRecovery: ['legacyRecoveryError', 'restoreLegacyTheme'],
   foundationProjection: ['projectFoundations'],
@@ -25,7 +25,7 @@ const migratedRuntimeExports = {
   inspectorProtocol: ['INSPECTOR_PROTOCOL_VERSION', 'isInspectorCommand', 'isInspectorEvent', 'isInspectorTargetEvidence', 'isPreviewThemeRejection', 'resolveInspectorTarget'],
   paletteGenerator: ['generatePalette', 'applyPaletteOverrides', 'resetPaletteShade'],
   panelBrandingExport: ['exportPanelBrandingJson', 'exportPanelProviderBrandingPhp'],
-  panelBrandingValidation: ['createDefaultPanelBrandingSettings', 'validatePanelBrandingSettings', 'classifyPanelBrandingSetting'],
+  panelBrandingValidation: ['createDefaultPanelBrandingSettings', 'validatePanelBrandingSettings', 'classifyPanelBrandingSetting', 'resetPanelBrandingSetting', 'updatePanelBrandingSetting'],
   rawOverrideValidation: ['ALL_RAW_VISUAL_PROPERTIES', 'validateRawSelector', 'classifyRawSelector', 'proposeRawSelector', 'validateRawElementOverride', 'validateRawOverrides'],
   themeResolver: ['readPadding', 'resolvePadding', 'resolveThemeValue'],
   themeSerialization: ['serializeCanonicalTheme', 'serializeTheme', 'deserializeTheme'],

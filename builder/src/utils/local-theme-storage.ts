@@ -1,4 +1,4 @@
-import type { LocalThemeHistory, LocalThemeHistoryInput, LocalThemeLoadResult, LocalThemeRecord, StorageOperationResult } from '@/models/local-theme.model'
+import type { LocalThemeCollection, LocalThemeHistory, LocalThemeHistoryInput, LocalThemeLoadResult, LocalThemeRecord, LocalThemeRecoveredRecords, StorageOperationResult } from '@/models/local-theme.model'
 import type { ThemeState, ThemeStateInput, ThemeStateCurrent } from '@/models/theme.model'
 import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { parseLocalThemeCollection, parseLocalThemeHistory } from '@/utils/local-theme-validation'
@@ -21,21 +21,27 @@ export function validateLocalThemeState(value: unknown): ThemeStateCurrent | nul
 }
 export function themeStateKey(id: string): string { assertLocalThemeId(id); return `ftb-theme:${id}` }
 export function themeHistoryKey(id: string): string { assertLocalThemeId(id); return `ftb-theme-history:${id}` }
-export function loadLocalThemeCollection(storage: Storage): LocalThemeLoadResult {
+export function loadLocalThemeCollection(storage: Storage, activeStorage: Storage = storage): LocalThemeLoadResult {
   try {
-    const rawIndex = storage.getItem(INDEX)
-    const indexed = parseIndex(rawIndex)
-    const indexError = rawIndex !== null && indexed === null ? 'Theme index was repaired' : null
-    const activeId = storage.getItem(ACTIVE)
-    const recovered = recoverLocalThemeRecords(storage, indexed ?? [], validateState, (id, state, history) => writeAndVerifyLocalTheme(storage, id, state, history))
+    const rawIndex: string | null = storage.getItem(INDEX)
+    const indexed: LocalThemeRecord[] | null = parseIndex(rawIndex)
+    const indexError: string | null = rawIndex !== null && indexed === null ? 'Theme index was repaired' : null
+    const activeId: string | null = activeStorage.getItem(ACTIVE) ?? storage.getItem(ACTIVE)
+    const recovered: LocalThemeRecoveredRecords = recoverLocalThemeRecords(storage, indexed ?? [], validateState, (id, state, history) => writeAndVerifyLocalTheme(storage, id, state, history))
     if (!recovered.records.length) return failedLocalThemeLoad(createDefaultCurrentThemeState(), indexed ? 'Theme records are invalid' : 'Theme index is missing or invalid')
-    const nextActiveId = activeId && recovered.records.some((theme) => theme.id === activeId) ? activeId : recovered.records[0]!.id
-    const active = recovered.values.get(nextActiveId)!
-    const collection = { themes: recovered.records, activeId: nextActiveId }
-    const needsPublication = !indexed || indexed.length !== collection.themes.length || indexed.some((theme) => !collection.themes.some((entry) => JSON.stringify(entry) === JSON.stringify(theme))) || activeId !== nextActiveId || recovered.repaired
-    if (needsPublication) {
-      const published = writeVerified(storage, [[INDEX, JSON.stringify(collection.themes)], [ACTIVE, nextActiveId]], () => storage.getItem(ACTIVE) === nextActiveId && parseLocalThemeCollection(parseStorageJson(storage.getItem(INDEX))) !== null)
+    const nextActiveId: string = activeId && recovered.records.some((theme) => theme.id === activeId) ? activeId : recovered.records[0]!.id
+    const active: { state: ThemeStateCurrent; history: LocalThemeHistory } = recovered.values.get(nextActiveId)!
+    const collection: LocalThemeCollection = { themes: recovered.records, activeId: nextActiveId }
+    const needsIndexPublication: boolean = !indexed || indexed.length !== collection.themes.length || indexed.some((theme: LocalThemeRecord): boolean => !collection.themes.some((entry: LocalThemeRecord): boolean => JSON.stringify(entry) === JSON.stringify(theme))) || recovered.repaired
+    const needsSharedActivePublication: boolean = activeStorage === storage && activeId !== nextActiveId
+    if (needsIndexPublication || needsSharedActivePublication) {
+      const keys: [string, string][] = [[INDEX, JSON.stringify(collection.themes)]]
+      if (needsSharedActivePublication) keys.push([ACTIVE, nextActiveId])
+      const published: StorageOperationResult = writeVerified(storage, keys, () => parseLocalThemeCollection(parseStorageJson(storage.getItem(INDEX))) !== null && (activeStorage !== storage || storage.getItem(ACTIVE) === nextActiveId))
       if (!published.ok) return { collection, state: active.state, history: active.history, error: published.error }
+    }
+    if (activeStorage !== storage && activeStorage.getItem(ACTIVE) !== nextActiveId) {
+      try { activeStorage.setItem(ACTIVE, nextActiveId) } catch { return { collection, state: active.state, history: active.history, error: 'Active theme pointer could not be saved' } }
     }
     return { collection, state: active.state, history: active.history, error: indexError ?? recovered.repairError ?? (recovered.repaired ? 'Invalid theme records were repaired or quarantined' : null) }
   } catch (error) { return failedLocalThemeLoad(createDefaultCurrentThemeState(), storageErrorMessage(error)) }
@@ -60,11 +66,11 @@ export function writeAndVerifyLocalTheme(storage: Storage, id: string, state: Th
     JSON.stringify(parseLocalThemeHistory(parseStorageJson(storage.getItem(themeHistoryKey(id))), validateState)) === JSON.stringify(parsedHistory))
 }
 
-export function initializeLocalThemeStorage(storage: Storage, defaultState: ThemeStateInput, migrateState: (state: ThemeState) => ThemeStateInput, preferDefaultState = false): LocalThemeLoadResult {
+export function initializeLocalThemeStorage(storage: Storage, defaultState: ThemeStateInput, migrateState: (state: ThemeState) => ThemeStateInput, preferDefaultState: boolean = false, activeStorage: Storage = storage): LocalThemeLoadResult {
   try {
-    if (storage.getItem(INDEX) !== null) return loadLocalThemeCollection(storage)
+    if (storage.getItem(INDEX) !== null) return loadLocalThemeCollection(storage, activeStorage)
     if (hasNewFormatRemnants(storage)) {
-      const recovered = loadLocalThemeCollection(storage)
+      const recovered: LocalThemeLoadResult = loadLocalThemeCollection(storage, activeStorage)
       if (recovered.error === null) return recovered
       return failedLocalThemeLoad(migrateToCurrent(defaultState), 'Partial local theme storage detected; existing records were preserved')
     }
@@ -91,10 +97,13 @@ export function initializeLocalThemeStorage(storage: Storage, defaultState: Them
     const record: LocalThemeRecord = { id, name: 'Untitled', updatedAt: Date.now() }
     const history = { snapshots: [state], cursor: 0 }
     const payload = JSON.stringify([record])
-    const result = writeVerified(storage, [[themeStateKey(id), JSON.stringify(state)], [themeHistoryKey(id), JSON.stringify(history)], [INDEX, payload], [ACTIVE, id]], () => loadLocalThemeCollection(storage).error === null && storage.getItem(ACTIVE) === id)
+    const result: StorageOperationResult = writeVerified(storage, [[themeStateKey(id), JSON.stringify(state)], [themeHistoryKey(id), JSON.stringify(history)], [INDEX, payload], [ACTIVE, id]], () => loadLocalThemeCollection(storage).error === null && storage.getItem(ACTIVE) === id)
     if (!result.ok) return failedLocalThemeLoad(state, result.error)
     if (migratedLegacy) storage.removeItem(LEGACY)
-    const loaded = loadLocalThemeCollection(storage)
+    if (activeStorage !== storage) {
+      try { activeStorage.setItem(ACTIVE, id) } catch { return { collection: { themes: [record], activeId: id }, state, history, error: 'Active theme pointer could not be saved' } }
+    }
+    const loaded: LocalThemeLoadResult = loadLocalThemeCollection(storage, activeStorage)
     return legacyError ? { ...loaded, error: legacyError } : loaded
   } catch (error) { return failedLocalThemeLoad(migrateToCurrent(defaultState), storageErrorMessage(error)) }
 }

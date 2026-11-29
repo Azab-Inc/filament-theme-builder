@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
-import { createDefaultThemeState } from '@/utils/foundation-defaults'
+import { createDefaultCurrentThemeState, createDefaultThemeState } from '@/utils/foundation-defaults'
 import { serializeCanonicalTheme } from '@/utils/theme-serialization'
 
 describe('App JSON export', () => {
@@ -39,7 +39,7 @@ describe('App JSON export', () => {
     const jsonBlob = createObjectURL.mock.calls[0]?.[0]
     expect(jsonBlob).toBeInstanceOf(Blob)
     expect(await (jsonBlob as Blob).text()).toBe(
-      JSON.stringify(serializeCanonicalTheme(createDefaultThemeState()), null, 2),
+      JSON.stringify(serializeCanonicalTheme(createDefaultCurrentThemeState()), null, 2),
     )
 
     await wrapper.get('button[aria-label="Download vanilla CSS"]').trigger('click')

@@ -1,5 +1,6 @@
 import type { Density, DensityPreset, FoundationState, FoundationStateV4 } from '@/models/foundations.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
+import type { PanelBrandingSettings } from '@/models/panel-branding.model'
 import { PALETTE_NAMES } from '@/models/foundations.model'
 import { generatePalette } from '@/utils/palette-generator'
 import { createDefaultIconConfiguration } from '@/registry/icon-registry'
@@ -46,6 +47,13 @@ const FOUNDATION_DEFAULTS: FoundationState = deepFreeze({
   userTokens: { palettes: {}, colors: {} },
 })
 
+function createLegacyPanelBrandingSettings(): PanelBrandingSettings {
+  const branding: PanelBrandingSettings = createDefaultPanelBrandingSettings()
+  const legacyEntries: [string, unknown][] = Object.entries(branding).filter(([key]: [string, unknown]): boolean => key !== 'topNavigation' && key !== 'explicitSettings')
+  const legacyBranding: PanelBrandingSettings = Object.fromEntries(legacyEntries) as PanelBrandingSettings
+  return legacyBranding as PanelBrandingSettings
+}
+
 export function createDefaultFoundationState(): FoundationState {
   return structuredClone(FOUNDATION_DEFAULTS)
 }
@@ -59,12 +67,13 @@ export function createDefaultThemeState(): FoundationStateV4 {
     rawOverrides: [],
     customCss: '',
     icons: createDefaultIconConfiguration(),
-    branding: createDefaultPanelBrandingSettings(),
+    branding: createLegacyPanelBrandingSettings(),
   }
 }
 
 export function createDefaultCurrentThemeState(): ThemeStateCurrent {
-  return { ...createDefaultThemeState(), schemaVersion: 8, padding: [], borderEdges: [], uniqueElementIds: [], foundations: { ...createDefaultThemeState().foundations, userTokens: { palettes: {}, colors: {} } }, modeLinks: {} }
+  const legacy: FoundationStateV4 = createDefaultThemeState()
+  return { ...legacy, schemaVersion: 9, padding: [], borderEdges: [], uniqueElementIds: [], foundations: { ...legacy.foundations, userTokens: { palettes: {}, colors: {} } }, branding: createDefaultPanelBrandingSettings(), modeLinks: {} }
 }
 
 export function densityPreset(value: Density): DensityPreset {

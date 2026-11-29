@@ -58,8 +58,9 @@ export function usePreviewTheme({
         theme.theme.branding.lightLogo,
         theme.theme.branding.darkLogo,
         theme.theme.branding.brandTypography,
-        theme.theme.branding.contentWidth,
-        theme.theme.branding.sidebar,
+         theme.theme.branding.contentWidth,
+         theme.theme.branding.sidebar,
+         theme.theme.branding.topNavigation,
       ]),
     refreshRuntimePreview,
   )

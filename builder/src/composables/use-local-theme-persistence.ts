@@ -12,9 +12,10 @@ export function useLocalThemePersistence(options: PersistenceOptions) {
   const initialState = migrateToCurrent(options.initialState)
   const activeState = ref(cloneTheme(initialState)); const activeHistory = ref<LocalThemeHistory>({ snapshots: [cloneTheme(initialState)], cursor: 0 })
   const storageError = ref<string | null>(null); const pending = new Map<string, LocalThemePendingSave>()
+  const activeStorage: Storage = options.tabStorage ?? (typeof sessionStorage === 'undefined' ? options.storage : sessionStorage)
   function initialize(preferInitialState = false): LocalThemeLoadResult {
-    recoverLocalThemeImports(options.storage, options.now)
-    const loaded = initializeLocalThemeStorage(options.storage, initialState, migrateToCurrent, preferInitialState)
+    recoverLocalThemeImports(options.storage, options.now, activeStorage)
+    const loaded: LocalThemeLoadResult = initializeLocalThemeStorage(options.storage, initialState, migrateToCurrent, preferInitialState, activeStorage)
     themes.value = loaded.collection.themes; activeThemeId.value = loaded.collection.activeId; activeState.value = loaded.state; activeHistory.value = loaded.history; storageError.value = loaded.error
     if (!activeThemeId.value) { const id = nextId(); activeThemeId.value = id; themes.value = [{ id, name: 'Untitled', updatedAt: options.now() }] }
     return loaded
@@ -22,8 +23,8 @@ export function useLocalThemePersistence(options: PersistenceOptions) {
   function importFreshTheme(input: FreshThemeImport): ImportCommitResult {
     if (!isFreshThemeImportValid(input)) return { ok: false, error: 'Invalid import identity or state' }
     const flushed = flush(activeThemeId.value); if (!flushed.ok) return { ok: false, error: flushed.error }
-    const result = importFreshLocalTheme(options.storage, input, options.now); if (!result.ok) { storageError.value = result.error; return result }
-    const loaded = loadLocalThemeById(options.storage, result.record.id); if (loaded.error) return { ok: false, error: loaded.error }
+    const result: ImportCommitResult = importFreshLocalTheme(options.storage, input, options.now, activeStorage); if (!result.ok) { storageError.value = result.error; return result }
+    const loaded: { state: ThemeStateCurrent; history: LocalThemeHistory; error: string | null } = loadLocalThemeById(options.storage, result.record.id); if (loaded.error) return { ok: false, error: loaded.error }
     themes.value = [...themes.value.filter((theme) => theme.id !== result.record.id), result.record]; activeThemeId.value = result.record.id; activeState.value = loaded.state; activeHistory.value = loaded.history; storageError.value = null; return result
   }
   function scheduleSave(id: string, state: ThemeStateCurrent, history: LocalThemeHistory): void {
@@ -97,5 +98,5 @@ export function useLocalThemePersistence(options: PersistenceOptions) {
   }
   function failure(error: string): StorageOperationResult { storageError.value = error; return { ok: false, error } }; function nextId(): string { let id = `theme-${options.now()}`; let suffix = 1; while (themes.value.some((theme) => theme.id === id)) id = `theme-${options.now()}-${suffix++}`; return id }
   function newest(records: LocalThemeRecord[]): LocalThemeRecord { return records.reduce((best, theme) => theme.updatedAt > best.updatedAt ? theme : best, records[0]!) }
-  function setActive(id: string): boolean { try { options.storage.setItem(ACTIVE, id); activeThemeId.value = id; return true } catch (error) { storageError.value = localThemeStorageMessage(error); return false } }
+  function setActive(id: string): boolean { try { activeStorage.setItem(ACTIVE, id); activeThemeId.value = id; return true } catch (error) { storageError.value = localThemeStorageMessage(error); return false } }
 }

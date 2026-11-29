@@ -6,6 +6,18 @@ use Tests\TestCase;
 
 class PreviewInspectorBridgeTest extends TestCase
 {
+    public function test_preview_bridge_marks_installation_only_after_registering_handlers(): void
+    {
+        $body = $this->get('/demo/admin/login')->assertOk()->getContent();
+
+        $markerPosition = strpos($body, 'window.__ftbPreviewContextBridgeInstalled = true;');
+        $handlerPosition = strpos($body, "window.addEventListener('click'");
+
+        $this->assertIsInt($markerPosition);
+        $this->assertIsInt($handlerPosition);
+        $this->assertGreaterThan($handlerPosition, $markerPosition);
+    }
+
     public function test_preview_bridge_contains_the_versioned_inspector_channel(): void
     {
         $this->get('/demo/admin/login')

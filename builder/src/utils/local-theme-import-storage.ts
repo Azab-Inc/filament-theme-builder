@@ -64,8 +64,8 @@ export function verifyImportedCoreReadback(storage: Storage, marker: ImportMarke
   return !!state && fingerprintImportedState(state) === marker.stateFingerprint && !!findImportedRecord(storage, marker)
 }
 
-export function verifyImportedReadback(storage: Storage, marker: ImportMarker): boolean {
-  return verifyImportedCoreReadback(storage, marker) && storage.getItem(IMPORT_ACTIVE) === marker.recordId
+export function verifyImportedReadback(storage: Storage, marker: ImportMarker, activeStorage: Storage = storage): boolean {
+  return verifyImportedCoreReadback(storage, marker) && activeStorage.getItem(IMPORT_ACTIVE) === marker.recordId
 }
 
 export function writeImportMarker(storage: Storage, key: string, marker: ImportMarker) {

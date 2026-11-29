@@ -4,6 +4,7 @@ import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
 
 export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' }
+export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && target.setting === 'topNavigation' }
 export function isTokenTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'user-color' | 'user-palette' }> {
   if ((target.kind !== 'user-color' && target.kind !== 'user-palette') || !/^[a-z][a-z0-9-]{0,31}$/.test(target.name)) return false
   const keys = Object.keys(target)
@@ -18,7 +19,8 @@ export function supportedTargetForAction(action: ThemeRelayIntent['action'], tar
   if (action === 'create-color') return target.kind === 'user-color' && isTokenTarget(target)
   if (action === 'create-palette') return target.kind === 'user-palette' && isTokenTarget(target) && !('shade' in target)
   if (action === 'update' || action === 'remove') return isTokenMutationTarget(target)
-  if (action === 'reset' || action === 'read') return target.kind === 'padding' || target.kind === 'raw' || target.kind === 'semantic' || target.kind === 'semantic-border' || target.kind === 'foundation' || target.kind === 'palette-base' || target.kind === 'palette-shade'
+  if (action === 'reset' || action === 'read') return target.kind === 'padding' || target.kind === 'raw' || target.kind === 'semantic' || target.kind === 'semantic-border' || target.kind === 'foundation' || target.kind === 'palette-base' || target.kind === 'palette-shade' || target.kind === 'panel-branding'
+  if (action === 'set') return target.kind === 'panel-branding' || target.kind !== 'user-palette'
   return target.kind !== 'user-palette'
 }
 export function isDensityValue(value: unknown): value is Density { return value === 'compact' || value === 'default' || value === 'spacious' }

@@ -10,7 +10,16 @@ export function useBuilderExports(state: BuilderState) {
   function exportCanonicalJson(): void { downloadFile('filament-theme.json', JSON.stringify(serializeCanonicalTheme(state.theme.theme), null, 2), 'application/json') }
   function exportIconPhp(): void { downloadFile('filament-panel-icon-config.php', exportIconConfigurationPhp(state.theme.theme.icons), 'text/plain') }
   function exportBrandingJson(): void { downloadFile('filament-panel-branding.json', exportPanelBrandingJson(state.theme.theme.branding), 'application/json') }
-  function exportBrandingPhp(): void { downloadFile('filament-panel-branding.php', exportPanelProviderBrandingPhp(state.theme.theme.branding), 'text/plain') }
+  function brandingPhp(): string { return exportPanelProviderBrandingPhp(state.theme.theme.branding) }
+  function exportBrandingPhp(): void { downloadFile('filament-panel-branding.php', brandingPhp(), 'text/plain') }
+  async function copyBrandingPhp(): Promise<void> {
+    const status: string = 'PanelProvider branding config copied to clipboard.'
+    const output: string = brandingPhp()
+    try { await navigator.clipboard.writeText(output); state.exportStatus.value = status } catch {
+      const textarea: HTMLTextAreaElement = document.createElement('textarea'); textarea.value = output; textarea.setAttribute('readonly', ''); textarea.style.position = 'fixed'; textarea.style.opacity = '0'; document.body.append(textarea); textarea.select()
+      state.exportStatus.value = document.execCommand('copy') ? status : 'Copy failed; use Export branding PHP instead.'; textarea.remove()
+    }
+  }
   function errorMessage(error: unknown): string { return `Vanilla CSS export failed: ${error instanceof Error ? error.message : 'Unknown export error'}` }
   function exportVanillaThemeCss(): void {
     try { const result = exportVanillaCss(state.theme.theme as unknown as ThemeStateCurrent); downloadFile('theme.css', result.css, 'text/css'); state.exportStatus.value = result.errors.length ? `Vanilla CSS exported with errors: ${result.errors.join('; ')}` : 'Vanilla CSS download started.' }
@@ -25,5 +34,5 @@ export function useBuilderExports(state: BuilderState) {
       state.exportStatus.value = document.execCommand('copy') ? status : 'Copy failed; use Download CSS instead.'; textarea.remove()
     }
   }
-  return { exportCanonicalJson, exportIconPhp, exportBrandingJson, exportBrandingPhp, exportVanillaThemeCss, copyVanillaThemeCss }
+  return { exportCanonicalJson, exportIconPhp, exportBrandingJson, exportBrandingPhp, copyBrandingPhp, exportVanillaThemeCss, copyVanillaThemeCss }
 }

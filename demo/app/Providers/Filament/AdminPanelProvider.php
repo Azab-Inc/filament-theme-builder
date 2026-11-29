@@ -30,16 +30,19 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        $hostTopNavigation = $panel->hasTopNavigation();
+        $hostBranding = PanelBrandingSettings::defaults();
+        $branding = fn (): PanelBrandingSettings => PanelBrandingSettings::fromRequest(request())->withHostDefaults($hostBranding);
         $panel = $panel
-            ->brandName(fn (): string => PanelBrandingSettings::fromRequest(request())->appName())
-            ->brandLogo(fn (): HtmlString|string => $this->logoFor(PanelBrandingSettings::fromRequest(request()), 'lightLogo'))
-            ->darkModeBrandLogo(fn (): HtmlString|string => $this->logoFor(PanelBrandingSettings::fromRequest(request()), 'darkLogo'))
-            ->brandLogoHeight(fn (): string => PanelBrandingSettings::fromRequest(request())->logoHeight())
-            ->favicon(fn (): string => $this->faviconFor(PanelBrandingSettings::fromRequest(request())))
-            ->maxContentWidth(fn (): string => PanelBrandingSettings::fromRequest(request())->contentWidth())
-            ->sidebarCollapsibleOnDesktop(fn (): bool => PanelBrandingSettings::fromRequest(request())->sidebar() === 'collapsible')
-            ->sidebarFullyCollapsibleOnDesktop(fn (): bool => PanelBrandingSettings::fromRequest(request())->sidebar() !== 'top-navigation')
-            ->topNavigation(fn (): bool => PanelBrandingSettings::fromRequest(request())->sidebar() === 'top-navigation');
+            ->brandName(fn (): string => $branding()->appName())
+            ->brandLogo(fn (): HtmlString|string => $this->logoFor($branding(), 'lightLogo'))
+            ->darkModeBrandLogo(fn (): HtmlString|string => $this->logoFor($branding(), 'darkLogo'))
+            ->brandLogoHeight(fn (): string => $branding()->logoHeight())
+            ->favicon(fn (): string => $this->faviconFor($branding()))
+            ->maxContentWidth(fn (): string => $branding()->contentWidth())
+            ->sidebarCollapsibleOnDesktop(fn (): bool => $branding()->sidebar() === 'collapsible')
+            ->sidebarFullyCollapsibleOnDesktop(fn (): bool => $branding()->sidebar() !== 'top-navigation')
+            ->topNavigation(fn (): bool => $branding()->topNavigation() ?? $hostTopNavigation);
 
         // Only the dashboard preview and logout route bypass panel authentication.
         return $panel

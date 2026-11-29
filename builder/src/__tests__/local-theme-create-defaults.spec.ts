@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
-import { createDefaultThemeState } from '@/utils/foundation-defaults'
+import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { migrateToCurrent } from '@/utils/theme-store-normalization'
 import { themeHistoryKey, themeStateKey } from '@/utils/local-theme-storage'
 import { createDirtyThemeState, expectValidDirtyTheme } from './fixtures/theme-create-defaults'
 
-const startStore = () => { setActivePinia(createPinia()); return useThemeStore() }
-const savedState = (id: string) => JSON.parse(localStorage.getItem(themeStateKey(id))!)
-const savedHistory = (id: string) => JSON.parse(localStorage.getItem(themeHistoryKey(id))!)
-const expectCanonical = (state: unknown) => {
-  expect(state).toEqual(migrateToCurrent(createDefaultThemeState()))
+const startStore: () => ReturnType<typeof useThemeStore> = () => { setActivePinia(createPinia()); return useThemeStore() }
+const savedState: (id: string) => unknown = (id: string): unknown => JSON.parse(localStorage.getItem(themeStateKey(id))!)
+const savedHistory: (id: string) => unknown = (id: string): unknown => JSON.parse(localStorage.getItem(themeHistoryKey(id))!)
+const expectCanonical: (state: unknown) => void = (state: unknown): void => {
+  expect(state).toEqual(createDefaultCurrentThemeState())
   expect(state).toMatchObject({ customCss: '', foundations: { provenanceVersion: 1 } })
 }
 
-afterEach(() => localStorage.clear())
+afterEach(() => { localStorage.clear(); sessionStorage.clear() })
 
 describe('new local themes use canonical defaults', () => {
   it('migrates an edited legacy theme, creates defaults, and recreates defaults after last deletion', () => {
@@ -27,8 +27,8 @@ describe('new local themes use canonical defaults', () => {
     expect(store.theme).toEqual(currentOriginal)
     const created = store.createTheme()
     expectCanonical(store.theme)
-    expect(savedState(created.id)).toEqual(migrateToCurrent(createDefaultThemeState()))
-    expect(savedHistory(created.id)).toEqual({ snapshots: [migrateToCurrent(createDefaultThemeState())], cursor: 0 })
+    expect(savedState(created.id)).toEqual(createDefaultCurrentThemeState())
+    expect(savedHistory(created.id)).toEqual({ snapshots: [createDefaultCurrentThemeState()], cursor: 0 })
     expect(savedState(originalId)).toEqual(currentOriginal)
     store.openTheme(originalId)
     expect(store.theme).toEqual(currentOriginal)
@@ -36,9 +36,9 @@ describe('new local themes use canonical defaults', () => {
     store.deleteTheme(created.id)
     const replacementId = store.activeThemeId
     expectCanonical(store.theme)
-    expect(savedHistory(replacementId)).toEqual({ snapshots: [migrateToCurrent(createDefaultThemeState())], cursor: 0 })
-    expect(savedState(replacementId)).toEqual(migrateToCurrent(createDefaultThemeState()))
-    expect(localStorage.getItem('ftb-theme-active')).toBe(replacementId)
+    expect(savedHistory(replacementId)).toEqual({ snapshots: [createDefaultCurrentThemeState()], cursor: 0 })
+    expect(savedState(replacementId)).toEqual(createDefaultCurrentThemeState())
+    expect(sessionStorage.getItem('ftb-theme-active')).toBe(replacementId)
     expect(JSON.parse(localStorage.getItem('ftb-themes')!).map(({ id }: { id: string }) => id)).toEqual([replacementId])
     for (const deletedId of [originalId, created.id]) {
       expect(localStorage.getItem(themeStateKey(deletedId))).toBeNull()
@@ -61,8 +61,8 @@ describe('new local themes use canonical defaults', () => {
     expect(store.theme).toEqual(currentOriginal)
     const created = store.createTheme()
     expectCanonical(store.theme)
-    expect(savedState(created.id)).toEqual(migrateToCurrent(createDefaultThemeState()))
-    expect(savedHistory(created.id)).toEqual({ snapshots: [migrateToCurrent(createDefaultThemeState())], cursor: 0 })
+    expect(savedState(created.id)).toEqual(createDefaultCurrentThemeState())
+    expect(savedHistory(created.id)).toEqual({ snapshots: [createDefaultCurrentThemeState()], cursor: 0 })
     expect(savedState(originalId)).toEqual(currentOriginal)
     store.openTheme(originalId)
     expect(store.theme).toEqual(currentOriginal)
@@ -77,8 +77,8 @@ describe('new local themes use canonical defaults', () => {
     store.deleteTheme(deletedId)
     const replacementId = store.activeThemeId
     expectCanonical(savedState(replacementId))
-    expect(savedHistory(replacementId)).toEqual({ snapshots: [migrateToCurrent(createDefaultThemeState())], cursor: 0 })
-    expect(localStorage.getItem('ftb-theme-active')).toBe(replacementId)
+    expect(savedHistory(replacementId)).toEqual({ snapshots: [createDefaultCurrentThemeState()], cursor: 0 })
+    expect(sessionStorage.getItem('ftb-theme-active')).toBe(replacementId)
     expect(JSON.parse(localStorage.getItem('ftb-themes')!).map(({ id }: { id: string }) => id)).toEqual([replacementId])
     expect(localStorage.getItem(themeStateKey(deletedId))).toBeNull()
     expect(localStorage.getItem(themeHistoryKey(deletedId))).toBeNull()

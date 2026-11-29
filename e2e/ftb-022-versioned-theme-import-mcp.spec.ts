@@ -1,18 +1,45 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator } from '@playwright/test'
 import { builderBaseUrl } from './urls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { composeLocalThemeCommand, startStdioMcpClient } from './support/stdio-mcp-client'
 import type { McpToolCallResult } from './support/stdio-mcp-client.model'
 
-async function localThemeCollection(page: import('@playwright/test').Page) {
-  return page.locator('[data-local-theme-row]').evaluateAll((rows) => rows.map((row) => ({
+test.beforeEach(async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
+  await page.addInitScript((): void => {
+    localStorage.setItem('ftb-onboarding-tour', JSON.stringify({ schemaVersion: 1, completedAt: '2026-11-19T00:00:00.000Z' }))
+  })
+})
+
+async function openTools(page: import('@playwright/test').Page): Promise<void> {
+  const summary: import('@playwright/test').Locator = page.locator('summary[data-tour="tools"]')
+  if (!(await page.getByRole('button', { name: 'Import theme' }).isVisible())) await summary.click()
+}
+
+async function localThemeCollection(page: import('@playwright/test').Page): Promise<Array<{ id: string | null; name: string | undefined }>> {
+  return page.locator('[data-local-theme-row]').evaluateAll((rows: Element[]): Array<{ id: string | null; name: string | undefined }> => rows.map((row: Element): { id: string | null; name: string | undefined } => ({
     id: row.getAttribute('data-local-theme-row'), name: row.querySelector('strong')?.textContent?.trim(),
   })))
 }
 
 async function browserStorage(page: import('@playwright/test').Page): Promise<string> {
-  return page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort(([left], [right]) => left.localeCompare(right))))
+  return page.evaluate((): string => JSON.stringify(Object.entries(localStorage).sort(([left]: [string, string], [right]: [string, string]): number => left.localeCompare(right))))
+}
+
+async function currentThemeAsLegacySidebarImport(page: import('@playwright/test').Page): Promise<Buffer> {
+  const legacyTheme: string = await page.evaluate((): string => {
+    const entry: string | undefined = Object.values(localStorage).find((value: string): boolean => value.includes('"schemaVersion":9'))
+    if (!entry) throw new Error('Could not find the current theme in browser storage')
+    const stored: Record<string, unknown> = JSON.parse(entry)
+    const candidates: Array<Record<string, unknown> | undefined> = [stored, stored.theme as Record<string, unknown> | undefined, (stored.theme as Record<string, unknown> | undefined)?.theme as Record<string, unknown> | undefined]
+    const current: Record<string, unknown> | undefined = candidates.find((candidate: Record<string, unknown> | undefined): boolean => candidate?.schemaVersion === 9 && typeof candidate.branding === 'object' && typeof candidate.foundations === 'object')
+    if (!current) throw new Error('Could not find a canonical current theme in browser storage')
+    const branding: Record<string, unknown> = { ...(current.branding as Record<string, unknown>), sidebar: 'top-navigation' }
+    delete branding.topNavigation
+    delete branding.explicitSettings
+    return JSON.stringify({ ...current, schemaVersion: 8, branding })
+  })
+  return Buffer.from(legacyTheme)
 }
 
 test('browser import previews before creating a fresh local theme', async ({ page }) => {
@@ -23,9 +50,10 @@ test('browser import previews before creating a fresh local theme', async ({ pag
   const activeBefore = await page.locator('[data-active-theme-name]').textContent()
   const themesBeforeCancel = await localThemeCollection(page)
   const storageBeforeCancel = await browserStorage(page)
+  await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
   await page.getByLabel('Theme JSON file').setInputFiles('e2e/fixtures/theme-import/v1.json')
-  const preview = page.getByRole('dialog', { name: 'Import preview' })
+  const preview: Locator = page.getByRole('dialog', { name: 'Import preview' })
   await expect(preview).toBeVisible()
   await expect(preview).toContainText('v1.json')
   await expect(preview).toContainText('1 → 2 → 3 → 4')
@@ -40,6 +68,7 @@ test('browser import previews before creating a fresh local theme', async ({ pag
 
   const themesBeforeInvalidFile = await localThemeCollection(page)
   const storageBeforeInvalidFile = await browserStorage(page)
+  await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
   await page.getByLabel('Theme JSON file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{') })
   const importError = page.getByRole('alert')
@@ -49,12 +78,47 @@ test('browser import previews before creating a fresh local theme', async ({ pag
   expect(await browserStorage(page)).toBe(storageBeforeInvalidFile)
   await page.getByRole('button', { name: 'Cancel import' }).click()
 
+  await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
   await page.getByLabel('Theme JSON file').setInputFiles('e2e/fixtures/theme-import/v1.json')
   await expect(page.getByRole('dialog', { name: 'Import preview' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Theme name' }).fill('Imported confirmed')
   await page.getByRole('button', { name: 'Confirm import' }).click()
   await expect(page.locator('[data-active-theme-name]')).toHaveText('Imported confirmed')
+})
+
+test('legacy top-navigation imports become a usable sidebar when disabled and export the resolved value', async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
+  await page.goto(builderBaseUrl)
+  const tour: Locator = page.locator('.driver-popover:visible')
+  if (await tour.count()) await tour.getByRole('button', { name: 'Skip tour' }).click()
+  const legacyImport: Buffer = await currentThemeAsLegacySidebarImport(page)
+  await page.getByLabel('Theme tools').click()
+  await page.getByRole('button', { name: 'Import theme' }).click()
+  await page.getByLabel('Theme JSON file').setInputFiles({ name: 'legacy-v8-top-navigation.json', mimeType: 'application/json', buffer: legacyImport })
+  const preview: Locator = page.getByRole('dialog', { name: 'Import preview' })
+  await expect(preview).toContainText('8 → 9')
+  await page.getByRole('textbox', { name: 'Theme name' }).fill('Legacy sidebar import')
+  await page.getByRole('button', { name: 'Confirm import' }).click()
+
+  await page.getByRole('tab', { name: 'Foundations', exact: true }).click()
+  const topNavigation: Locator = page.getByRole('tabpanel', { name: 'Foundations' }).getByLabel('Top navigation')
+  await expect(topNavigation).toHaveValue('enabled')
+  await topNavigation.selectOption('disabled')
+
+  const frame: Frame | undefined = page.frames().find((candidate: Frame): boolean => candidate.url().includes('/demo/admin'))
+  expect(frame).toBeDefined()
+  await expect(frame?.locator('.fi-sidebar').first()).toBeVisible()
+  await expect(frame?.locator('.fi-sidebar-item-btn:visible').first()).toBeVisible()
+
+  await page.locator('summary[data-tour="exports"]').click()
+  const downloadPromise: Promise<Download> = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export PanelProvider branding config' }).click()
+  const download: Download = await downloadPromise
+  const stream: NodeJS.ReadableStream | null = await download.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array))
+  const output: string = Buffer.concat(chunks).toString('utf8')
+  expect(output).toContain('->topNavigation(false)')
 })
 
 test('real ftb:mcp import previews, cancels, rejects stale state, confirms once, and revokes', async ({ page }) => {

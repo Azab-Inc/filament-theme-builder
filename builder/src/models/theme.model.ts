@@ -46,10 +46,11 @@ export type ThemeStateV7 = Omit<ThemeStateV6, 'schemaVersion'> & {
   modeLinks: import('@/models/theme-mode-link.model').ModeLinkMap
 }
 export type ThemeStateV8 = Omit<ThemeStateV7, 'schemaVersion'> & { schemaVersion: 8; borderEdges: import('@/models/border-edge.model').BorderEdgeOverride[]; uniqueElementIds?: import('@/models/unique-element-id-assignment.model').UniqueElementIdAssignment[] }
-export type ThemeStateCurrent = ThemeStateV8
-export type ThemeStateInput = ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8
+export type ThemeStateV9 = Omit<ThemeStateV8, 'schemaVersion'> & { schemaVersion: 9 }
+export type ThemeStateCurrent = ThemeStateV9
+export type ThemeStateInput = ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9
 
-export type ThemeState = ThemeStateV1 | ThemeStateV2 | ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8
+export type ThemeState = ThemeStateV1 | ThemeStateV2 | ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9
 
 export function migrateThemeState(state: ThemeState): ThemeStateCurrent {
   const result = migrateVersionedTheme(state, createThemeRegistry())

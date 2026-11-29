@@ -17,6 +17,7 @@ const paletteBases: Record<PaletteName, string> = {
 
 export function createDirtyThemeState(): ThemeStateV4 {
   const state = createDefaultThemeState()
+  state.schemaVersion = 4
   for (const name of PALETTE_NAMES) {
     const base = paletteBases[name]
     const shades = generatePalette(base)
@@ -46,8 +47,12 @@ export function createDirtyThemeState(): ThemeStateV4 {
     appName: 'Custom Panel', lightLogo: `${'a'.repeat(64)}/${'b'.repeat(40)}.png`,
     darkLogo: `${'c'.repeat(64)}/${'d'.repeat(40)}.webp`, favicon: `${'e'.repeat(64)}/${'f'.repeat(40)}.jpg`,
     logoHeight: '3rem', brandTypography: { kind: 'custom', name: 'Brand Sans', family: 'Brand Sans' },
-    contentWidth: '4xl', sidebar: 'fully-collapsible',
+    contentWidth: '4xl', sidebar: 'fully-collapsible', topNavigation: null, explicitSettings: [],
   }
+  const legacyBranding: Record<string, unknown> = { ...state.branding }
+  delete legacyBranding.topNavigation
+  delete legacyBranding.explicitSettings
+  state.branding = legacyBranding as typeof state.branding
   return state
 }
 
@@ -57,5 +62,5 @@ export function expectValidDirtyTheme(state: ThemeStateV4): void {
   for (const override of state.overrides) expect(validateThemeOverride(override, registry)).toMatchObject({ valid: true })
   expect(validateRawOverrides(state.rawOverrides)).toMatchObject({ valid: true })
   expect(validateIconConfiguration(state.icons)).toMatchObject({ valid: true })
-  expect(validatePanelBrandingSettings(state.branding)).toMatchObject({ valid: true })
+  expect(validatePanelBrandingSettings(state.branding, true)).toMatchObject({ valid: true })
 }

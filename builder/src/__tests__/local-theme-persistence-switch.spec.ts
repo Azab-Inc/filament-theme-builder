@@ -14,8 +14,8 @@ describe('local theme persistence switching', () => {
       const value = Reflect.get(target, key, target)
       return typeof value === 'function' ? value.bind(target) : value
     } })
-    let now = 500
-    const persistence = useLocalThemePersistence({ storage, initialState: createDefaultThemeState(), now: () => now++, schedule: setTimeout, cancel: clearTimeout })
+    let now: number = 500
+    const persistence: ReturnType<typeof useLocalThemePersistence> = useLocalThemePersistence({ storage, tabStorage: storage, initialState: createDefaultThemeState(), now: () => now++, schedule: setTimeout, cancel: clearTimeout })
     persistence.initialize()
     const currentId = persistence.activeThemeId.value
     const other = persistence.createTheme()

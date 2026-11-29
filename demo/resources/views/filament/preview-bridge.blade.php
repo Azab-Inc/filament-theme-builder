@@ -1,7 +1,50 @@
 <script id="ftb-preview-bridge">
     (() => {
+        if (window.__ftbPreviewContextBridgeInstalled) return;
         const configuredOrigins = @json(config('preview.allowed_origins'));
         const allowedOrigins = configuredOrigins.length > 0 ? configuredOrigins : [window.location.origin];
+        const previewContextKey = 'ftb_branding';
+        const previewContext = @json(\App\Support\Branding\PanelBrandingSettings::validatedQueryPayload(request()));
+        const livewireUpdateUrl = @json(route('default-livewire.update'));
+        const contextualUrl = (value, allowLivewire = false) => {
+            if (!previewContext || typeof value !== 'string') return null;
+            let url;
+            try { url = new URL(value, window.location.href); } catch { return null; }
+            const isPreviewRoute = url.origin === window.location.origin && (url.pathname === '/demo/admin' || url.pathname.startsWith('/demo/admin/'));
+            const isLivewireUpdate = allowLivewire && url.href.split('?')[0] === livewireUpdateUrl;
+            if (!isPreviewRoute && !isLivewireUpdate) return null;
+            url.searchParams.set(previewContextKey, previewContext);
+            return url.href;
+        };
+        const propagatePreviewContext = (value, allowLivewire = false) => contextualUrl(value, allowLivewire) ?? value;
+        const patchFetch = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+            if (input instanceof Request) {
+                const request = init === undefined ? input : new Request(input, init);
+                return patchFetch(new Request(propagatePreviewContext(request.url, true), request));
+            }
+            if (typeof input === 'string') return patchFetch(propagatePreviewContext(input, true), init);
+            return patchFetch(input, init);
+        };
+        const patchOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            return patchOpen.call(this, method, propagatePreviewContext(url, true), ...rest);
+        };
+        window.addEventListener('click', (event) => {
+            if (event.defaultPrevented || document.documentElement.classList.contains('ftb-inspector-enabled') || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!anchor) return;
+            const destination = contextualUrl(anchor.href);
+            if (!destination || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+            event.preventDefault();
+            window.location.assign(destination);
+        }, true);
+        document.addEventListener('livewire:navigated', () => {
+            if (!previewContext || new URL(window.location.href).searchParams.get(previewContextKey) === previewContext) return;
+            const url = new URL(window.location.href);
+            url.searchParams.set(previewContextKey, previewContext);
+            window.history.replaceState(window.history.state, '', url.href);
+        });
         const paddingCatalog = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-padding-targets.json')), true));
         const paddingTargets = new Map(paddingCatalog.targets.map((target) => [target.id, target]));
         const paletteShades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
@@ -186,7 +229,7 @@
         };
         const isSafeBrandingAsset = (value) => value === null || (typeof value === 'string' && /^[a-f0-9]{64}\/[a-f0-9]{40}\.(?:jpg|jpeg|png|webp)$/i.test(value));
         const isSafeBranding = (branding) => isRecord(branding)
-            && Object.keys(branding).every((key) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar'].includes(key))
+            && Object.keys(branding).every((key) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'explicitSettings'].includes(key))
             && typeof branding.appName === 'string' && /^[\p{L}\p{N} .,_&'’()\-]{1,100}$/u.test(branding.appName)
             && isSafeBrandingAsset(branding.lightLogo) && isSafeBrandingAsset(branding.darkLogo) && isSafeBrandingAsset(branding.favicon)
             && typeof branding.logoHeight === 'string' && /^(?:0|[1-9]\d?)(?:\.\d+)?(?:px|rem|em|vh|vw|%)$/.test(branding.logoHeight)
@@ -196,7 +239,11 @@
             && (branding.brandTypography.kind !== 'curated' || (branding.brandTypography.provider === 'google-fonts' && ['Inter', 'Roboto'].includes(branding.brandTypography.name) && branding.brandTypography.name === branding.brandTypography.family))
             && (branding.brandTypography.kind !== 'custom' || branding.brandTypography.name === branding.brandTypography.family)
             && ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', 'full'].includes(branding.contentWidth)
-            && ['collapsible', 'fully-collapsible', 'top-navigation'].includes(branding.sidebar);
+            && ['collapsible', 'fully-collapsible', 'top-navigation'].includes(branding.sidebar)
+            && Array.isArray(branding.explicitSettings)
+            && new Set(branding.explicitSettings).size === branding.explicitSettings.length
+            && branding.explicitSettings.every((setting) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'].includes(setting))
+            && (branding.topNavigation === null || typeof branding.topNavigation === 'boolean');
         const rawVisualProperties = ['color', 'background-color', 'border-color', 'border-width', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style', 'border-radius', 'box-shadow', 'opacity', 'padding', 'margin', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-decoration', 'border-style', 'text-align', 'white-space'];
         const rawSelectorPattern = /^(?:\.fi-[A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]+)*(?::(?:hover|focus))?(?:\s+\.fi-[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*(?::(?:hover|focus))?)*$/;
         const uniqueIdPattern = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -296,10 +343,10 @@
             return keys.length > 0 && Object.keys(record).length === keys.length && keys.every((key) => Object.prototype.hasOwnProperty.call(record, key)) && isPaddingContextApplicable(paddingTargets.get(record.targetId) ?? { targetKind: 'leaf', sectionId: record.sectionId }, context);
         };
         const isAcceptedTheme = (message) => {
-             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
+             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8, 9].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
               const hasSupportedKeys = exactKeys(message.theme, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'padding'], ['icons', 'branding', 'modeLinks', 'borderEdges', 'uniqueElementIds']);
               if ((message.theme.schemaVersion === 7 || message.theme.schemaVersion === 8) && (!isRecord(message.theme.modeLinks) || !message.theme.foundations?.userTokens)) return false;
-               if (message.theme.schemaVersion === 8 && (!Array.isArray(message.theme.borderEdges) || new Set(message.theme.borderEdges.map((edge) => [edge.targetId, edge.edge, edge.property, edge.scope, edge.componentId ?? '', edge.variantId ?? '', edge.stateId ?? ''].join('\u0000'))).size !== message.theme.borderEdges.length)) return false;
+               if ((message.theme.schemaVersion === 8 || message.theme.schemaVersion === 9) && (!Array.isArray(message.theme.borderEdges) || new Set(message.theme.borderEdges.map((edge) => [edge.targetId, edge.edge, edge.property, edge.scope, edge.componentId ?? '', edge.variantId ?? '', edge.stateId ?? ''].join('\u0000'))).size !== message.theme.borderEdges.length)) return false;
                if (message.theme.uniqueElementIds !== undefined && !isSafeUniqueAssignments(message.theme.uniqueElementIds)) return false;
              const paddingValid = Array.isArray(message.theme.padding) && message.theme.padding.every(isSafePaddingRecord) && new Set(message.theme.padding.map(paddingIdentity)).size === message.theme.padding.length;
              const foundationValid = isFoundationRecord(message.theme.foundations);
@@ -387,7 +434,7 @@
               const root = document.documentElement;
               applyUniqueElementIds(message.theme.uniqueElementIds ?? []);
              root.classList.toggle('dark', message.projection.mode === 'dark');
-             const branding = message.theme.branding ?? { appName: 'Filament Theme Builder', lightLogo: null, darkLogo: null, favicon: null, logoHeight: '2.5rem', brandTypography: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' }, contentWidth: '7xl', sidebar: 'collapsible' };
+             const branding = message.theme.branding ?? { appName: 'Filament Theme Builder', lightLogo: null, darkLogo: null, favicon: null, logoHeight: '2.5rem', brandTypography: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' }, contentWidth: '7xl', sidebar: 'collapsible', topNavigation: null, explicitSettings: [] };
              const brandingStyle = document.getElementById('ftb-branding-theme') ?? document.createElement('style');
              brandingStyle.id = 'ftb-branding-theme';
              brandingStyle.textContent = `:root { --ftb-brand-logo-height: ${branding.logoHeight}; } .fi-logo { height: var(--ftb-brand-logo-height) !important; }`;
@@ -715,5 +762,6 @@
              }
              if (updateTheme(event.data)) window.dispatchEvent(new CustomEvent('ftb:preview-message-accepted'));
         });
+        window.__ftbPreviewContextBridgeInstalled = true;
     })();
 </script>

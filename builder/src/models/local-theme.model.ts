@@ -48,6 +48,7 @@ export type LocalThemeRecoveredRecords = {
 
 export type LocalThemePersistenceOptions = {
   storage: Storage
+  tabStorage?: Storage
   initialState: ThemeStateInput
   now: () => number
   schedule: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>

@@ -8,5 +8,6 @@ export function importDisplayName(filename: string, proposedName: string): strin
 }
 
 export function importSummary(sourceVersion: ImportVersion, migrationPath: number[], decisions: string[]): string[] {
-  return [`Imported schema v${sourceVersion} as v8`, `Migration path: ${migrationPath.join(' → ')}`, ...decisions]
+  const targetVersion: number = migrationPath[migrationPath.length - 1] ?? sourceVersion
+  return [`Imported schema v${sourceVersion} as v${targetVersion}`, `Migration path: ${migrationPath.join(' → ')}`, ...decisions]
 }

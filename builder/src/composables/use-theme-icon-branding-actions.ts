@@ -2,7 +2,7 @@ import type { IconPackName, ResourceIconKey } from '@/models/icons.model'
 import type { PanelBrandingSetting, PanelBrandingSettings } from '@/models/panel-branding.model'
 import type { ThemeStoreContext } from '@/models/theme-store.model'
 import { createDefaultIconConfiguration, validateIconConfiguration } from '@/registry/icon-registry'
-import { createDefaultPanelBrandingSettings, validatePanelBrandingSettings } from '@/utils/panel-branding-validation'
+import { createDefaultPanelBrandingSettings, resetPanelBrandingSetting, updatePanelBrandingSetting, validatePanelBrandingSettings } from '@/utils/panel-branding-validation'
 import { cloneTheme } from '@/utils/theme-store-helpers'
 
 export function useThemeIconBrandingActions({ theme }: ThemeStoreContext) {
@@ -35,13 +35,17 @@ export function useThemeIconBrandingActions({ theme }: ThemeStoreContext) {
 
   function setBrandingSetting(setting: PanelBrandingSetting, value: PanelBrandingSettings[PanelBrandingSetting]): void {
     const candidate = cloneTheme(theme.value)
-    const validation = validatePanelBrandingSettings({ ...candidate.branding, [setting]: value })
-    if (validation.valid) theme.value = { ...candidate, branding: validation.settings }
+    const branding: PanelBrandingSettings | null = updatePanelBrandingSetting(candidate.branding, setting, value)
+    if (branding) theme.value = { ...candidate, branding }
   }
 
   function resetBranding(): void {
     theme.value = { ...cloneTheme(theme.value), branding: createDefaultPanelBrandingSettings() }
   }
 
-  return { setIconPack, setSemanticResourceIcon, resetSemanticResourceIcon, resetIconConfiguration, setBranding, setBrandingSetting, resetBranding }
+  function resetBrandingSetting(setting: PanelBrandingSetting): void {
+    theme.value = { ...cloneTheme(theme.value), branding: resetPanelBrandingSetting(theme.value.branding, setting) }
+  }
+
+  return { setIconPack, setSemanticResourceIcon, resetSemanticResourceIcon, resetIconConfiguration, setBranding, setBrandingSetting, resetBranding, resetBrandingSetting }
 }

@@ -5,14 +5,14 @@ import { createDefaultThemeState } from '@/utils/foundation-defaults'
 import { deserializeTheme, serializeCanonicalTheme } from '@/utils/theme-serialization'
 import { globalOverride, registry } from './theme-serialization.fixtures'
 
-describe('canonical V4 serialization', () => {
+describe('canonical theme serialization', () => {
   it('round-trips raw overrides without mixing them into semantic overrides', () => {
     const state = createDefaultThemeState()
     state.rawOverrides = [{ selector: '.fi-btn', properties: { color: '#0f766e' } }]
     const restored = deserializeTheme(serializeCanonicalTheme(state), registry)
     expect(restored).toMatchObject({ valid: true })
     if (restored.valid) {
-      expect(restored.state.schemaVersion).toBe(8)
+      expect(restored.state.schemaVersion).toBe(9)
       expect('rawOverrides' in restored.state ? restored.state.rawOverrides : undefined).toEqual(state.rawOverrides)
       expect('overrides' in restored.state ? restored.state.overrides : undefined).toEqual([])
     }
@@ -34,10 +34,10 @@ describe('canonical V4 serialization', () => {
     const restored = deserializeTheme(v3, registry)
     expect(restored).toMatchObject({ valid: true })
     if (restored.valid) {
-      expect(restored.state.schemaVersion).toBe(8)
+      expect(restored.state.schemaVersion).toBe(9)
       expect(restored.state).toMatchObject({ colors: v3.colors, overrides: v3.overrides })
       expect('icons' in restored.state ? restored.state.icons : undefined).toEqual(v3.icons)
-      expect('branding' in restored.state ? restored.state.branding : undefined).toEqual(v3.branding)
+      expect('branding' in restored.state ? restored.state.branding : undefined).toMatchObject({ ...v3.branding, topNavigation: false })
     }
   })
 

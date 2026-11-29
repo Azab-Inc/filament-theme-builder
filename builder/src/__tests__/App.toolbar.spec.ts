@@ -24,7 +24,7 @@ describe('App toolbar', () => {
 
     for (const name of [
       'Save theme', 'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
-      'Export PanelProvider icon config', 'Export panel branding JSON',
+      'Export PanelProvider icon config', 'Export panel branding JSON', 'Copy PanelProvider branding config',
       'Export PanelProvider branding config', 'Undo', 'Redo', 'Inspector',
       'Restore legacy customization', 'Download archived legacy JSON',
     ]) {
@@ -39,14 +39,15 @@ describe('App toolbar', () => {
     expect((wrapper.get('[aria-label="Undo"]').element as HTMLButtonElement).disabled).toBe(true)
     expect(wrapper.get('[aria-label="Inspector"]').attributes('aria-pressed')).toBe('true')
 
-    const actionButtons = {
+    const actionButtons: Record<string, string> = {
         save: 'Save theme',
         exportCanonicalJson: 'Export theme JSON',
         copyVanillaThemeCss: 'Copy vanilla CSS',
         exportVanillaThemeCss: 'Download vanilla CSS',
         exportIconPhp: 'Export PanelProvider icon config',
         exportBrandingJson: 'Export panel branding JSON',
-        exportBrandingPhp: 'Export PanelProvider branding config',
+         exportBrandingPhp: 'Export PanelProvider branding config',
+         copyBrandingPhp: 'Copy PanelProvider branding config',
         undo: 'Undo',
         redo: 'Redo',
         toggleInspector: 'Inspector',

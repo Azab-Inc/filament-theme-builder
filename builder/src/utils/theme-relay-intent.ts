@@ -12,13 +12,14 @@ import { useThemeUserTokens } from '@/composables/use-theme-user-tokens'
 import { useThemeModeLinkActions } from '@/composables/use-theme-mode-link-actions'
 import { useThemeBorderActions } from '@/composables/use-theme-border-actions'
 import { useThemePaddingActions } from '@/composables/use-theme-padding-actions'
+import { resetPanelBrandingSetting, updatePanelBrandingSetting } from '@/utils/panel-branding-validation'
 import { validModeLinkTarget } from '@/utils/mode-link-target-validation'
 import { modeLinkTargetIdentity } from '@/models/mode-link-target.model'
 import { validateRawSelector } from '@/utils/raw-override-validation'
 import { validatePaddingMutation } from '@/utils/padding-validation'
 import { cloneTheme } from '@/utils/theme-store-helpers'
 import { resetModeLinkTarget } from '@/utils/reset-mode-link-target'
-import { ensureChanged, isDensityTarget, isModeTarget, isPaletteShade, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
+import { ensureChanged, isDensityTarget, isModeTarget, isPaletteShade, isPanelBrandingTarget, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
 import { applyDensityRelayIntent } from '@/utils/theme-relay-density'
 
 const actions = ['set', 'reset', 'read', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'] as const
@@ -28,12 +29,14 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
     const parsed: unknown = JSON.parse(value)
     if (!isRecord(parsed) || parsed.schemaVersion !== 1 || parsed.kind !== 'theme-intent' || !isRecord(parsed.target) || !actions.includes(parsed.action as never)) return null
     const target = parsed.target as ThemeRelayIntent['target']
-    if (isDensityTarget(target)) {
+    if (isPanelBrandingTarget(target)) {
+      if (!['set', 'reset', 'read'].includes(parsed.action as string) || (parsed.action === 'set' ? typeof parsed.value !== 'boolean' : parsed.value !== undefined)) return null
+    } else if (isDensityTarget(target)) {
       if (!validDensityRelayIntent(parsed.action as ThemeRelayIntent['action'], target, parsed.value)) return null
     } else if (target.kind === 'padding') {
       if (!registry || !validPaddingRelayTarget(target, registry)) return null
       if (parsed.action !== 'read' && !validatePaddingMutation({ operation: parsed.action, context: target.context, ...(target.edges ? { edges: target.edges } : {}), ...(target.resetEdges ? { resetEdges: target.resetEdges } : {}) }, { padding: [] }, registry).valid) return null
-    } else if (!isTokenTarget(target) && registry && !validModeLinkTarget(target as ModeLinkTarget, registry)) return null
+    } else if (!isTokenTarget(target) && !isPanelBrandingTarget(target) && registry && !validModeLinkTarget(target as ModeLinkTarget, registry)) return null
     if (!isTokenTarget(target) && target.kind === 'raw' && !validateRawSelector(target.selector).valid) return null
     if (!supportedTargetForAction(parsed.action as ThemeRelayIntent['action'], target)) return null
     if (parsed.mode !== undefined && parsed.mode !== 'light' && parsed.mode !== 'dark') return null
@@ -51,6 +54,18 @@ export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: Theme
   const raw = useThemeRawActions(context); const override = useThemeOverrideActions(context)
   const tokens = useThemeUserTokens(context); const links = useThemeModeLinkActions(context); const borders = useThemeBorderActions(context); const padding: ReturnType<typeof useThemePaddingActions> = useThemePaddingActions(context)
   const mode = intent.mode ?? 'light'; const target = intent.target
+  if (isPanelBrandingTarget(target)) {
+    if (intent.action === 'read') return cloneTheme(theme.value)
+     if (intent.action === 'reset') {
+       theme.value = { ...theme.value, branding: resetPanelBrandingSetting(theme.value.branding, 'topNavigation') }
+       return cloneTheme(theme.value)
+     }
+     const value: boolean = intent.value as boolean
+    const branding: ReturnType<typeof updatePanelBrandingSetting> = updatePanelBrandingSetting(theme.value.branding, 'topNavigation', value)
+    if (branding) theme.value = { ...theme.value, branding }
+    else throw new Error('invalid_panel_branding_intent')
+    return cloneTheme(theme.value)
+  }
   if (intent.action === 'create-color' || intent.action === 'create-palette') {
     if (!isTokenTarget(target) || target.name.length === 0 || typeof intent.value !== 'string') throw new Error('invalid_intent')
     const result = intent.action === 'create-color' ? tokens.createUserColor(target.name, intent.value) : tokens.createUserPalette(target.name, intent.value)

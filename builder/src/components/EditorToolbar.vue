@@ -27,11 +27,12 @@ withDefaults(defineProps<{
   storageError?: string | null
 }>(), { themes: () => [], activeThemeId: '', storageError: null })
 
-const emit = defineEmits<{
+const emit: ReturnType<typeof defineEmits> = defineEmits<{
   'update:primaryColor': [color: string]
   'set-mode': [mode: ThemeMode]
   exportCanonicalJson: []
   copyVanillaThemeCss: []
+  copyBrandingPhp: []
   exportVanillaThemeCss: []
   exportIconPhp: []
   exportBrandingJson: []
@@ -52,7 +53,7 @@ const emit = defineEmits<{
 }>()
 
 function relayRename(id: string, name: string): void { emit('rename', id, name) }
-const { dialog: importDialog, receive: receiveRelayImport } = useThemeRelayImportHandoff()
+const { dialog: importDialog, receive: receiveRelayImport }: ReturnType<typeof useThemeRelayImportHandoff> = useThemeRelayImportHandoff()
 function updatePrimaryColor(event: Event): void {
   emit('update:primaryColor', (event.target as HTMLInputElement).value)
 }
@@ -155,9 +156,15 @@ function replayTour(event: MouseEvent): void {
             @click="emit('exportBrandingJson')"
           >
             Export branding JSON</button
-          ><button
-            type="button"
-            aria-label="Export PanelProvider branding config"
+           ><button
+             type="button"
+             aria-label="Copy PanelProvider branding config"
+             @click="emit('copyBrandingPhp')"
+           >
+             Copy branding PHP</button
+           ><button
+             type="button"
+             aria-label="Export PanelProvider branding config"
             @click="emit('exportBrandingPhp')"
           >
             Export branding PHP

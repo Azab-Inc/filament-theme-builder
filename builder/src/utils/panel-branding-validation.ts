@@ -18,29 +18,47 @@ export function createDefaultPanelBrandingSettings(): PanelBrandingSettings {
     brandTypography: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' },
     contentWidth: '7xl',
     sidebar: 'collapsible',
+    topNavigation: null,
+    explicitSettings: [],
   }
 }
 
-export function validatePanelBrandingSettings(value: unknown): { valid: true; settings: PanelBrandingSettings } | { valid: false; path: string; message: string } {
+export function validatePanelBrandingSettings(value: unknown, allowLegacyTopNavigation: boolean = false): { valid: true; settings: PanelBrandingSettings } | { valid: false; path: string; message: string } {
   if (!isRecord(value)) return invalid('', 'Branding settings must be an object.')
-  const keys = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar']
-  if (Object.keys(value).some((key) => !keys.includes(key)) || keys.some((key) => !Object.prototype.hasOwnProperty.call(value, key))) return invalid('', 'Branding settings contain unsupported keys.')
+  const keys: string[] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'explicitSettings']
+  const expectedKeys: string[] = allowLegacyTopNavigation ? keys.filter((key: string): boolean => key !== 'topNavigation' && key !== 'explicitSettings') : keys
+  const actualKeys: string[] = Object.keys(value)
+  if (actualKeys.some((key: string): boolean => !expectedKeys.includes(key)) || expectedKeys.some((key: string): boolean => !actualKeys.includes(key))) return invalid('', 'Branding settings contain unsupported keys.')
   if (typeof value.appName !== 'string' || !SAFE_TEXT.test(value.appName)) return invalid('appName', 'App name contains unsupported characters.')
   for (const key of ['lightLogo', 'darkLogo', 'favicon']) {
-    const asset = value[key]
+    const asset: unknown = value[key]
     if (asset !== null && (typeof asset !== 'string' || !SAFE_ASSET.test(asset))) return invalid(key, 'Asset reference is unsafe.')
   }
   if (typeof value.logoHeight !== 'string' || !SAFE_LENGTH.test(value.logoHeight)) return invalid('logoHeight', 'Logo height must be a CSS length.')
   if (!validateFont(value.brandTypography)) return invalid('brandTypography', 'Typography is unsupported.')
   if (typeof value.contentWidth !== 'string' || !CONTENT_WIDTHS.includes(value.contentWidth as PanelContentWidth)) return invalid('contentWidth', 'Content width is unsupported.')
   if (typeof value.sidebar !== 'string' || !SIDEBAR_MODES.includes(value.sidebar as PanelSidebarMode)) return invalid('sidebar', 'Sidebar mode is unsupported.')
-  return { valid: true, settings: structuredClone(value) as PanelBrandingSettings }
+  if (!allowLegacyTopNavigation && value.topNavigation !== null && typeof value.topNavigation !== 'boolean') return invalid('topNavigation', 'Top navigation must be inherited, enabled, or disabled.')
+  const explicitSettings: unknown = allowLegacyTopNavigation ? [] : value.explicitSettings
+  if (!Array.isArray(explicitSettings) || new Set(explicitSettings).size !== explicitSettings.length || explicitSettings.some((setting: unknown): boolean => typeof setting !== 'string' || setting === 'explicitSettings' || !keys.includes(setting))) return invalid('explicitSettings', 'Branding provenance contains an unknown setting.')
+  return { valid: true, settings: JSON.parse(JSON.stringify({ ...value, topNavigation: value.topNavigation ?? null, explicitSettings })) as PanelBrandingSettings }
 }
 
 export function classifyPanelBrandingSetting(setting: PanelBrandingSetting): PanelBrandingMapping {
   if (setting === 'logoHeight') return 'css-previewable'
   if (setting === 'favicon') return 'export-only'
   return 'runtime-refresh'
+}
+
+export function updatePanelBrandingSetting(settings: PanelBrandingSettings, setting: PanelBrandingSetting, value: PanelBrandingSettings[PanelBrandingSetting]): PanelBrandingSettings | null {
+  const validation: ReturnType<typeof validatePanelBrandingSettings> = validatePanelBrandingSettings({ ...settings, [setting]: value })
+  if (!validation.valid) return null
+  return { ...validation.settings, explicitSettings: [...new Set([...validation.settings.explicitSettings, setting])] }
+}
+
+export function resetPanelBrandingSetting(settings: PanelBrandingSettings, setting: PanelBrandingSetting): PanelBrandingSettings {
+  const defaults: PanelBrandingSettings = createDefaultPanelBrandingSettings()
+  return { ...settings, [setting]: defaults[setting], explicitSettings: settings.explicitSettings.filter((candidate: PanelBrandingSetting): boolean => candidate !== setting) }
 }
 
 function validateFont(value: unknown): value is FontChoice {

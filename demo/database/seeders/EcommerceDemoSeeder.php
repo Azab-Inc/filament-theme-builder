@@ -29,7 +29,6 @@ class EcommerceDemoSeeder extends Seeder
 
     public function run(): void
     {
-        fake()->seed(20261010);
         $date = Carbon::parse(self::DATE);
 
         $supplier = Supplier::query()->updateOrCreate(['name' => 'Demo Workshop Supply'], [

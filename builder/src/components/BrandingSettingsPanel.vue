@@ -37,11 +37,12 @@ const assetFields = computed(() => [
         <option v-for="value in ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', 'full']" :key="value" :value="value">{{ value }}</option>
       </select>
       <label for="brand-sidebar">Sidebar behavior</label>
-      <select id="brand-sidebar" name="brand-sidebar" autocomplete="off" aria-label="Sidebar behavior" :value="branding.sidebar" @change="$emit('changeBranding', { setting: 'sidebar', value: ($event.target as HTMLSelectElement).value as PanelBrandingSettings['sidebar'] })">
-        <option value="collapsible">Collapsible</option>
-        <option value="fully-collapsible">Fully collapsible</option>
-        <option value="top-navigation">Top navigation</option>
-      </select>
+       <select id="brand-sidebar" name="brand-sidebar" autocomplete="off" aria-label="Sidebar behavior" :value="branding.sidebar" @change="$emit('changeBranding', { setting: 'sidebar', value: ($event.target as HTMLSelectElement).value as PanelBrandingSettings['sidebar'] })">
+         <option value="collapsible">Collapsible</option>
+         <option value="fully-collapsible">Fully collapsible</option>
+         <option v-if="branding.sidebar === 'top-navigation'" value="top-navigation" disabled>Legacy top-navigation (configure in Foundations)</option>
+       </select>
+       <p>Top navigation is configured separately in Foundations; legacy top-navigation themes retain their collapse behavior.</p>
       <button type="button" aria-label="Reset panel branding" @click="$emit('resetBranding')">Reset panel branding</button>
     </fieldset>
   </section>

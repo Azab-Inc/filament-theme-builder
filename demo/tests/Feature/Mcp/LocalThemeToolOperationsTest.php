@@ -13,6 +13,7 @@ use App\Mcp\Tools\LocalThemeImportStatus;
 use App\Mcp\Tools\LocalThemeList;
 use App\Mcp\Tools\LocalThemeOperationStatus;
 use App\Mcp\Tools\LocalThemePair;
+use App\Mcp\Tools\LocalThemeTokenOperation;
 
 final class LocalThemeToolOperationsTest extends LocalThemeToolTestCase
 {
@@ -72,6 +73,19 @@ final class LocalThemeToolOperationsTest extends LocalThemeToolTestCase
         self::assertSame($raw, app(RelayStore::class)->read('payload-'.$id));
         LocalThemeServer::tool(LocalThemeImportStatus::class, ['operation_id' => $id])
             ->assertStructuredContent(['operation_id' => $id, 'kind' => 'import', 'status' => 'pending']);
+    }
+
+    public function test_top_navigation_theme_draft_target_is_discoverable_and_staged_for_browser_confirmation(): void
+    {
+        $this->approved('pair-top-navigation', 'session-top-navigation');
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => 'pair-top-navigation', 'action' => 'discover'])
+            ->assertStructuredContent(fn ($json) => $json->where('target_kinds.0', 'semantic')->etc());
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, [
+            'pairing_id' => 'pair-top-navigation', 'action' => 'set',
+            'target' => ['kind' => 'panel-branding', 'setting' => 'topNavigation'], 'value' => true,
+        ])->assertStructuredContent(fn ($json) => $json->where('kind', 'import')->where('status', 'pending')->etc());
+        $id = $this->operationId();
+        self::assertStringContainsString('panel-branding', (string) app(RelayStore::class)->read('payload-'.$id));
     }
 
     private function approved(string $id, string $session): void

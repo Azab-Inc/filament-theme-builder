@@ -3,8 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 import { loadLocalThemeCollection } from '@/utils/local-theme-storage'
 
-const setup = () => { localStorage.clear(); setActivePinia(createPinia()); return useThemeStore() }
-const reload = () => { setActivePinia(createPinia()); return useThemeStore() }
+const setup: () => ReturnType<typeof useThemeStore> = () => { localStorage.clear(); sessionStorage.clear(); setActivePinia(createPinia()); return useThemeStore() }
+const reload: () => ReturnType<typeof useThemeStore> = () => { setActivePinia(createPinia()); return useThemeStore() }
 
 describe('local theme deletion publication order', () => {
   beforeEach(() => vi.useFakeTimers({ now: 1000 }))
@@ -17,7 +17,7 @@ describe('local theme deletion publication order', () => {
       return original.call(this, key, value)
     })
     store.deleteTheme(oldId)
-    expect(localStorage.getItem('ftb-theme-active')).toBe(oldId)
+    expect(sessionStorage.getItem('ftb-theme-active')).toBe(oldId)
     expect(localStorage.getItem(`ftb-theme:${oldId}`)).not.toBeNull()
     const reloaded = reload()
     expect(reloaded.activeThemeId).toBe(oldId); expect(reloaded.themes).toHaveLength(1)
@@ -35,14 +35,14 @@ describe('local theme deletion publication order', () => {
 
     expect(indexWrites).toBe(2)
     const persistedIndex = JSON.parse(localStorage.getItem('ftb-themes')!) as { id: string }[]
-    const persistedActiveId = localStorage.getItem('ftb-theme-active')!
+    const persistedActiveId: string = sessionStorage.getItem('ftb-theme-active')!
     expect(persistedIndex).toHaveLength(2)
     expect(persistedIndex.map(({ id }) => id)).toEqual(expect.arrayContaining([oldId, persistedActiveId]))
     for (const theme of persistedIndex) {
       expect(localStorage.getItem(`ftb-theme:${theme.id}`)).not.toBeNull()
       expect(localStorage.getItem(`ftb-theme-history:${theme.id}`)).not.toBeNull()
     }
-    expect(loadLocalThemeCollection(localStorage)).toMatchObject({
+    expect(loadLocalThemeCollection(localStorage, sessionStorage)).toMatchObject({
       collection: { activeId: persistedActiveId, themes: persistedIndex },
       error: null,
     })
@@ -60,7 +60,7 @@ describe('local theme deletion publication order', () => {
       return original.call(this, key, value)
     })
     store.deleteTheme(oldId)
-    const index = JSON.parse(localStorage.getItem('ftb-themes')!) as { id: string }[]; const activeId = localStorage.getItem('ftb-theme-active')!
+    const index: { id: string }[] = JSON.parse(localStorage.getItem('ftb-themes')!) as { id: string }[]; const activeId: string = sessionStorage.getItem('ftb-theme-active')!
     expect(activeId).toBe(oldId); expect(index).toHaveLength(2)
     for (const theme of index) expect(localStorage.getItem(`ftb-theme:${theme.id}`)).not.toBeNull()
     const reloaded = reload()
@@ -72,7 +72,7 @@ describe('local theme deletion publication order', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) { if (key === 'ftb-theme-active') throw new Error('pointer denied'); return original.call(this, key, value) })
     store.deleteTheme(oldId)
     const index = JSON.parse(localStorage.getItem('ftb-themes')!) as { id: string }[]
-    expect(localStorage.getItem('ftb-theme-active')).toBe(oldId); expect(index.map(({ id }) => id)).toEqual(expect.arrayContaining([oldId, next.id]))
+    expect(sessionStorage.getItem('ftb-theme-active')).toBe(oldId); expect(index.map(({ id }) => id)).toEqual(expect.arrayContaining([oldId, next.id]))
     const reloaded = reload(); expect(reloaded.activeThemeId).toBe(oldId); expect(reloaded.themes).toHaveLength(2)
   })
 
@@ -90,7 +90,7 @@ describe('local theme deletion publication order', () => {
     store.deleteTheme(oldId)
 
     const persistedIndex = JSON.parse(localStorage.getItem('ftb-themes')!) as { id: string }[]
-    const persistedActiveId = localStorage.getItem('ftb-theme-active')!
+    const persistedActiveId: string = sessionStorage.getItem('ftb-theme-active')!
     expect(persistedIndex.map(({ id }) => id)).toContain(persistedActiveId)
     expect(persistedIndex.map(({ id }) => id)).toContain(oldId)
     expect(localStorage.getItem(`ftb-theme:${persistedActiveId}`)).not.toBeNull()

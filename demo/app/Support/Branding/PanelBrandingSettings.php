@@ -20,28 +20,56 @@ final readonly class PanelBrandingSettings
             'brandTypography' => ['kind' => 'system', 'name' => 'System', 'family' => 'ui-sans-serif, system-ui, sans-serif'],
             'contentWidth' => '7xl',
             'sidebar' => 'collapsible',
+            'topNavigation' => null,
+            'explicitSettings' => [],
         ]);
     }
 
     public static function fromRequest(Request $request): self
     {
+        return self::fromArray(self::decodeQueryPayload($request));
+    }
+
+    public static function validatedQueryPayload(Request $request): ?string
+    {
         $encoded = $request->query('ftb_branding');
-        if (! is_string($encoded) || $encoded === '') {
-            return self::defaults();
+        $values = self::decodeQueryPayload($request);
+        if (! is_array($values)) {
+            return null;
+        }
+        $normalized = self::fromArray($values)->values;
+        $legacyValues = $values;
+        if (! array_key_exists('topNavigation', $legacyValues) && array_key_exists('sidebar', $legacyValues)) {
+            $legacyValues['topNavigation'] = $legacyValues['sidebar'] === 'top-navigation';
+        }
+        if (! array_key_exists('explicitSettings', $legacyValues)) {
+            $legacyValues['explicitSettings'] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'];
+        }
+        if ($normalized !== $values && $normalized !== $legacyValues) {
+            return null;
         }
 
+        return $encoded;
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function decodeQueryPayload(Request $request): ?array
+    {
+        $encoded = $request->query('ftb_branding');
+        if (! is_string($encoded) || $encoded === '' || strlen($encoded) > 16384) {
+            return null;
+        }
         $decoded = base64_decode($encoded, true);
-        if ($decoded === false) {
-            return self::defaults();
+        if ($decoded === false || strlen($decoded) > 12288) {
+            return null;
         }
-
         try {
-            $values = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR);
+            $values = json_decode($decoded, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            return self::defaults();
+            return null;
         }
 
-        return self::fromArray(is_array($values) ? $values : null);
+        return is_array($values) ? $values : null;
     }
 
     /** @param array<string, mixed>|null $values */
@@ -49,7 +77,18 @@ final readonly class PanelBrandingSettings
     {
         $defaults = self::defaults()->values;
         if ($values === null || array_diff(array_keys($values), array_keys($defaults)) !== [] || array_diff(array_keys($defaults), array_keys($values)) !== []) {
-            return self::defaults();
+            $legacyKeys = array_keys($defaults);
+            array_pop($legacyKeys);
+            array_pop($legacyKeys);
+            $legacyKeysWithTopNavigation = [...$legacyKeys, 'topNavigation'];
+            if (is_array($values) && (array_diff(array_keys($values), $legacyKeys) === [] && array_diff($legacyKeys, array_keys($values)) === [] || array_diff(array_keys($values), $legacyKeysWithTopNavigation) === [] && array_diff($legacyKeysWithTopNavigation, array_keys($values)) === [])) {
+                if (! array_key_exists('topNavigation', $values)) {
+                    $values['topNavigation'] = $values['sidebar'] === 'top-navigation';
+                }
+                $values['explicitSettings'] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'];
+            } else {
+                return self::defaults();
+            }
         }
         if (! is_string($values['appName']) || ! preg_match("/^([\\p{L}\\p{N} .,_&'’()\\-]){1,100}$/u", $values['appName'])) {
             return self::defaults();
@@ -67,6 +106,12 @@ final readonly class PanelBrandingSettings
             return self::defaults();
         }
         if (! is_string($values['sidebar']) || ! in_array($values['sidebar'], ['collapsible', 'fully-collapsible', 'top-navigation'], true)) {
+            return self::defaults();
+        }
+        if ($values['topNavigation'] !== null && ! is_bool($values['topNavigation'])) {
+            return self::defaults();
+        }
+        if (! is_array($values['explicitSettings']) || count(array_unique($values['explicitSettings'])) !== count($values['explicitSettings']) || array_diff($values['explicitSettings'], ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation']) !== []) {
             return self::defaults();
         }
 
@@ -91,6 +136,23 @@ final readonly class PanelBrandingSettings
     public function sidebar(): string
     {
         return $this->values['sidebar'];
+    }
+
+    public function topNavigation(): ?bool
+    {
+        return $this->values['topNavigation'];
+    }
+
+    public function withHostDefaults(self $host): self
+    {
+        $values = $this->values;
+        foreach (['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'] as $setting) {
+            if (! in_array($setting, $this->values['explicitSettings'], true)) {
+                $values[$setting] = $host->values[$setting];
+            }
+        }
+
+        return new self($values);
     }
 
     /** @return array<string, mixed> */

@@ -15,8 +15,10 @@ export type PanelBrandingSettings = {
   brandTypography: FontChoice
   contentWidth: PanelContentWidth
   sidebar: PanelSidebarMode
+  topNavigation: boolean | null
+  explicitSettings: readonly PanelBrandingSetting[]
 }
 
-export type PanelBrandingSetting = keyof PanelBrandingSettings
+export type PanelBrandingSetting = Exclude<keyof PanelBrandingSettings, 'explicitSettings'>
 
 export type PanelBrandingMapping = 'css-previewable' | 'runtime-refresh' | 'export-only'

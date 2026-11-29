@@ -5,25 +5,47 @@ export function exportPanelBrandingJson(settings: PanelBrandingSettings): string
 }
 
 export function exportPanelProviderBrandingPhp(settings: PanelBrandingSettings): string {
-  const lines = [
-    `->brandName(${phpString(settings.appName)})`,
-    `->brandLogo(${assetExpression(settings.lightLogo)})`,
-    `->darkModeBrandLogo(${assetExpression(settings.darkLogo)})`,
-    `->brandLogoHeight(${phpString(settings.logoHeight)})`,
-    `->favicon(${assetExpression(settings.favicon)})`,
-    `// Brand typography (${settings.brandTypography.name}) should be loaded through the app's approved Google Fonts stylesheet.`,
-    `->maxContentWidth(${phpString(settings.contentWidth)})`,
+  const lines: string[] = [
+    'use Filament\\Support\\Enums\\Width;',
+    '',
+    '// Installation: copy referenced files into public/images/branding/ using the paths below.',
+    '// Load the selected font through your application\'s own font pipeline before using this snippet.',
   ]
-  if (settings.sidebar === 'collapsible') lines.push('->sidebarCollapsibleOnDesktop()')
-  if (settings.sidebar === 'fully-collapsible') lines.push('->sidebarFullyCollapsibleOnDesktop()')
-  if (settings.sidebar === 'top-navigation') lines.push('->topNavigation()')
+  if (settings.explicitSettings.includes('appName')) lines.push(`->brandName(${phpString(settings.appName)})`)
+  if (settings.explicitSettings.includes('lightLogo')) lines.push(`->brandLogo(${assetExpression(settings.lightLogo)})`)
+  if (settings.explicitSettings.includes('darkLogo')) lines.push(`->darkModeBrandLogo(${assetExpression(settings.darkLogo)})`)
+  if (settings.explicitSettings.includes('logoHeight')) lines.push(`->brandLogoHeight(${phpString(settings.logoHeight)})`)
+  if (settings.explicitSettings.includes('favicon')) lines.push(`->favicon(${assetExpression(settings.favicon)})`)
+  if (settings.explicitSettings.includes('brandTypography') && settings.brandTypography.kind !== 'system') {
+    const fontUrl: string = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(settings.brandTypography.family).replace(/%20/g, '+')}&display=swap`
+    lines.push(`// Load this stylesheet before rendering the Filament panel: ${fontUrl}`)
+    lines.push(`// Then apply '${phpComment(settings.brandTypography.family)}' to the panel body in your application CSS.`)
+  }
+  if (settings.explicitSettings.includes('contentWidth')) lines.push(`->maxContentWidth(Width::${widthEnum(settings.contentWidth)})`)
+  if (settings.explicitSettings.includes('sidebar')) {
+    lines.push(`->sidebarCollapsibleOnDesktop(${settings.sidebar === 'collapsible' ? 'true' : 'false'})`)
+    lines.push(`->sidebarFullyCollapsibleOnDesktop(${settings.sidebar === 'fully-collapsible' ? 'true' : 'false'})`)
+  }
+  if (settings.explicitSettings.includes('topNavigation') && settings.topNavigation !== null) lines.push(`->topNavigation(${settings.topNavigation ? 'true' : 'false'})`)
   return `${lines.join('\n')}\n`
 }
 
 function assetExpression(asset: string | null): string {
-  return asset === null ? 'null' : `storage_path(${phpString(`app/temporary-uploads/${asset}`)})`
+  return asset === null ? 'null' : `asset(${phpString(`images/branding/${asset}`)})`
 }
 
 function phpString(value: string): string {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+}
+
+function phpComment(value: string): string {
+  return value.replace(/[\r\n]/g, ' ')
+}
+
+function widthEnum(value: PanelBrandingSettings['contentWidth']): string {
+  const names: Record<PanelBrandingSettings['contentWidth'], string> = {
+    sm: 'Small', md: 'Medium', lg: 'Large', xl: 'ExtraLarge', '2xl': 'TwoExtraLarge', '3xl': 'ThreeExtraLarge',
+    '4xl': 'FourExtraLarge', '5xl': 'FiveExtraLarge', '6xl': 'SixExtraLarge', '7xl': 'SevenExtraLarge', full: 'Full',
+  }
+  return names[value]
 }

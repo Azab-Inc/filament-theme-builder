@@ -24,7 +24,7 @@ final class LocalThemeTokenOperation extends LocalThemeTool
             'action' => $schema->string()->enum(['discover', 'read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'])->required(),
             'target' => $schema->object(),
             'mode' => $schema->string()->enum(['light', 'dark']),
-            'value' => $schema->string()->max(512),
+            'value' => $schema->anyOf(fn (JsonSchema $schema): array => [$schema->string()->max(512), $schema->boolean()]),
             'proposed_name' => $schema->string()->min(1)->max(120),
             'theme_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->max(120),
         ];
@@ -39,7 +39,8 @@ final class LocalThemeTokenOperation extends LocalThemeTool
             $action = $this->boundedString($input['action'] ?? null, 16);
             if ($action === 'discover') {
                 return [
-                    'target_kinds' => ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade'],
+                    'target_kinds' => ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding'],
+                    'panel_branding_targets' => [['setting' => 'topNavigation', 'values' => [null, true, false], 'actions' => ['read', 'preview', 'set', 'reset']]],
                     'foundation_targets' => [['path' => 'density', 'scope' => 'shared', 'values' => ['compact', 'default', 'spacious'], 'actions' => ['read', 'preview', 'set', 'reset']]],
                     'actions' => ['read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'],
                     'border_targets' => [

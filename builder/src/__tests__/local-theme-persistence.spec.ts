@@ -4,7 +4,7 @@ import { useLocalThemePersistence } from '@/composables/use-local-theme-persiste
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
 import { themeHistoryKey, themeStateKey } from '@/utils/local-theme-storage'
 import { cloneTheme } from '@/utils/theme-store-helpers'
-import type { LocalThemeHistory } from '@/models/local-theme.model'
+import type { LocalThemeHistory, LocalThemeRecord } from '@/models/local-theme.model'
 
 const makePersistence = (storage: Storage = window.localStorage) => {
   let now = 100
@@ -20,6 +20,25 @@ const edit = (persistence: ReturnType<typeof makePersistence>, id: string, color
   const history: LocalThemeHistory = { snapshots: [cloneTheme(persistence.activeState.value), state], cursor: 1 }
   persistence.scheduleSave(id, state, history)
   return { state, history }
+}
+
+function memoryStorage(): Storage {
+  const values: Map<string, string> = new Map<string, string>()
+  return {
+    get length(): number { return values.size },
+    clear(): void { values.clear() },
+    getItem(key: string): string | null { return values.get(key) ?? null },
+    key(index: number): string | null { return [...values.keys()][index] ?? null },
+    removeItem(key: string): void { values.delete(key) },
+    setItem(key: string, value: string): void { values.set(key, value) },
+  }
+}
+
+function makeTabPersistence(storage: Storage, tabStorage: Storage, seed: number): ReturnType<typeof useLocalThemePersistence> {
+  let now: number = seed
+  const persistence: ReturnType<typeof useLocalThemePersistence> = useLocalThemePersistence({ storage, tabStorage, initialState: createDefaultThemeState(), now: (): number => now++, schedule: setTimeout, cancel: clearTimeout })
+  persistence.initialize()
+  return persistence
 }
 
 describe('local theme persistence', () => {
@@ -46,6 +65,38 @@ describe('local theme persistence', () => {
     expect(JSON.parse(localStorage.getItem(themeHistoryKey(firstId))!).snapshots).toHaveLength(first.history.snapshots.length)
     expect(JSON.parse(localStorage.getItem(themeStateKey(secondTheme.id))!).colors.primary).toBe(second.state.colors.primary)
     expect(JSON.parse(localStorage.getItem(themeHistoryKey(secondTheme.id))!).snapshots).toHaveLength(second.history.snapshots.length)
+  })
+
+  it('keeps active theme selection tab-local while sharing saved records', (): void => {
+    vi.useFakeTimers(); localStorage.clear()
+    const tabA: Storage = memoryStorage(); const tabB: Storage = memoryStorage()
+    const first: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tabA, 100)
+    const second: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tabB, 200)
+    const themeA: LocalThemeRecord = first.createTheme(); first.switchTo(themeA.id)
+    const themeB: LocalThemeRecord = second.createTheme(); second.switchTo(themeB.id)
+    const reloadedA: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tabA, 300)
+    const reloadedB: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tabB, 400)
+    expect(reloadedA.activeThemeId.value).toBe(themeA.id)
+    expect(reloadedB.activeThemeId.value).toBe(themeB.id)
+    const savedRecords: Array<{ id: string }> = JSON.parse(localStorage.getItem('ftb-themes')!) as Array<{ id: string }>
+    expect(savedRecords.map(({ id }: { id: string }): string => id)).toEqual(expect.arrayContaining([themeA.id, themeB.id]))
+  })
+
+  it('falls back safely for an invalid or deleted tab pointer without changing the shared pointer', (): void => {
+    vi.useFakeTimers(); localStorage.clear()
+    const tab: Storage = memoryStorage()
+    const persistence: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tab, 500)
+    const firstId: string = persistence.activeThemeId.value
+    const second: LocalThemeRecord = persistence.createTheme(); persistence.switchTo(second.id)
+    tab.setItem('ftb-theme-active', 'missing')
+    const invalidReload: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tab, 600)
+    expect(invalidReload.activeThemeId.value).toBe(firstId)
+    expect(tab.getItem('ftb-theme-active')).toBe(firstId)
+    persistence.deleteTheme(second.id)
+    tab.setItem('ftb-theme-active', second.id)
+    const deletedReload: ReturnType<typeof useLocalThemePersistence> = makeTabPersistence(localStorage, tab, 700)
+    expect(deletedReload.activeThemeId.value).toBe(firstId)
+    expect(localStorage.getItem('ftb-theme-active')).toBe(firstId)
   })
 
   it('flushes before switching and never lets a stale callback cross IDs', () => {

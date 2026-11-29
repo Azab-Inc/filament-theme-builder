@@ -2,8 +2,30 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { applyThemeRelayIntent, parseThemeRelayIntent } from '@/utils/theme-relay-intent'
 import { createThemeRegistry } from '@/registry/theme-registry'
+import { serializeCanonicalTheme } from '@/utils/theme-serialization'
 
 describe('canonical relay token intents', () => {
+  it('parses, applies, and resets the purpose-built top-navigation theme-draft target', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const initial: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const enabled: ReturnType<typeof parseThemeRelayIntent> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'panel-branding', setting: 'topNavigation' }, value: true }), registry)
+    expect(enabled).not.toBeNull()
+    const changed: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(initial, enabled!, registry)
+    expect(changed.branding.topNavigation).toBe(true)
+    expect(serializeCanonicalTheme(changed).branding.topNavigation).toBe(true)
+    const reset: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(changed, { schemaVersion: 1, kind: 'theme-intent', action: 'reset', target: { kind: 'panel-branding', setting: 'topNavigation' } }, registry)
+    expect(reset.branding.topNavigation).toBeNull()
+  })
+
+  it('rejects malformed, unauthorized, and invalid top-navigation intents before mutation', (): void => {
+    const registry = createThemeRegistry()
+    const base: Record<string, unknown> = { schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'panel-branding', setting: 'topNavigation' } }
+    expect(parseThemeRelayIntent(JSON.stringify({ ...base, value: 'true' }), registry)).toBeNull()
+    expect(parseThemeRelayIntent(JSON.stringify({ ...base, target: { kind: 'panel-branding', setting: 'sidebar' }, value: true }), registry)).toBeNull()
+    expect(parseThemeRelayIntent(JSON.stringify({ ...base, target: { kind: 'panel-branding' }, value: true }), registry)).toBeNull()
+    expect(parseThemeRelayIntent(JSON.stringify({ ...base, action: 'link', value: true }), registry)).toBeNull()
+  })
+
   it('accepts and applies a typed padding set intent through the canonical store action', () => {
     const registry = createThemeRegistry()
     const intent = parseThemeRelayIntent(JSON.stringify({
@@ -122,7 +144,7 @@ describe('canonical relay token intents', () => {
   })
 
   it('rejects mismatched token creation targets without mutating the wrong token collection', () => {
-    const registry = createThemeRegistry(); const state = createDefaultCurrentThemeState()
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry(); const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
     expect(() => applyThemeRelayIntent(state, { schemaVersion: 1, kind: 'theme-intent', action: 'create-color', target: { kind: 'user-palette', name: 'brand' }, value: '#123456' }, registry)).toThrow(/invalid/i)
     expect(() => applyThemeRelayIntent(state, { schemaVersion: 1, kind: 'theme-intent', action: 'create-palette', target: { kind: 'user-color', name: 'brand' }, value: '#123456' }, registry)).toThrow(/invalid/i)
     expect(state.foundations.userTokens.colors.brand).toBeUndefined()
@@ -130,11 +152,12 @@ describe('canonical relay token intents', () => {
   })
 
   it('rejects malformed palette shades instead of normalizing them to base updates', () => {
-    const registry = createThemeRegistry(); const state = applyThemeRelayIntent(createDefaultCurrentThemeState(), { schemaVersion: 1, kind: 'theme-intent', action: 'create-palette', target: { kind: 'user-palette', name: 'brand' }, value: '#123456' }, registry)
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry(); const state: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(createDefaultCurrentThemeState(), { schemaVersion: 1, kind: 'theme-intent', action: 'create-palette', target: { kind: 'user-palette', name: 'brand' }, value: '#123456' }, registry)
     const payload = { schemaVersion: 1 as const, kind: 'theme-intent' as const, action: 'update' as const, target: { kind: 'user-palette' as const, name: 'brand', shade: 999 }, value: '#abcdef' }
-    const malformedIntent = JSON.parse(JSON.stringify(payload))
-    const palette = state.foundations.userTokens.palettes.brand
-    if (!palette) throw new Error('expected palette fixture')
+    const malformedIntent: Parameters<typeof applyThemeRelayIntent>[1] = JSON.parse(JSON.stringify(payload))
+    const paletteCandidate: typeof state.foundations.userTokens.palettes.brand = state.foundations.userTokens.palettes.brand
+    if (!paletteCandidate) throw new Error('expected palette fixture')
+    const palette: NonNullable<typeof paletteCandidate> = paletteCandidate
     expect(parseThemeRelayIntent(JSON.stringify(payload), registry)).toBeNull()
     expect(parseThemeRelayIntent(JSON.stringify({ ...payload, target: { kind: 'user-palette', name: 'brand', unexpected: true } }), registry)).toBeNull()
     expect(() => applyThemeRelayIntent(state, malformedIntent, registry)).toThrow(/invalid/i)
