@@ -149,7 +149,7 @@ Acceptance requirement added 2026-11-19 to FTB-087 / [#89](https://github.com/Az
 <a id="ftb-088"></a>
 ### FTB-088 — Filament panel top navigation
 
-**Status:** blocked (planning; panel contract and dependencies to be established). **GitHub:** [#90](https://github.com/Azab-Inc/filament-theme-builder/issues/90), child of #89. Configure `topNavigation()` on/off/inherited; retain defaults, persistence, reset, history, import/export, controlled real preview and valid PanelProvider output. Verify desktop/mobile and sidebar/topbar/navigation combinations, with TDD, Compose Playwright and authorized MCP preview/confirmed mutation and actual-client verification. Coordinate FTB-055. Full criteria: [#90](https://github.com/Azab-Inc/filament-theme-builder/issues/90).
+**Status:** done (verified implementation `91c6abb`, local/not pushed; GitHub Closed / Project #30 Done). **GitHub:** [#90](https://github.com/Azab-Inc/filament-theme-builder/issues/90), child of #89. Foundations now independently configures Filament `topNavigation()` on/off/inherited without changing editor navigation. Explicit schema-9 migration/provenance, host-preserving PHP copy/download, persistence/reset/history/import, desktop/mobile production preview and actual authorized theme-draft MCP pass. [Acceptance evidence and limitations](./docs/verification/ftb-088.md). FTB-055 and the remaining #89 children are not completed here.
 
 ### FTB-089–FTB-102 — Navigation and layout settings
 
@@ -442,9 +442,9 @@ Failing-first evidence is the initial Playwright run failing because the divider
 
 ## FTB-052 — Add strict per-value builder padlocks
 
-**Status:** blocked
-**Blocked by:** FTB-003 functionality stabilization; the unchanged demo-first gate and remaining Phase 1 requirements (including FTB-018); existing foundation/control projection stabilization; [FTB-022](#ftb-022) versioned JSON import/export and migration boundary. FTB-012's density-only partial status is not a blocker.
-**Gate note:** local root guidance and tracker issue states may be stale or inconsistent; the root demo-first gate remains in force until its documented acceptance criteria and evidence are resolved. Tracker status alone does not mark the gate complete.
+**Status:** ready-for-agent (prerequisite reconciliation complete; padlock implementation not started)
+**Blocked by:** None within the approved padlock prerequisite scope after historical FTB-003/006/022/053 and demo-first evidence reconciliation plus the existing-branding/top-navigation isolation/export slice `91c6abb`. [Current verification](./docs/verification/ftb-088.md). No all-panel, FTB-026, Phase 2 or release gate is waived.
+**Gate note:** historical open GitHub parent records remain separate reconciliation; readiness is based on recorded implementation and current passing evidence, not tracker status alone. FTB-058 mode links are not padlocks. Refresh the lock inventory against schema 9, explicit branding provenance and tab-local selection before implementation.
 **Spec:** [Builder Value Padlocks](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md), including [lock semantics](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#2-user-visible-contract), [persistence and migration](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#3-state-persistence-and-migration), [MCP and authorization](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#5-mcp-and-authorization-contract), and [testing](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#7-testing-and-observable-seams).
 **GitHub:** [#52](https://github.com/Azab-Inc/filament-theme-builder/issues/52)
 **Review fixed point:** `66c8b6e543717f41266b8c100d7cdeaa291dbdb1` (refresh before implementation review if functionality changes).
@@ -979,6 +979,8 @@ Support appearance-related panel settings that are not purely CSS, including app
 - [x] Runtime-only settings trigger a controlled preview update/reload.
 - [x] Theme state clearly distinguishes CSS settings from PanelProvider/runtime settings.
 - [x] FTB-018 final evidence: Compose PHP suite (165 tests, 1,558 assertions), builder verification, dedicated branding journey, and full Compose Playwright suite (69 passed, 3 skipped by explicit environment gates) pass. The full foundation matrix no longer times out: the Compose dev stack disables the minimized Debugbar pointer interceptor, and showcase dashboard widgets load immediately in the iframe.
+
+**Expanded prerequisite reconciliation (2026-11-29):** `91c6abb` implements request-time branding context propagation, distinct-theme tab-local selection, explicit provenance and portable PanelProvider copy/download. Current full checks, compiled-production visitor/tab/navigation/Livewire tests, clean consumer render and top-navigation actual MCP pass. [Evidence and limits](./docs/verification/ftb-088.md). Other panel-property children and broader export formats retain their own scope; no demo administration MCP was added.
 
 ---
 
