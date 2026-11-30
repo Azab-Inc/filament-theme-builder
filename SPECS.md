@@ -22,7 +22,7 @@
 
 **Deferred color-input design:** [Color Picker and Tailwind Palette Selection](./docs/superpowers/specs/2026-10-12-color-picker-tailwind-palette-selection.md) ([FTB-051](./TICKETS.md#ftb-051), [GitHub #51](https://github.com/Azab-Inc/filament-theme-builder/issues/51)).
 
-**Builder value padlock design:** [Builder Value Padlocks](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md) ([FTB-052](./TICKETS.md#ftb-052), [GitHub #52](https://github.com/Azab-Inc/filament-theme-builder/issues/52)).
+**Builder value padlock design:** [Builder Value Padlocks](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md) ([FTB-052](./TICKETS.md#ftb-052), [GitHub #52](https://github.com/Azab-Inc/filament-theme-builder/issues/52)). Implemented in local `3dcbbda` (not pushed): schema-10/version-1 metadata, effective-value snapshots, unresolved-target discovery with fail-closed locking, explicit unlock-only protection, independent fresh imports, current-draft lock precedence and confirmed theme-draft MCP. [Verification and approved boundaries](./docs/verification/ftb-052.md).
 
 <a id="deferred-builder-component-composable-refactor"></a>
 **Deferred builder component/composable refactor:** [Refactor builder into components, composables, and utilities](./docs/superpowers/specs/2026-10-14-builder-component-composable-refactor.md) ([FTB-053](./TICKETS.md#ftb-053), [GitHub #53](https://github.com/Azab-Inc/filament-theme-builder/issues/53)). This is a behavior-preserving structural refactor only; it does not lift the existing demo-first gate or implement FTB-050/051/052.

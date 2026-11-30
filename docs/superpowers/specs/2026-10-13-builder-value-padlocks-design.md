@@ -1,6 +1,6 @@
 # Builder Value Padlocks
 
-**Status:** Approved design; implementation blocked
+**Status:** Implemented 2026-11-30 in local `3dcbbda` (not pushed); [acceptance evidence and boundaries](../../verification/ftb-052.md). Historical planning/gate statements below describe the original design checkpoint; current prerequisite status is authoritative in FTB-052 and implementation-order.md.
 
 **Scope slug:** `builder-value-padlocks`
 

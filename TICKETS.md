@@ -442,12 +442,12 @@ Failing-first evidence is the initial Playwright run failing because the divider
 
 ## FTB-052 — Add strict per-value builder padlocks
 
-**Status:** ready-for-agent (prerequisite reconciliation complete; padlock implementation not started)
+**Status:** done (2026-11-30; GitHub Closed / Project #30 Done; implementation `3dcbbda`, local/not pushed). Schema-10 strict effective-value locks, accessible controls, guarded mutations/history/import, canonical persistence/export and confirmed theme-draft MCP are verified. [Acceptance evidence](./docs/verification/ftb-052.md).
 **Blocked by:** None within the approved padlock prerequisite scope after historical FTB-003/006/022/053 and demo-first evidence reconciliation plus the existing-branding/top-navigation isolation/export slice `91c6abb`. [Current verification](./docs/verification/ftb-088.md). No all-panel, FTB-026, Phase 2 or release gate is waived.
-**Gate note:** historical open GitHub parent records remain separate reconciliation; readiness is based on recorded implementation and current passing evidence, not tracker status alone. FTB-058 mode links are not padlocks. Refresh the lock inventory against schema 9, explicit branding provenance and tab-local selection before implementation.
+**Gate note:** historical open GitHub parent records remain separate reconciliation. Inventory was refreshed against branding provenance, tab-local selection and schema 10. FTB-058 mode links remain distinct from padlocks; no broader gate is waived.
 **Spec:** [Builder Value Padlocks](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md), including [lock semantics](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#2-user-visible-contract), [persistence and migration](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#3-state-persistence-and-migration), [MCP and authorization](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#5-mcp-and-authorization-contract), and [testing](./docs/superpowers/specs/2026-10-13-builder-value-padlocks-design.md#7-testing-and-observable-seams).
 **GitHub:** [#52](https://github.com/Azab-Inc/filament-theme-builder/issues/52)
-**Review fixed point:** `66c8b6e543717f41266b8c100d7cdeaa291dbdb1` (refresh before implementation review if functionality changes).
+**Review fixed point:** implementation `3dcbbda`; one independent read-only review and scoped repairs settled. Final verification: 883 builder tests, type/build, 282 PHP tests / 2,504 assertions, 13 issue browser/MCP checks and 27 baseline browsers; Stage C evidence validator accepted. [Commands and criterion mapping](./docs/verification/ftb-052.md).
 
 ### What to build
 
@@ -455,34 +455,34 @@ Give every editable builder value a left-side padlock. A lock snapshots the curr
 
 ### <a id="ftb-052-lock-semantics"></a>Lock semantics
 
-- [ ] The lock inventory is generated from the complete editable registry/control inventory beyond foundations: icons/resource overrides, fonts, runtime/branding values, raw/component/variant/state paths, aliases, light/dark values, and typography composites are covered; no editable control is silently omitted.
-- [ ] Every field has a reusable left-side lock control with stable field naming, keyboard support, `aria-pressed`, accessible label, protection tooltip, and non-color-only locked styling.
-- [ ] Locking resolves and stores the effective current value; source expression/provenance remains informational. Missing, malformed, ambiguous, or unresolved values fail without guessing or empty overwrite.
-- [ ] Aliases share one canonical lock identity; light/dark values are separate; typography locks the whole composite value; every generated shade 50–950, including 500, can be independently locked.
-- [ ] A centralized guard protects direct edits, pickers, selectors, regeneration, per/group reset, undo/redo, and bulk theme/preset/import operations. Explicit unlock is the only protection-state change, and unlock does not restore or regenerate the value.
-- [ ] Mixed operations update unlocked values, preserve locked effective values, and report every skipped field and reason.
+- [x] The lock inventory is generated from the complete editable registry/control inventory beyond foundations: icons/resource overrides, fonts, runtime/branding values, raw/component/variant/state paths, aliases, light/dark values, and typography composites are covered; no editable control is silently omitted.
+- [x] Every field has a reusable left-side lock control with stable field naming, keyboard support, `aria-pressed`, accessible label, protection tooltip, and non-color-only locked styling.
+- [x] Locking resolves and stores the effective current value; source expression/provenance remains informational. Missing, malformed, ambiguous, or unresolved values fail without guessing or empty overwrite.
+- [x] Aliases share one canonical lock identity; light/dark values are separate; typography locks the whole composite value; every generated shade 50–950, including 500, can be independently locked.
+- [x] A centralized guard protects direct edits, pickers, selectors, regeneration, per/group reset, undo/redo, and bulk theme/preset/import operations. Explicit unlock is the only protection-state change, and unlock does not restore or regenerate the value.
+- [x] Mixed operations update unlocked values, preserve locked effective values, and report every skipped field and reason.
 
 ### <a id="ftb-052-persistence-and-migration"></a>Persistence and migration
 
-- [ ] Versioned lock metadata is included in canonical theme JSON, local autosave, reload/bootstrap, and JSON export/import; old themes migrate to all unlocked.
-- [ ] Metadata validates schema/version, canonical paths, value compatibility, source metadata, and integrity hashes. Invalid, stale, duplicate, unknown, or unsafe metadata fails safely without damaging the current theme.
-- [ ] Current locks take precedence when merging imported locked/unlocked fields. Serialized locks are restored at bootstrap after validation.
-- [ ] Migration preview, exact-key acceptance, and JSON export parity are tested; no keys are added silently.
-- [ ] Generated shade projection/materialization freezes the locked shade in actual preview and effective export, while unlocked peer shades still regenerate normally when the base changes.
+- [x] Versioned lock metadata is included in canonical theme JSON, local autosave, reload/bootstrap, and JSON export/import; old themes migrate to all unlocked.
+- [x] Metadata validates schema/version, canonical paths, value compatibility, source metadata, and integrity hashes. Invalid, stale, duplicate, unknown, or unsafe metadata fails safely without damaging the current theme.
+- [x] Current locks take precedence when merging imported locked/unlocked fields. Serialized locks are restored at bootstrap after validation.
+- [x] Migration preview, exact-key acceptance, and JSON export parity are tested; no keys are added silently.
+- [x] Generated shade projection/materialization freezes the locked shade in actual preview and effective export, while unlocked peer shades still regenerate normally when the base changes.
 
 ### <a id="ftb-052-mcp-coverage"></a>MCP coverage
 
-- [ ] Purpose-built MCP discovery/read/preview/apply capabilities expose editable values, effective values, and lock state through the capability inventory.
-- [ ] Lock, unlock, and multi-value apply mutations require explicit preview confirmation and revalidate authorization, current state, resolution, compatibility, and locks at apply time.
-- [ ] MCP uses the same centralized service as UI, cannot bypass locks or authorization, rejects untrusted selectors/CSS payloads, and reports partial skips.
-- [ ] Authorization, malformed input, stale apply, and actual AI-client transport evidence are tested and documented; this is not claimed as UI-only behavior.
+- [x] Purpose-built MCP discovery/read/preview/apply capabilities expose editable values, effective values, and lock state through the capability inventory.
+- [x] Lock, unlock, and multi-value apply mutations require explicit preview confirmation and revalidate authorization, current state, resolution, compatibility, and locks at apply time.
+- [x] MCP uses the same centralized service as UI, cannot bypass locks or authorization, rejects untrusted selectors/CSS payloads, and reports partial skips.
+- [x] Authorization, malformed input, stale apply, and actual AI-client transport evidence are tested and documented; this is not claimed as UI-only behavior.
 
 ### <a id="ftb-052-verification"></a>Verification
 
-- [ ] TDD unit/component tests cover the complete inventory, snapshot/materialization failures, all shade locks, aliases, modes, typography, every blocked operation, partial application, migration, persistence, malformed metadata, stale async rechecks, preview projection, and export parity.
-- [ ] Playwright verifies inventory, left-side controls, keyboard/tooltip accessibility, lock/unlock, shade regeneration, reset, undo/redo, import, reload, mode separation, aliases, composite typography, partial reporting, and visible preview/export freezing.
-- [ ] MCP capability discovery, confirmation, authorization, revalidation, lock/unlock, partial skip, and AI-client verification pass.
-- [ ] Existing demo-first gate, foundation stability prerequisite, and unrelated worktree changes remain intact; no parent issue is modified and no dependency is added.
+- [x] TDD unit/component tests cover the complete inventory, snapshot/materialization failures, all shade locks, aliases, modes, typography, every blocked operation, partial application, migration, persistence, malformed metadata, stale async rechecks, preview projection, and export parity.
+- [x] Playwright verifies inventory, left-side controls, keyboard/tooltip accessibility, lock/unlock, shade regeneration, reset, undo/redo, import, reload, mode separation, aliases, composite typography, partial reporting, and visible preview/export freezing.
+- [x] MCP capability discovery, confirmation, authorization, revalidation, lock/unlock, partial skip, and AI-client verification pass.
+- [x] Existing demo-first gate, foundation stability prerequisite, and unrelated worktree changes remain intact; no parent issue is modified and no dependency is added.
 
 ---
 
