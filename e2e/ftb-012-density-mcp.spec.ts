@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test'
-import type { StdioMcpClient } from './support/stdio-mcp-client.model'
+import type { McpToolCallResult, StdioMcpClient } from './support/stdio-mcp-client.model'
 import type { DensitySnapshot } from './support/density-mcp.model'
 import { builderBaseUrl } from './urls'
 import { resetBuilderStorage } from './support/reset-builder-storage'
@@ -7,6 +7,20 @@ import { composeLocalThemeCommand, startStdioMcpClient } from './support/stdio-m
 import { confirmIntent, pairLocalClient, resultStatus, waitForOperation } from './support/density-mcp'
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'FTB-012 MCP density requires the isolated Compose gateway.')
+
+test('waitForOperation preserves expected terminal statuses and bounds unexpected or pending results', async (): Promise<void> => {
+  const client: StdioMcpClient = {
+    call: async (_name: string, args: Record<string, unknown>): Promise<McpToolCallResult> => ({ structuredContent: { status: args.operation_id === 'cancel' ? 'rejected' : 'approved' }, content: [], isError: false }),
+  } as unknown as StdioMcpClient
+  await expect((await waitForOperation(client, 'success', 'approved')).status).toBe('approved')
+  await expect((await waitForOperation(client, 'cancel', 'rejected')).status).toBe('rejected')
+
+  const unexpected: StdioMcpClient = {
+    call: async (): Promise<McpToolCallResult> => ({ structuredContent: { status: 'failed', error_category: 'secret-token=should-not-leak' }, content: [], isError: true }),
+  } as unknown as StdioMcpClient
+  await expect(waitForOperation(unexpected, 'operation:secret', 'approved')).rejects.toThrow(/status=failed.*error_category=unknown/)
+  await expect(waitForOperation({ call: async (): Promise<McpToolCallResult> => ({ structuredContent: { status: 'pending' }, content: [], isError: false }) } as unknown as StdioMcpClient, 'pending', 'approved', 1)).rejects.toThrow(/timed out.*operation=pending.*expected=approved/)
+})
 
 async function densitySnapshot(page: Page): Promise<DensitySnapshot> {
   return page.evaluate((): DensitySnapshot => ({

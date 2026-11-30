@@ -60,3 +60,26 @@ The source-of-truth implementation requirements remain in
 [`SPECS.md`](./SPECS.md), especially §§14–15. Milestone status and evidence
 links are maintained in [`TICKETS.md`](./TICKETS.md). FTB-027 and FTB-028 are
 still separate operational tickets and are not implied by this foundation.
+
+## Verification and local MCP navigation
+
+- **Theme model:** builder domain models live under `builder/src/models/`; schema
+  migrations and serialization are centralized in
+  `builder/src/utils/theme-import-migrations.ts` and
+  `builder/src/utils/theme-serialization.ts`.
+- **Bridge:** `builder/` owns the editor and iframe preview bridge; the demo
+  adapter is `demo/resources/views/filament/preview-bridge.blade.php`, while
+  browser checks live under `e2e/` and use the existing Playwright clients.
+- **Relay:** `demo/config/local-theme-relay.php` gates the local relay, while
+  `demo/app/Mcp/` owns the stdio operation boundary and process-scoped state.
+
+Run normal verification with `npm run verify:local`. To reuse only successful
+checks whose argv, cwd, effective-environment hash, runtime identity, and output
+artifact still match, run `npm run verify:local -- --resume`;
+browser checks are conservatively rerun because endpoint/runtime state is
+external to source fingerprints. `npm run verify:local -- check` rejects incomplete, stale, tampered,
+or missing-artifact evidence. Secret environment values are hashed and never
+persisted.
+Use the same invocation environment for recording, checking and resuming. Switching
+between npm and direct Node execution can change effective npm configuration and
+conservatively invalidate reuse.

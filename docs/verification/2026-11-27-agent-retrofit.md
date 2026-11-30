@@ -60,3 +60,40 @@ The user subsequently approved global items 1–3, explicitly requested edits on
 - After the user's restart, `node --test tests/execution-policy.test.mjs tests/verification-evidence.test.mjs tests/grep-path.test.mjs tests/agent-environment-backup.test.mjs` passed again (exit 0, 21 tests, no skips). A live file-scoped Grep request was normalized to its exact filename, and the loaded policy contained the new handoff/automatic-commit rules. No edits were made during the restart check.
 
 Compact Laravel discovery remains excluded by the user; no library code under `vendor/` or `node_modules/` was edited. Live Jenkins and the separate full FTB-034 scope remain outstanding.
+
+## Project-only speed and evidence follow-up — 2026-11-30
+
+Approved after the current-session retrospective and a repository-only preflight on `dev` at `cbdb339`. This slice modifies project tooling, PHP test configuration, browser test helpers and navigation documentation. No global OpenCode adapter/configuration, package, service, branch or remote was changed; `session-ses_ddd3.md` was preserved.
+
+### Delivered behavior
+
+- The existing verification runner now atomically saves progress before and after each command, with exact argv/cwd, safe environment display, an effective-environment fingerprint, Node runtime identity, output artifact/hash/size and current source identity. Interrupted/incomplete evidence cannot claim success. Legacy command/cwd/exit records remain readable.
+- `npm run verify:local -- --resume` reuses only successful matching checks with intact bounded artifacts. Changed inputs, semantic environment settings, missing/tampered/unsafe artifacts and interrupted commands invalidate reuse. Browser checks always rerun because external endpoint state is not established by source hashes.
+- Child output is streamed with a bound and drained after the capture limit; noisy successful commands do not fail from `execFileSync` output buffering. Artifacts are bounded, and stderr diagnostics remain available. Real child exit/signal tests cover failure and interruption.
+- The shared MCP polling helper immediately rejects unexpected terminal statuses with bounded identifiers and allowlisted error categories, preserves expected success/cancellation, and reports timeout without dumping payloads or credentials.
+- PHPUnit forces the fixture's `http://localhost:8000` URL and disabled relay regardless of inherited host values. A hostile-environment subprocess regression proves isolation; the running Compose configuration is unchanged.
+- `ARCHITECTURE.md#verification-and-local-mcp-navigation` maps theme schema/migrations/serialization to the preview bridge and relay. `AGENTS.md` points to the existing runner and consistent npm invocation.
+
+### Verification
+
+All commands below use repository root unless a different cwd is given. Existing healthy source-mounted Compose at `http://127.0.0.1:4175` was reused without restart.
+
+| Command | Result |
+| --- | --- |
+| `node --test scripts/verification-checkpoint.test.mjs` | Exit 0; 18 focused tests, including real subprocess output/interruption, resume, fingerprints and artifact integrity |
+| `APP_URL=http://hostile.example FTB_LOCAL_MCP_ENABLED=true vendor/bin/phpunit --filter ServeLocalThemeMcpTest` in `demo/` | Exit 0; 6 tests / 62 assertions; host values do not leak into fixture configuration |
+| `COMPOSE_BASE_URL=http://127.0.0.1:4175 npm run verify:local` | First six stages passed: lint, 38 tooling tests, 883 builder tests, type-check/build, Pint/PHPStan and 284 PHP tests / 2,516 assertions; browser group initially failed one unique-ID assertion |
+| `COMPOSE_BASE_URL=http://127.0.0.1:4175 npm run verify:local -- --resume` | Exit 0; indices `[0,1,2,3,4,5]` reused; browser index `6` reran and all 28 checks passed, including actual stdio density MCP and the polling-helper regression |
+| `COMPOSE_BASE_URL=http://127.0.0.1:4175 npm run verify:local -- check` | Exit 0; complete/successful/current evidence and artifact hashes validated |
+| `COMPOSE_BASE_URL=http://127.0.0.1:4175 node "$HOME/.config/opencode/bin/verify-handoff.mjs" --checkpoint .git/ftb-verification-checkpoint.json --checker .git/ftb-controller-required-checks.json --stage C` | Exit 0; 7 required checks accepted using a bounded current-state checker that parses the npm command's JSON result |
+| `git diff --check` | Exit 0 |
+
+Native evidence is machine-recorded in `.git/ftb-verification-checkpoint.json` and `.git/verification-output-0.log` through `-6.log`; final identity is `b5c8a68ed5a7714910f9838c10e44d39a1ac15babbd24bfc2485e4727ba10e46` against base `81587f226d67a3cc1f22aa9c46914975f4cd8d72`. Documentation-only edits preserve that identity.
+
+One independent read-only review identified fingerprint omissions, insufficient environment matching, missing artifact-integrity checks and unbounded capture; focused repairs and regressions settled those findings. Failing-first runs also exposed PHP host-environment contamination. An existing capability-inventory contract caught the padlock row's missing operation/auth/MCP wording; the documentation was corrected without weakening assertions, and full PHP then passed.
+
+Earlier broad runs observed a duplicate relay-confirmation assertion failure and a unique-ID browser assertion failure. Their causes were not established or labeled flaky; no product behavior was changed to make them pass. The final full unit run and resumed browser run passed, while the failed runs remain disclosed here.
+
+### Invocation boundary
+
+Record, check and resume with the same npm invocation/environment. A switch from npm to direct Node introduced npm configuration differences and correctly caused conservative reruns; matching npm invocations subsequently demonstrated six actual skips. No quantified token reduction is claimed. The demonstrated speed benefit is avoiding six already-successful verification stages when resuming a failed browser stage. Live Jenkins and unrelated release gates remain unverified.

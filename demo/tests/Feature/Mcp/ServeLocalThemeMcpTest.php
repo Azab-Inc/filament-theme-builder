@@ -14,6 +14,22 @@ class ServeLocalThemeMcpTest extends TestCase
         self::assertStringNotContainsString("\nftb:mcp ", "\n".$process->getOutput());
     }
 
+    public function test_phpunit_defaults_keep_local_relay_disabled_and_localhost_url(): void
+    {
+        self::assertSame('http://localhost:8000', config('app.url'));
+        self::assertFalse((bool) config('local-theme-relay.enabled'));
+    }
+
+    public function test_phpunit_defaults_override_host_environment_in_a_subprocess(): void
+    {
+        $process = new Process([PHP_BINARY, base_path('vendor/bin/phpunit'), '--filter', 'test_phpunit_defaults_keep_local_relay_disabled_and_localhost_url'], base_path(), [
+            'APP_URL' => 'http://hostile.example', 'FTB_LOCAL_MCP_ENABLED' => 'true',
+        ]);
+        $process->run();
+        self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        self::assertStringContainsString('"passed":1', $process->getOutput());
+    }
+
     public function test_command_is_not_registered_in_production_even_when_enabled(): void
     {
         $process = $this->runArtisan(['list', '--raw'], ['APP_ENV' => 'production', 'FTB_LOCAL_MCP_ENABLED' => 'true']);

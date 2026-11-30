@@ -3,13 +3,37 @@ import type { McpToolCallResult, StdioMcpClient } from './stdio-mcp-client.model
 
 export function resultStatus(result: McpToolCallResult): Record<string, unknown> { return result.structuredContent }
 
-export async function waitForOperation(client: StdioMcpClient, operationId: string, expected: string): Promise<Record<string, unknown>> {
+export async function waitForOperation(client: StdioMcpClient, operationId: string, expected: string, timeoutMs: number = 30_000): Promise<Record<string, unknown>> {
   let result: Record<string, unknown> = {}
-  await expect.poll(async (): Promise<unknown> => {
+  const deadline: number = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
     result = resultStatus(await client.call('local_theme_operation_status', { operation_id: operationId }))
-    return result.status
-  }, { timeout: 30_000 }).toBe(expected)
-  return result
+    if (result.status === expected) return result
+    if (isTerminalStatus(result.status)) throw unexpectedOperationError(operationId, expected, result)
+    await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 250) })
+  }
+  throw new Error(`MCP operation timed out: operation=${safeIdentifier(operationId)} expected=${safeIdentifier(expected)}`)
+}
+
+const terminalStatuses: ReadonlySet<string> = new Set(['approved', 'rejected', 'cancelled', 'failed', 'expired'])
+const errorCategories: ReadonlySet<string> = new Set(['cancelled', 'confirmation_required', 'expired', 'invalid_theme', 'pairing_required', 'stale_revision', 'validation_failed'])
+
+function isTerminalStatus(status: unknown): status is string {
+  return typeof status === 'string' && terminalStatuses.has(status)
+}
+
+function unexpectedOperationError(operationId: string, expected: string, result: Record<string, unknown>): Error {
+  const category: string = typeof result.error_category === 'string' && errorCategories.has(result.error_category) ? result.error_category : 'unknown'
+  const details: string[] = [`operation=${safeIdentifier(operationId)}`, `expected=${safeIdentifier(expected)}`, `status=${safeStatus(result.status)}`, `error_category=${category}`]
+  return new Error(`MCP operation reached an unexpected terminal status: ${details.join(' ')}`)
+}
+
+function safeIdentifier(value: unknown): string {
+  return String(value).replace(/[^A-Za-z0-9_-]/g, '?').slice(0, 64)
+}
+
+function safeStatus(value: unknown): string {
+  return typeof value === 'string' && terminalStatuses.has(value) ? value : 'unknown'
 }
 
 export async function pairLocalClient(page: Page, client: StdioMcpClient): Promise<string> {

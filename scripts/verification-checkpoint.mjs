@@ -1,12 +1,16 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { dirname, relative, resolve } from 'node:path'
 
 const repositoryRoot = process.cwd()
 const checkpointFilename = 'ftb-verification-checkpoint.json'
 const fullUnitTimeoutMs = 20_000
 const signalExitCodes = { SIGINT: 130, SIGTERM: 143, SIGKILL: 137 }
+const safeEnvironmentNames = new Set(['APP_ENV', 'APP_URL', 'CI', 'COMPOSE_BASE_URL', 'COMPOSE_E2E', 'FTB_BASE_REF', 'FTB_LOCAL_MCP_ENABLED', 'HOME', 'NODE_ENV', 'PATH', 'PLAYWRIGHT_BASE_URL', 'STANDARDS_BASE_REF'])
+const maxOutputBytes = 1_048_576
+const orchestrationEnvironmentNames = new Set(['INIT_CWD', 'OLDPWD', 'PWD', 'SHLVL', '_', 'npm_config_user_agent', 'npm_execpath', 'npm_lifecycle_event', 'npm_lifecycle_script', 'npm_node_execpath', 'npm_command'])
+const supervisorSource = `import { createWriteStream, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; const spec = JSON.parse(process.argv[1]); const outputs = { stdout: createWriteStream(spec.stdout), stderr: createWriteStream(spec.stderr) }; const sizes = { stdout: 0, stderr: 0 }; let visible = 0; const child = spawn(spec.command, spec.args, { cwd: spec.cwd, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }); const copy = (name, stream) => { stream.on('data', (chunk) => { const room = spec.limit - sizes[name]; if (room > 0) { outputs[name].write(room >= chunk.length ? chunk : chunk.subarray(0, room)); sizes[name] += Math.min(room, chunk.length); } const visibleRoom = spec.limit - visible; if (visibleRoom > 0) { process[name].write(visibleRoom >= chunk.length ? chunk : chunk.subarray(0, visibleRoom)); visible += Math.min(visibleRoom, chunk.length); } }); }; copy('stdout', child.stdout); copy('stderr', child.stderr); child.on('close', (code, signal) => { outputs.stdout.end(); outputs.stderr.end(); writeFileSync(spec.status, JSON.stringify({ code, signal, sizes })); }); child.on('error', (error) => { writeFileSync(spec.status, JSON.stringify({ code: 1, signal: null, error: String(error.message).slice(0, 200), sizes })); });`
 
 export function relevantPaths(cwd, base) {
   const baseline = gitNames(['ls-tree', '-r', '--name-only', base], cwd)
@@ -15,7 +19,7 @@ export function relevantPaths(cwd, base) {
 }
 
 export function isRelevantPath(path) {
-  return path === 'Jenkinsfile' || path === 'Dockerfile' || path === 'Dockerfile.dev' || path === 'playwright.config.ts' || path.startsWith('tsconfig') || path.startsWith('phpunit') || path === 'package.json' || path === 'package-lock.json' || path === 'builder/package.json' || path === 'builder/package-lock.json' || path.startsWith('builder/tsconfig') || path === 'builder/vite.config.ts' || path === 'builder/vitest.config.ts' || path === 'demo/composer.json' || path === 'demo/composer.lock' || path.startsWith('demo/package') || path.startsWith('demo/app/') || path.startsWith('demo/config/') || path.startsWith('demo/resources/') || path.startsWith('demo/database/') || path.startsWith('demo/routes/') || path.startsWith('demo/tests/') || path.startsWith('compose.') || path.startsWith('docker/') || path.startsWith('builder/src/') || path.startsWith('builder/scripts/') || (path.startsWith('e2e/') && path.endsWith('.ts')) || path.startsWith('scripts/')
+  return path === 'Jenkinsfile' || path === 'Dockerfile' || path === 'Dockerfile.dev' || path === 'playwright.config.ts' || path === 'builder/index.html' || path === 'builder/env.d.ts' || path.startsWith('tsconfig') || path.startsWith('phpunit') || path === 'demo/phpunit.xml' || path === 'package.json' || path === 'package-lock.json' || path === 'builder/package.json' || path === 'builder/package-lock.json' || path.startsWith('builder/tsconfig') || path === 'builder/vite.config.ts' || path === 'builder/vitest.config.ts' || path === 'demo/vite.config.js' || path === 'demo/composer.json' || path === 'demo/composer.lock' || path.startsWith('demo/bootstrap/') || path.startsWith('demo/package') || path.startsWith('demo/app/') || path.startsWith('demo/config/') || path.startsWith('demo/resources/') || path.startsWith('demo/database/') || path.startsWith('demo/routes/') || path.startsWith('demo/tests/') || path.startsWith('compose.') || path.startsWith('docker/') || path.startsWith('builder/src/') || path.startsWith('builder/scripts/') || (path.startsWith('e2e/') && path.endsWith('.ts')) || path.startsWith('scripts/')
 }
 
 export function computePatchIdentity(paths, readFile) {
@@ -43,28 +47,163 @@ export function createCheckpoint(options = {}) {
   const storagePath = options.storagePath ?? defaultStoragePath(cwd)
   const base = options.base ?? readCheckpoint(storagePath)?.base ?? gitNames(['rev-parse', 'HEAD'], cwd)[0]
   const checkpoint = { base, patchIdentity: computeWorkingIdentity({ cwd, base }), completed: false, success: false, commands: [], expectedCommandCount: 0 }
-  writeFileSync(storagePath, `${JSON.stringify(checkpoint, null, 2)}\n`)
+  persistProgress(storagePath, checkpoint)
   return checkpoint
 }
 
-export function runVerification({ patchIdentity, currentPatchIdentity = () => patchIdentity, commands, runner = execFileSync }) {
+export function runVerification({ patchIdentity, currentPatchIdentity = () => patchIdentity, commands, runner = execFileSync, storagePath, resume = false, base }) {
+  const existing = storagePath ? readCheckpoint(storagePath) : null
   const results = []
-  for (const entry of commands) {
-    const command = [entry.command, ...entry.args].join(' ')
-    let exit = 0
-    let signal
-    try {
-      runner(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } })
-    } catch (error) {
-      signal = error?.signal
-      exit = typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1
+  const skipped = []
+  persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: undefined, commands: [], expectedCommandCount: commands.length, completed: false, success: false, running: true })
+  for (const [index, entry] of commands.entries()) {
+    const metadata = commandMetadata(entry, patchIdentity)
+    const previous = existing?.commands?.[index]
+    const currentIdentity = resume ? currentPatchIdentity() : patchIdentity
+    if (resume && currentIdentity === patchIdentity && existing?.patchIdentity === patchIdentity && isReusable(previous, metadata, storagePath, entry)) {
+      results.push(previous)
+      skipped.push(index)
+      continue
     }
-    results.push({ command, cwd: entry.cwd, exit, ...(signal ? { signal } : {}) })
-    if (exit !== 0) break
+    persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: undefined, commands: results, expectedCommandCount: commands.length, completed: false, success: false, running: true })
+    const result = executeCommand(entry, runner, storagePath, index, metadata)
+    results.push(result)
+    persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: patchIdentity, commands: results, expectedCommandCount: commands.length, completed: false, success: false })
+    if (result.exit !== 0) break
   }
   const endIdentity = currentPatchIdentity()
-  return { patchIdentity, endIdentity, stale: isStaleCheckpoint(patchIdentity, endIdentity), commands: results }
+  const stale = isStaleCheckpoint(patchIdentity, endIdentity)
+  const completed = !stale && results.length === commands.length && results.every(({ exit }) => exit === 0)
+  persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity, stale, commands: results, expectedCommandCount: commands.length, completed, success: completed, running: false })
+  return { patchIdentity, endIdentity, stale, completed, commands: results, skipped }
 }
+
+function commandMetadata(entry, patchIdentity) {
+  const argv = [entry.command, ...entry.args]
+  const environment = safeEnvironment(entry.env)
+  const effectiveEnvironment = { ...process.env, ...entry.env }
+  const environmentFingerprint = hash(JSON.stringify(Object.entries(effectiveEnvironment).filter(([name]) => !orchestrationEnvironmentNames.has(name)).sort(([left], [right]) => left.localeCompare(right)).map(([name, value]) => [name, hash(normalizeEnvironmentValue(name, String(value), entry.cwd))])))
+  const runtime = { node: process.version, execPath: process.execPath, platform: process.platform, arch: process.arch }
+  return { argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, fingerprint: hash(JSON.stringify({ patchIdentity, argv, cwd: entry.cwd, environmentFingerprint, runtime })) }
+}
+
+function normalizeEnvironmentValue(name, value, cwd) {
+  if (name !== 'PATH') return value
+  const root = resolve(repositoryRoot, cwd)
+  const generatedPathEntries = new Set([resolve(repositoryRoot, 'node_modules/.bin'), resolve(repositoryRoot, 'builder/node_modules/.bin'), resolve(root, 'node_modules/.bin')])
+  return value.split(':').filter((entry) => !generatedPathEntries.has(entry)).join(':')
+}
+
+function safeEnvironment(overrides = {}) {
+  return Object.fromEntries([...safeEnvironmentNames].sort().flatMap((name) => {
+    const value = overrides[name] ?? process.env[name]
+    return value === undefined ? [] : [[name, value]]
+  }))
+}
+
+function executeCommand(entry, runner, storagePath, index, metadata) {
+  if (runner === execFileSync) return executeRealCommand(entry, storagePath, index, metadata)
+  let exit = 0
+  let signal
+  let output = ''
+  try {
+    const result = runner(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } })
+    if (result && typeof result === 'object') ({ exit = 0, signal, output = '' } = result)
+    else if (typeof result === 'number') exit = result
+    else if (Buffer.isBuffer(result)) output = result.toString('utf8')
+    if (runner === execFileSync && output) process.stdout.write(output)
+  } catch (error) {
+    signal = error?.signal
+    exit = typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1
+    output = [error?.stdout, error?.stderr].filter(Boolean).map((value) => value.toString()).join('\n')
+  }
+  const artifact = writeOutputArtifact(storagePath, index, output)
+  return { ...metadata, exit, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
+}
+
+function executeRealCommand(entry, storagePath, index, metadata) {
+  if (!storagePath) {
+    try { execFileSync(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } }); return { ...metadata, exit: 0 } }
+    catch (error) { const signal = error?.signal; return { ...metadata, exit: typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1, ...(signal ? { signal } : {}) } }
+  }
+  const directory = storagePath ? dirname(storagePath) : undefined
+  if (directory) mkdirSync(directory, { recursive: true })
+  const stdoutPath = directory ? resolve(directory, `.verification-${index}.stdout`) : undefined
+  const stderrPath = directory ? resolve(directory, `.verification-${index}.stderr`) : undefined
+  const statusPath = directory ? resolve(directory, `.verification-${index}.status`) : undefined
+  let exit = 0
+  let signal
+  try {
+    execFileSync(process.execPath, ['--input-type=module', '-e', supervisorSource, JSON.stringify({ command: entry.command, args: entry.args, cwd: entry.cwd, stdout: stdoutPath, stderr: stderrPath, status: statusPath, limit: maxOutputBytes })], { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } })
+  } catch (error) {
+    signal = error?.signal
+    exit = typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1
+  }
+  const stdout = stdoutPath ? readBoundedOutput(stdoutPath) : ''
+  const stderr = stderrPath ? readBoundedOutput(stderrPath) : ''
+  if (statusPath && existsSync(statusPath)) {
+    const status = JSON.parse(readFileSync(statusPath, 'utf8'))
+    exit = typeof status.code === 'number' ? status.code : exit
+    signal = status.signal ?? signal
+    if (signal && exit === 0) exit = signalExitCodes[signal] ?? 1
+  }
+  if (stdoutPath) unlinkSync(stdoutPath)
+  if (stderrPath) unlinkSync(stderrPath)
+  if (statusPath && existsSync(statusPath)) unlinkSync(statusPath)
+  const artifact = writeOutputArtifact(storagePath, index, stdout, stderr)
+  return { ...metadata, exit, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
+}
+
+function isReusable(previous, metadata, storagePath, entry) {
+  return entry.resumeReusable !== false && previous?.exit === 0 && previous.completed !== false && previous.fingerprint === metadata.fingerprint && previous.argv?.join('\0') === metadata.argv.join('\0') && previous.cwd === metadata.cwd && previous.environmentFingerprint === metadata.environmentFingerprint && artifactIsValid(previous, storagePath)
+}
+
+function writeOutputArtifact(storagePath, index, output, errorOutput = '') {
+  if (!storagePath) return undefined
+  const directory = dirname(storagePath)
+  mkdirSync(directory, { recursive: true })
+  const artifactName = `verification-output-${index}.log`
+  const stdout = Buffer.from(String(output ?? ''))
+  const stderr = Buffer.from(String(errorOutput ?? ''))
+  const separator = stdout.length > 0 && stderr.length > 0 ? Buffer.from('\n') : Buffer.alloc(0)
+  const retainedStderr = stderr.subarray(0, maxOutputBytes)
+  const stdoutBudget = Math.max(0, maxOutputBytes - separator.length - retainedStderr.length)
+  const safeOutput = Buffer.concat([stdout.subarray(0, stdoutBudget), separator, retainedStderr])
+  const artifactPath = resolve(directory, artifactName)
+  writeFileSync(artifactPath, safeOutput)
+  return { path: relative(directory, artifactPath), hash: hash(safeOutput), bytes: safeOutput.byteLength }
+}
+
+function readBoundedOutput(path) {
+  const fd = openSync(path, 'r')
+  const buffer = Buffer.alloc(maxOutputBytes)
+  const bytes = readSync(fd, buffer, 0, maxOutputBytes, 0)
+  closeSync(fd)
+  return buffer.subarray(0, bytes).toString('utf8')
+}
+
+function artifactIsValid(record, storagePath) {
+  if (!storagePath || typeof record?.outputArtifact !== 'string' || typeof record.outputHash !== 'string') return false
+  const directory = resolve(dirname(storagePath))
+  const artifactPath = resolve(directory, record.outputArtifact)
+  if (artifactPath !== directory && !artifactPath.startsWith(`${directory}/`)) return false
+  try {
+    if (!existsSync(artifactPath) || lstatSync(artifactPath).isSymbolicLink()) return false
+    if (statSync(artifactPath).size > maxOutputBytes || record.outputBytes > maxOutputBytes) return false
+    const content = readFileSync(artifactPath)
+    return content.byteLength === record.outputBytes && hash(content) === record.outputHash
+  } catch { return false }
+}
+
+function persistProgress(storagePath, checkpoint) {
+  if (!storagePath) return
+  const temporaryPath = `${storagePath}.tmp-${process.pid}`
+  mkdirSync(dirname(storagePath), { recursive: true })
+  writeFileSync(temporaryPath, `${JSON.stringify(checkpoint, null, 2)}\n`)
+  renameSync(temporaryPath, storagePath)
+}
+
+function hash(value) { return createHash('sha256').update(value).digest('hex') }
 
 export function verificationCommands() {
   const timeout = String(fullUnitTimeoutMs)
@@ -75,17 +214,17 @@ export function verificationCommands() {
     { command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.' },
     { command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.' },
     { command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.' },
-    { command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' } },
+    { command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, resumeReusable: false },
   ]
 }
 
 export function browserCommands() {
   const env = { COMPOSE_E2E: '1' }
   return [
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
 }
 
@@ -95,7 +234,13 @@ export function checkCheckpoint(options = {}) {
   const checkpoint = readCheckpoint(storagePath)
   if (!checkpoint) return { ok: false, reason: 'missing_checkpoint' }
   const currentIdentity = computeWorkingIdentity({ cwd, base: checkpoint.base })
-  const complete = checkpoint.completed === true && checkpoint.success === true && checkpoint.commands.length === checkpoint.expectedCommandCount && checkpoint.expectedCommandCount > 0 && checkpoint.commands.every(({ exit }) => exit === 0) && checkpoint.endIdentity === checkpoint.patchIdentity
+  const modern = checkpoint.commands.some((record) => record.fingerprint !== undefined)
+  const commandMatch = options.commands === undefined || !modern || (checkpoint.commands.length === options.commands.length && checkpoint.commands.every((record, index) => {
+    const expected = options.commands[index]
+    return expected !== undefined && record.fingerprint === commandMetadata(expected, checkpoint.patchIdentity).fingerprint
+  }))
+  const artifactsMatch = !modern || checkpoint.commands.every((record) => artifactIsValid(record, storagePath))
+  const complete = checkpoint.completed === true && checkpoint.success === true && checkpoint.commands.length === checkpoint.expectedCommandCount && checkpoint.expectedCommandCount > 0 && checkpoint.commands.every(({ exit }) => exit === 0 && typeof exit === 'number') && checkpoint.endIdentity === checkpoint.patchIdentity && commandMatch && artifactsMatch
   return { ok: complete && !isStaleCheckpoint(checkpoint.patchIdentity, currentIdentity), base: checkpoint.base, patchIdentity: checkpoint.patchIdentity, currentIdentity, complete }
 }
 
@@ -123,7 +268,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     const base = existing?.base ?? gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
     console.log(JSON.stringify({ base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }, null, 2))
   } else if (mode === 'check') {
-    const result = checkCheckpoint()
+    const result = checkCheckpoint({ commands: verificationCommands() })
     console.log(JSON.stringify(result, null, 2))
     process.exitCode = result.ok ? 0 : 2
   } else if (mode === 'browser') {
@@ -136,9 +281,8 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     const existing = readCheckpoint(defaultStoragePath())
     const base = existing?.base ?? gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
     const initial = { base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }
-    const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base: initial.base }), commands: verificationCommands() })
+    const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base: initial.base }), commands: verificationCommands(), storagePath: defaultStoragePath(), resume: process.argv.includes('--resume'), base: initial.base })
     const final = { ...initial, ...evidence }
-    if (!evidence.stale && evidence.commands.length === verificationCommands().length && evidence.commands.every(({ exit }) => exit === 0)) writeFileSync(defaultStoragePath(), `${JSON.stringify({ ...final, completed: true, success: true, expectedCommandCount: evidence.commands.length }, null, 2)}\n`)
     console.log(JSON.stringify(final, null, 2))
     process.exitCode = evidence.stale ? 2 : evidence.commands.at(-1)?.exit ?? 0
   }

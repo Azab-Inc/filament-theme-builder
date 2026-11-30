@@ -47,7 +47,7 @@ Feature sequencing and gate status are maintained in [TICKETS.md](./TICKETS.md) 
 
 MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence.
 
-For a fast changed-code gate run `npm run lint:changed`; for the canonical sequential local evidence checkpoint run `npm run verify:local`; inspect or validate the latest git-private checkpoint with `node scripts/verification-checkpoint.mjs identity` or `node scripts/verification-checkpoint.mjs check`.
+For a fast changed-code gate run `npm run lint:changed`; for the canonical sequential local evidence checkpoint run `npm run verify:local`. Resume matching checks with `npm run verify:local -- --resume`, inspect identity with `npm run verify:local -- identity`, and validate with `npm run verify:local -- check`; keep the invocation environment consistent. [Verification and MCP navigation](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
 
 ## More Specific Instructions
 

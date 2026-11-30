@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { browserCommands, checkCheckpoint, computePatchIdentity, createCheckpoint, defaultStoragePath, isRelevantPath, isStaleCheckpoint, runVerification, verificationCommands } from './verification-checkpoint.mjs'
 
 test('patch identity includes relevant tracked and untracked files but excludes docs and outputs', () => {
@@ -12,6 +12,13 @@ test('patch identity includes relevant tracked and untracked files but excludes 
   const contents = new Map(files.map((file) => [file, file]))
   const identity = computePatchIdentity(files, (file) => contents.get(file) ?? '')
   assert.equal(identity, computePatchIdentity(['builder/src/App.vue', 'scripts/verification-checkpoint.mjs'], (file) => contents.get(file) ?? ''))
+  assert.equal(isRelevantPath('demo/bootstrap/app.php'), true)
+  assert.equal(isRelevantPath('demo/vite.config.js'), true)
+  assert.equal(isRelevantPath('builder/index.html'), true)
+  assert.equal(isRelevantPath('builder/env.d.ts'), true)
+  assert.equal(isRelevantPath('docs/notes.md'), false)
+  assert.equal(isRelevantPath('demo/storage/framework/cache.php'), false)
+  assert.equal(isRelevantPath('builder/dist/assets/app.js'), false)
 })
 
 test('checkpoint rejects stale evidence after a meaningful source edit', () => {
@@ -37,6 +44,7 @@ test('identity is stable across staging, commit, and documentation/output edits 
     assert.equal(isRelevantPath('demo/tests/ExampleTest.php'), true)
     assert.equal(isRelevantPath('Dockerfile'), true)
     assert.equal(isRelevantPath('phpunit.xml'), true)
+    assert.equal(isRelevantPath('demo/phpunit.xml'), true)
     assert.equal(isRelevantPath('Dockerfile.dev'), true)
     assert.equal(isRelevantPath('docker/demo/start.sh'), true)
     assert.equal(isRelevantPath('demo/resources/views/example.blade.php'), true)
@@ -72,11 +80,15 @@ test('checkpoint storage follows the git-private path', () => {
   assert.match(defaultStoragePath(process.cwd()), /ftb-verification-checkpoint\.json$/)
 })
 
-test('runner records command, cwd, and exit in order and binds the checkpoint identity', () => {
+test('runner records exact argv, safe environment, output artifact, and fingerprint after each completed check', () => {
   const calls = []
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-run-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
   const result = runVerification({
     patchIdentity: 'abc',
-    commands: [{ command: 'node', args: ['--version'], cwd: '.' }, { command: 'npm', args: ['run', 'type-check'], cwd: 'builder' }],
+    storagePath,
+    commands: [{ command: 'node', args: ['--version'], cwd: '.', env: { COMPOSE_BASE_URL: 'http://127.0.0.1:4175', SECRET_TOKEN: 'redact-me' } }, { command: 'npm', args: ['run', 'type-check'], cwd: 'builder' }],
     runner: (command, args, options) => { calls.push({ command, args, options }); return 0 },
   })
   assert.equal(result.patchIdentity, 'abc')
@@ -85,6 +97,95 @@ test('runner records command, cwd, and exit in order and binds the checkpoint id
     { command: 'npm run type-check', cwd: 'builder', exit: 0 },
   ])
   assert.equal(calls.length, 2)
+  const checkpoint = JSON.parse(readFileSync(storagePath, 'utf8'))
+  assert.equal(checkpoint.commands[0].argv.join(' '), 'node --version')
+  assert.equal(checkpoint.commands[0].environment.COMPOSE_BASE_URL, 'http://127.0.0.1:4175')
+  assert.equal(checkpoint.commands[0].environment.SECRET_TOKEN, undefined)
+  assert.match(checkpoint.commands[0].outputArtifact, /output-0\.log$/)
+  assert.ok(existsSync(join(root, checkpoint.commands[0].outputArtifact)))
+  assert.match(checkpoint.commands[0].fingerprint, /^[a-f0-9]{64}$/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('resume skips only successful identical checks and reruns stale or interrupted records', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-resume-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.' }, { command: 'node', args: ['--test'], cwd: '.' }]
+    const first = runVerification({ patchIdentity: 'abc', storagePath, commands, runner: () => 0 })
+    assert.deepEqual(first.commands.map(({ exit }) => exit), [0, 0])
+    let calls = 0
+    const resumed = runVerification({ patchIdentity: 'abc', storagePath, commands, resume: true, runner: () => { calls += 1; return 0 } })
+    assert.equal(calls, 0)
+    assert.deepEqual(resumed.skipped, [0, 1])
+    const changed = runVerification({ patchIdentity: 'def', storagePath, commands, resume: true, runner: () => { calls += 1; return 0 } })
+    assert.equal(calls, 2)
+    assert.deepEqual(changed.skipped, [])
+    assert.equal(changed.stale, false)
+    const interrupted = runVerification({ patchIdentity: 'abc', storagePath, commands, runner: (command) => command === 'node' ? 130 : 0 })
+    assert.equal(interrupted.completed, false)
+    assert.equal(JSON.parse(readFileSync(storagePath, 'utf8')).completed, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('resume refuses deleted or tampered output artifacts', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-artifact-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
+    mkdirSync(join(root, 'builder/src'), { recursive: true }); writeFileSync(join(root, 'builder/src/a.ts'), 'const value = 1'); execFileSync('git', ['add', '.'], { cwd: root }); execFileSync('git', ['commit', '-qm', 'base'], { cwd: root })
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.' }]
+    const initial = createCheckpoint({ cwd: root, storagePath })
+    runVerification({ patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, runner: () => ({ exit: 0, output: 'stable' }) })
+    const checkpoint = JSON.parse(readFileSync(storagePath, 'utf8'))
+    writeFileSync(join(root, checkpoint.commands[0].outputArtifact), 'tampered')
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands }).ok, false)
+    checkpoint.commands[0].outputArtifact = '../outside.log'
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands }).ok, false)
+    checkpoint.commands[0].outputArtifact = 'link.log'
+    symlinkSync(join(root, 'outside.log'), join(root, 'link.log'))
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands }).ok, false)
+    let calls = 0
+    runVerification({ patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, resume: true, runner: () => { calls += 1; return 0 } })
+    assert.equal(calls, 1)
+    const repaired = JSON.parse(readFileSync(storagePath, 'utf8'))
+    unlinkSync(join(root, repaired.commands[0].outputArtifact))
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands }).ok, false)
+    runVerification({ patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, resume: true, runner: () => { calls += 1; return 0 } })
+    assert.equal(calls, 2)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('effective environment changes fingerprint without persisting secret values', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-environment-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.', env: { FTB_BASE_REF: 'HEAD', SECRET_TOKEN: 'first' } }]
+    runVerification({ patchIdentity: 'abc', storagePath, commands, runner: () => 0 })
+    const first = JSON.parse(readFileSync(storagePath, 'utf8')).commands[0]
+    assert.equal(first.environment.FTB_BASE_REF, 'HEAD')
+    assert.equal(first.environment.SECRET_TOKEN, undefined)
+    const secondPath = join(root, 'second.json')
+    runVerification({ patchIdentity: 'abc', storagePath: secondPath, commands: [{ ...commands[0], env: { FTB_BASE_REF: 'HEAD', SECRET_TOKEN: 'second' } }], runner: () => 0 })
+    const second = JSON.parse(readFileSync(secondPath, 'utf8')).commands[0]
+    assert.notEqual(first.environmentFingerprint, second.environmentFingerprint)
+    const orchestrationPath = join(root, 'orchestration.json')
+    runVerification({ patchIdentity: 'abc', storagePath: orchestrationPath, commands: [{ ...commands[0], env: { npm_lifecycle_event: 'verify:local', npm_config_user_agent: 'npm-a' } }], runner: () => 0 })
+    const orchestration = JSON.parse(readFileSync(orchestrationPath, 'utf8')).commands[0]
+    const orchestrationSecondPath = join(root, 'orchestration-second.json')
+    runVerification({ patchIdentity: 'abc', storagePath: orchestrationSecondPath, commands: [{ ...commands[0], env: { npm_lifecycle_event: 'other', npm_config_user_agent: 'npm-b' } }], runner: () => 0 })
+    const orchestrationSecond = JSON.parse(readFileSync(orchestrationSecondPath, 'utf8')).commands[0]
+    assert.equal(orchestration.environmentFingerprint, orchestrationSecond.environmentFingerprint)
+    const semanticPath = join(root, 'semantic.json')
+    runVerification({ patchIdentity: 'abc', storagePath: semanticPath, commands: [{ ...commands[0], env: { npm_config_registry: 'https://registry.example.test/one' } }], runner: () => 0 })
+    const semantic = JSON.parse(readFileSync(semanticPath, 'utf8')).commands[0]
+    const semanticSecondPath = join(root, 'semantic-second.json')
+    runVerification({ patchIdentity: 'abc', storagePath: semanticSecondPath, commands: [{ ...commands[0], env: { npm_config_registry: 'https://registry.example.test/two' } }], runner: () => 0 })
+    const semanticSecond = JSON.parse(readFileSync(semanticSecondPath, 'utf8')).commands[0]
+    assert.notEqual(semantic.environmentFingerprint, semanticSecond.environmentFingerprint)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('runner detects concurrent edits at end-state and preserves failure signals', () => {
@@ -96,6 +197,116 @@ test('runner detects concurrent edits at end-state and preserves failure signals
   assert.equal(signaled.commands[0].exit, 143)
 })
 
+test('runner records a real child-process interruption without marking the checkpoint complete', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-signal-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const result = runVerification({
+      patchIdentity: 'abc',
+      storagePath,
+      commands: [{ command: process.execPath, args: ['-e', "process.kill(process.pid, 'SIGTERM')"], cwd: '.' }],
+    })
+    assert.equal(result.completed, false)
+    assert.equal(result.commands[0].signal, 'SIGTERM')
+    assert.equal(result.commands[0].exit, 143)
+    assert.equal(JSON.parse(readFileSync(storagePath, 'utf8')).success, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('resume reruns an interrupted real child while reusing the completed prior child', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-interrupted-resume-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const interrupted = [{ command: process.execPath, args: ['-e', "process.exit(0)"], cwd: '.' }, { command: process.execPath, args: ['-e', "process.kill(process.pid, 'SIGTERM')"], cwd: '.' }]
+    const first = runVerification({ patchIdentity: 'abc', storagePath, commands: interrupted })
+    assert.equal(first.completed, false)
+    const resumed = runVerification({ patchIdentity: 'abc', storagePath, commands: [{ ...interrupted[0] }, { command: process.execPath, args: ['-e', "process.exit(0)"], cwd: '.' }], resume: true })
+    assert.deepEqual(resumed.skipped, [0])
+    assert.equal(resumed.completed, true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('real child output is bounded to a file while remaining visible and capturing stderr', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-output-'))
+  const storagePath = join(root, 'checkpoint.json')
+  const output = 'x'.repeat(300_000)
+  try {
+    const result = runVerification({
+      patchIdentity: 'abc', storagePath,
+      commands: [{ command: process.execPath, args: ['-e', "process.stdout.write('x'.repeat(300000)); process.stderr.write('diagnostic')"], cwd: '.' }],
+    })
+    assert.equal(result.commands[0].exit, 0)
+    const artifact = readFileSync(join(root, result.commands[0].outputArtifact), 'utf8')
+    assert.match(artifact, /^x{300000}\ndiagnostic$/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('real noisy child never grows the supervisor capture file beyond its bound', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-noisy-'))
+  const storagePath = join(root, 'checkpoint.json')
+  const temporaryOutputPath = join(root, '.verification-0.stdout')
+  try {
+    const code = "const fs=require('node:fs'); const path=process.argv[1]; for(let i=0;i<160;i++){ process.stdout.write('z'.repeat(20000)); if(fs.existsSync(path)&&fs.statSync(path).size>1048576) process.exit(9); } process.stderr.write('stderr-retained')"
+    const moduleUrl = pathToFileURL(fileURLToPath(new URL('./verification-checkpoint.mjs', import.meta.url))).href
+    const childSource = `import { runVerification } from ${JSON.stringify(moduleUrl)}; const result = runVerification({ patchIdentity: 'abc', storagePath: ${JSON.stringify(storagePath)}, commands: [{ command: process.execPath, args: ['-e', ${JSON.stringify(code)}, ${JSON.stringify(temporaryOutputPath)}], cwd: '.' }] }); process.stdout.write('\\n'); console.log(JSON.stringify(result));`
+    const childOutput = execFileSync(process.execPath, ['--input-type=module', '-e', childSource], { encoding: 'utf8', maxBuffer: 2 * 1_048_576 })
+    const result = JSON.parse(childOutput.trim().split('\n').at(-1))
+    assert.ok(Buffer.byteLength(childOutput) <= 2 * 1_048_576)
+    assert.equal(result.commands[0].exit, 0)
+    assert.equal(existsSync(temporaryOutputPath), false)
+    assert.ok(result.commands[0].outputBytes <= 1_048_576)
+    assert.match(readFileSync(join(root, result.commands[0].outputArtifact), 'utf8'), /stderr-retained$/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('real child failure stores bounded stdout and stderr diagnostics', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-failure-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const result = runVerification({
+      patchIdentity: 'abc', storagePath,
+      commands: [{ command: process.execPath, args: ['-e', "process.stdout.write('out'); process.stderr.write('err'); process.exit(7)"], cwd: '.' }],
+    })
+    assert.equal(result.commands[0].exit, 7)
+    assert.equal(readFileSync(join(root, result.commands[0].outputArtifact), 'utf8'), 'out\nerr')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('new checkpoint metadata rejects command-plan and safe-environment mismatches while legacy records remain valid', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-metadata-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
+    mkdirSync(join(root, 'builder/src'), { recursive: true }); writeFileSync(join(root, 'builder/src/a.ts'), 'const value = 1'); execFileSync('git', ['add', '.'], { cwd: root }); execFileSync('git', ['commit', '-qm', 'base'], { cwd: root })
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.', env: { APP_ENV: 'testing' } }]
+    const initial = createCheckpoint({ cwd: root, storagePath })
+    const first = runVerification({ patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, runner: () => 0 })
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands: [...commands, { command: 'node', args: ['--help'], cwd: '.' }] }).ok, false)
+    const checkpoint = JSON.parse(readFileSync(storagePath, 'utf8'))
+    checkpoint.commands[0].environmentFingerprint = 'mismatch'
+    checkpoint.commands[0].fingerprint = 'mismatch'
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(checkpoint.commands.length, first.commands.length)
+    assert.equal(checkCheckpoint({ cwd: root, storagePath, commands }).ok, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('resume marks the checkpoint incomplete before rerunning a previously complete check', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-running-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.' }]
+    runVerification({ patchIdentity: 'abc', base: 'HEAD', storagePath, commands, runner: () => 0 })
+    let observedIncomplete = false
+    const changedCommands = [{ command: 'node', args: ['--version'], cwd: '.', env: { APP_ENV: 'testing' } }]
+    runVerification({ patchIdentity: 'abc', base: 'HEAD', storagePath, commands: changedCommands, resume: true, runner: () => {
+      observedIncomplete = JSON.parse(readFileSync(storagePath, 'utf8')).completed === false
+      return 0
+    } })
+    assert.equal(observedIncomplete, true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('local profile selects exact inspector and table/density journeys', () => {
   const commands = browserCommands().map(({ args }) => args.join(' ')).join('\n')
   assert.match(commands, /ftb-007-bridge\.spec\.ts.*ftb-182-unique-element-id\.spec\.ts/)
@@ -104,4 +315,6 @@ test('local profile selects exact inspector and table/density journeys', () => {
   assert.match(commands, /foundation-density-regression\.spec\.ts.*ftb-012-density-mcp\.spec\.ts/)
   assert.doesNotMatch(commands, /demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
   assert.match(verificationCommands().at(-1).args.join(' '), /verification-checkpoint\.mjs browser/)
+  assert.equal(verificationCommands().at(-1).resumeReusable, false)
+  assert.equal(browserCommands().every(({ resumeReusable }) => resumeReusable === false), true)
 })
