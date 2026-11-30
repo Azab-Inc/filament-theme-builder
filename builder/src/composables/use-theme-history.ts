@@ -1,10 +1,12 @@
-import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 
 import type { ThemeStateCurrent } from '@/models/theme.model'
 import type { LocalThemeHistory } from '@/models/local-theme.model'
 import { cloneTheme, sameTheme, snapshot } from '@/utils/theme-store-helpers'
+import { preserveThemeLocks } from '@/utils/theme-locks'
+import type { ThemeMutationResult } from '@/models/theme-mutation-result.model'
 
-export function useThemeHistory(theme: Ref<ThemeStateCurrent>, serialize: (value: ThemeStateCurrent) => unknown, storageKey: string, initial?: LocalThemeHistory, save?: (state: ThemeStateCurrent, history: LocalThemeHistory) => void) {
+export function useThemeHistory(theme: Ref<ThemeStateCurrent>, serialize: (value: ThemeStateCurrent) => unknown, storageKey: string, initial?: LocalThemeHistory, save?: (state: ThemeStateCurrent, history: LocalThemeHistory) => void, guard?: (candidate: ThemeStateCurrent) => ThemeMutationResult): { canUndo: ComputedRef<boolean>; canRedo: ComputedRef<boolean>; applyTheme: (value: ThemeStateCurrent) => void; replaceHistory: (value: LocalThemeHistory) => void; undo: () => void; redo: () => void } {
   const history = (initial?.snapshots ?? [snapshot(theme.value)]).map(snapshot)
   const historyIndex = ref(initial?.cursor ?? 0)
   const historyRevision = ref(0)
@@ -58,7 +60,9 @@ export function useThemeHistory(theme: Ref<ThemeStateCurrent>, serialize: (value
 
   function applyTheme(value: ThemeStateCurrent): void {
     applyingHistory = true
-    theme.value = cloneTheme(value)
+    const candidate: ThemeStateCurrent = cloneTheme(value)
+    if (guard) guard(candidate)
+    else theme.value = preserveThemeLocks(theme.value, candidate, true)
     applyingHistory = false
   }
 

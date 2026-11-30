@@ -39,6 +39,7 @@ class ServeLocalThemeMcpTest extends TestCase
             '{"jsonrpc":"2.0","method":"notifications/initialized"}',
             '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
             '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"local_theme_pair","arguments":{"pairing_id":"unknown"}}}',
+            '{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"cursor":"eyJvZmZzZXQiOjE1fQ=="}}',
             '',
         ]);
         $process = $this->runArtisan(['ftb:mcp'], ['APP_ENV' => 'testing', 'FTB_LOCAL_MCP_ENABLED' => 'true',
@@ -47,16 +48,16 @@ class ServeLocalThemeMcpTest extends TestCase
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
         self::assertSame('', $process->getErrorOutput());
         $responses = array_map(json_decode(...), array_filter(explode("\n", trim($process->getOutput()))));
-        self::assertCount(3, $responses);
+        self::assertCount(4, $responses);
         self::assertSame('2.0', $responses[0]->jsonrpc);
         self::assertSame(1, $responses[0]->id);
         self::assertSame('2.0', $responses[1]->jsonrpc);
         self::assertSame(2, $responses[1]->id);
-        $tools = $responses[1]->result->tools;
+        $tools = array_merge($responses[1]->result->tools, $responses[3]->result->tools);
         $names = array_map(fn ($tool) => $tool->name, $tools);
         sort($names);
         self::assertSame(['local_padding_discover', 'local_padding_preview', 'local_padding_read', 'local_padding_reset', 'local_padding_set', 'local_theme_disconnect', 'local_theme_export', 'local_theme_import_preview',
-            'local_theme_import_status', 'local_theme_list', 'local_theme_operation_status', 'local_theme_pair', 'local_theme_token_operation'], $names);
+            'local_theme_import_status', 'local_theme_list', 'local_theme_lock_apply', 'local_theme_lock_inventory', 'local_theme_lock_preview', 'local_theme_lock_read', 'local_theme_operation_status', 'local_theme_pair', 'local_theme_token_operation'], $names);
         foreach ($tools as $tool) {
             self::assertFalse($tool->inputSchema->additionalProperties, $tool->name);
             self::assertSame([], array_intersect(['owner_id', 'process_id', 'session_id', 'confirmed', 'force', 'apply'],
@@ -74,6 +75,8 @@ class ServeLocalThemeMcpTest extends TestCase
         self::assertSame(['pairing_id'], (array) $paddingDiscovery->inputSchema->required);
         self::assertSame(3, $responses[2]->id);
         self::assertSame(['error' => 'pairing_required'], (array) $responses[2]->result->structuredContent);
+        self::assertSame(4, $responses[3]->id);
+        self::assertArrayNotHasKey('nextCursor', (array) $responses[3]->result);
     }
 
     private function runArtisan(array $arguments, array $environment, ?string $input = null): Process

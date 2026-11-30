@@ -7,6 +7,8 @@ import type { ThemeStateCurrent } from '@/models/theme.model'
 import { createThemeRegistry } from '@/registry/theme-registry'
 import { resolveBorderEdge } from '@/utils/border-edge-resolver'
 import ColorField from '@/components/ColorField.vue'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
+import { borderLockIdentity } from '@/utils/theme-lock-adapters'
 
 const props = defineProps<{ targetId: string; activeMode: ThemeMode; label?: string; targetOptions?: readonly { id: string; label: string }[]; scope?: 'global' | 'component' | 'variant' | 'state'; componentId?: string; variantId?: string; stateId?: string }>()
 const store = useThemeStore()
@@ -21,6 +23,9 @@ const value = computed(() => {
   const values = edges.map((edge) => resolveBorderEdge(store.theme as unknown as ThemeStateCurrent, registry, request, edge, property.value).value)
   return side.value === 'all' ? values.every((item) => item === values[0]) ? values[0] : null : values[edges.indexOf(side.value)]
 })
+function lockIdentity(edge: BorderEdge): string {
+  return borderLockIdentity({ targetId: selectedTarget.value, controlId: 'border', edge, property: property.value, scope: props.scope ?? 'global', ...(props.componentId ? { componentId: props.componentId } : {}), ...(props.variantId ? { variantId: props.variantId } : {}), ...(props.stateId ? { stateId: props.stateId } : {}) }, props.activeMode)
+}
 function setValue(event: Event): void {
   const raw = (event.target as HTMLInputElement).value
   let next: string | number = raw
@@ -39,7 +44,7 @@ function reset(): void {
     <legend>{{ label ?? 'Border' }}</legend>
     <label v-if="targetOptions">Target<select v-model="selectedTarget" aria-label="Border target"><option v-for="target in targetOptions" :key="target.id" :value="target.id">{{ target.label }}</option></select></label>
     <div role="group" aria-label="Border side" class="border-controls__sides">
-      <button v-for="candidate in ['all', ...edges]" :key="candidate" type="button" :aria-pressed="side === candidate" @click="side = candidate as 'all' | BorderEdge">{{ candidate === 'all' ? 'All sides' : candidate }}</button>
+       <span v-for="candidate in ['all', ...edges]" :key="candidate" class="inline-flex items-center gap-1"><ThemeValueLock v-if="candidate !== 'all'" path="" :identity="lockIdentity(candidate as BorderEdge)" :mode="props.activeMode" :label="`${candidate} border ${property}`" /><button type="button" :aria-pressed="side === candidate" @click="side = candidate as 'all' | BorderEdge">{{ candidate === 'all' ? 'All sides' : candidate }}</button></span>
     </div>
     <label>Property<select v-model="property" aria-label="Border property"><option value="width">Width</option><option value="color">Color</option><option value="style">Style</option></select></label>
     <input v-if="property === 'width'" type="number" min="0" step="0.5" aria-label="Border width" :value="value ?? ''" @change="setValue" />

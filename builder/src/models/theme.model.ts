@@ -1,6 +1,7 @@
 import { migrateVersionedTheme } from '@/utils/theme-import-migrations'
 import { createThemeRegistry } from '@/registry/theme-registry'
 import type { ThemeMode } from '@/models/foundations.model'
+import type { ThemeLockMetadata } from '@/models/theme-lock-metadata.model'
 
 export type ThemeScope = 'global' | 'component' | 'variant' | 'state'
 
@@ -47,10 +48,11 @@ export type ThemeStateV7 = Omit<ThemeStateV6, 'schemaVersion'> & {
 }
 export type ThemeStateV8 = Omit<ThemeStateV7, 'schemaVersion'> & { schemaVersion: 8; borderEdges: import('@/models/border-edge.model').BorderEdgeOverride[]; uniqueElementIds?: import('@/models/unique-element-id-assignment.model').UniqueElementIdAssignment[] }
 export type ThemeStateV9 = Omit<ThemeStateV8, 'schemaVersion'> & { schemaVersion: 9 }
-export type ThemeStateCurrent = ThemeStateV9
-export type ThemeStateInput = ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9
+export type ThemeStateV10 = Omit<ThemeStateV9, 'schemaVersion'> & { schemaVersion: 10; locks: ThemeLockMetadata }
+export type ThemeStateCurrent = ThemeStateV10
+export type ThemeStateInput = ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9 | ThemeStateV10
 
-export type ThemeState = ThemeStateV1 | ThemeStateV2 | ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9
+export type ThemeState = ThemeStateV1 | ThemeStateV2 | ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9 | ThemeStateV10
 
 export function migrateThemeState(state: ThemeState): ThemeStateCurrent {
   const result = migrateVersionedTheme(state, createThemeRegistry())

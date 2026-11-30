@@ -23,14 +23,24 @@ final class OperationResultWriter
     {
         $keys = array_keys($result);
         sort($keys);
-        if ($keys !== ['digest', 'grantId', 'recordId', 'version'] || ($result['version'] ?? null) !== 1
+        $allowedKeySets = [['digest', 'grantId', 'recordId', 'version']];
+        if (in_array($operation['kind'] ?? null, ['import', 'lock-preview'], true)) {
+            $allowedKeySets[] = ['digest', 'grantId', 'mutationResult', 'recordId', 'version'];
+        }
+        $matchesAllowedKeys = array_filter($allowedKeySets, static function (array $allowedKeys) use ($keys): bool {
+            sort($allowedKeys);
+
+            return $keys === $allowedKeys;
+        }) !== [];
+        if (! $matchesAllowedKeys || ($result['version'] ?? null) !== 1
             || ! is_string($result['grantId']) || ! preg_match('/\A[a-f0-9]{64}\z/', $result['grantId']) || ! is_string($result['recordId'])
             || ($result['digest'] ?? null) !== $operation['digest']
-            || ! $this->grants->acknowledge($result['grantId'], $id, $operation['digest'], $result['recordId'], $session['sessionId'])) {
+            || ! $this->grants->acknowledge($result['grantId'], $id, $operation['digest'], $result['recordId'], $session['sessionId'])
+            || (array_key_exists('mutationResult', $result) && ! $this->validMutationResult($result['mutationResult']))) {
             return false;
         }
 
-        return $this->mutate($id, function (array $record) use ($result, $session): ?array {
+        return $this->mutate($id, function (array $record) use ($result, $session, $operation): ?array {
             if (($record['pairingId'] ?? null) !== $session['pairingId'] || ($record['processId'] ?? null) !== $session['processId']) {
                 return null;
             }
@@ -42,9 +52,17 @@ final class OperationResultWriter
             }
             $record['status'] = 'approved';
             $record['recordId'] = $result['recordId'];
+            if (($operation['kind'] ?? null) === 'lock-preview') {
+                $record['mutationResult'] = $result['mutationResult'];
+            }
 
             return $record;
         });
+    }
+
+    private function validMutationResult(mixed $result): bool
+    {
+        return is_array($result) && isset($result['ok'], $result['applied'], $result['skipped']) && is_bool($result['ok']) && is_array($result['applied']) && is_array($result['skipped']);
     }
 
     /** @param array<string, mixed> $session */

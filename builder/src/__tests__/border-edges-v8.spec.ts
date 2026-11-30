@@ -11,6 +11,7 @@ describe('schema V8 sparse border edges', () => {
     const withoutV8Fields: Omit<typeof current, 'borderEdges' | 'uniqueElementIds'> = { ...current, schemaVersion: 7 } as unknown as Omit<typeof current, 'borderEdges' | 'uniqueElementIds'>
     delete (withoutV8Fields as unknown as Record<string, unknown>).borderEdges
     delete (withoutV8Fields as unknown as Record<string, unknown>).uniqueElementIds
+    delete (withoutV8Fields as unknown as Record<string, unknown>).locks
     const legacyBranding: Record<string, unknown> = { ...withoutV8Fields.branding }
     delete legacyBranding.topNavigation
     delete legacyBranding.explicitSettings
@@ -20,7 +21,7 @@ describe('schema V8 sparse border edges', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.state as typeof result.state & { borderEdges: unknown[] }
-    expect(state.schemaVersion).toBe(9)
+    expect(state.schemaVersion).toBe(10)
     expect(state.borderEdges).toEqual([])
   })
 

@@ -67,6 +67,7 @@ final class LocalThemeRelayOperationRoutesTest extends TestCase
         self::assertIsString($grant);
         $this->relayPost('/local-theme/relay/operations/'.$operation.'/result', [
             'version' => 1, 'grantId' => $grant, 'recordId' => str_repeat('f', 64), 'digest' => $digest,
+            'mutationResult' => ['ok' => true, 'applied' => [], 'skipped' => []],
         ])->assertOk()->assertExactJson(['version' => 1, 'status' => 'approved']);
         $this->get('/local-theme/relay/operations/'.$operation.'/result')->assertOk()->assertExactJson([
             'version' => 1, 'operationId' => $operation, 'kind' => 'import', 'status' => 'approved', 'recordId' => str_repeat('f', 64),

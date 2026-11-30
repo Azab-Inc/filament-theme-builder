@@ -18,6 +18,7 @@ import { BORDER_TARGET_CATALOG, borderTargetMetadata } from '@/registry/border-t
 import BorderEdgeControls from '@/components/BorderEdgeControls.vue'
 import RawBorderEdgeControls from '@/components/RawBorderEdgeControls.vue'
 import type { RawPropertyBatchChange } from './advanced-raw-inspector.dto'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
 
 const props = defineProps<AdvancedRawInspectorProps & { activeMode?: ThemeMode; evidence?: InspectorTargetEvidence | null }>()
 const uniqueElementIdDraft = ref(props.uniqueElementId ?? '')
@@ -83,7 +84,7 @@ function resetProperties(properties: ReadonlyArray<import('@/models/raw-override
         Unique element ID
       </label>
       <label for="unique-element-id">Element ID</label>
-      <input id="unique-element-id" :value="uniqueElementIdDraft" :disabled="!uniqueElementIdEnabled" :aria-invalid="uniqueElementIdError ? 'true' : undefined" :aria-describedby="uniqueElementIdError ? 'unique-element-id-error' : undefined" @input="updateUniqueElementId" />
+       <div class="flex items-start gap-2"><ThemeValueLock path="" :identity="`theme.uniqueElementIds.${uniqueElementIdDraft}:shared`" mode="shared" label="unique element ID assignment" /><input id="unique-element-id" :value="uniqueElementIdDraft" :disabled="!uniqueElementIdEnabled" :aria-invalid="uniqueElementIdError ? 'true' : undefined" :aria-describedby="uniqueElementIdError ? 'unique-element-id-error' : undefined" @input="updateUniqueElementId" /></div>
       <p v-if="uniqueElementIdError" id="unique-element-id-error" role="alert">{{ uniqueElementIdError }}</p>
     </fieldset>
     <BorderEdgeControls

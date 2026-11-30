@@ -19,6 +19,7 @@ export function useThemeFoundationActions({ theme, commit = (candidate) => { the
 
   function setFoundation(path: string, value: unknown): void {
     if (isDerivedShadePath(path) || !isEditableFoundationPath(path)) return
+    const modeMatch: RegExpMatchArray | null = /^(surfaces|borders|text)\.([^.]+)\.(light|dark)$/.exec(path)
     const candidate = cloneTheme(theme.value)
     if (!setPath(candidate.foundations as unknown as Record<string, unknown>, path, value)) return
     markExplicitPath(candidate.foundations, path)
@@ -32,6 +33,7 @@ export function useThemeFoundationActions({ theme, commit = (candidate) => { the
     const paletteOverride = /^palettes\.(primary|success|warning|danger|info|gray)\.(dark\.)?overrides\.(50|100|200|300|400|500|600|700|800|900|950)$/.exec(path)
     const paletteBase = /^palettes\.(primary|success|warning|danger|info|gray)\.dark\.base$/.exec(path)
     if (!isEditableFoundationPath(path) && !paletteOverride && !paletteBase) return
+    const modeMatch: RegExpMatchArray | null = /^(surfaces|borders|text)\.([^.]+)\.(light|dark)$/.exec(path)
     const candidate = cloneTheme(theme.value)
     if (path === 'density') {
       candidate.foundations = applyDensityPreset(candidate.foundations, 'default')

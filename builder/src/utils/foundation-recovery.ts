@@ -19,7 +19,7 @@ export function restoreLegacyTheme(value: unknown): ThemeStateCurrent | null {
   const foundations = { ...mergeLegacyFoundations(defaults.foundations, legacy.foundations), userTokens: defaults.foundations.userTokens! }
   const rawOverrides = validateRawOverrides(legacy.rawOverrides).valid ? structuredClone(legacy.rawOverrides) : []
   const restored: ThemeStateCurrent = {
-    schemaVersion: 9,
+    schemaVersion: 10,
     colors: { primary: foundations.palettes.primary.base },
     foundations,
     overrides: Array.isArray(legacy.overrides) ? structuredClone(legacy.overrides) as ThemeOverride[] : [],
@@ -31,6 +31,7 @@ export function restoreLegacyTheme(value: unknown): ThemeStateCurrent | null {
     icons: defaults.icons,
     branding: defaults.branding,
     modeLinks: {},
+    locks: { version: 1, entries: [] },
   }
 
   const validation = validateFoundationState(restored.foundations)

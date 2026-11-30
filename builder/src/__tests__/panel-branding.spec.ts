@@ -101,7 +101,7 @@ describe('panel branding settings', () => {
     const topNavigation: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
     expect(topNavigation.ok).toBe(true)
     if (topNavigation.ok) {
-      expect(topNavigation.state.schemaVersion).toBe(9)
+      expect(topNavigation.state.schemaVersion).toBe(10)
       expect(topNavigation.state.branding.topNavigation).toBe(true)
     }
   })

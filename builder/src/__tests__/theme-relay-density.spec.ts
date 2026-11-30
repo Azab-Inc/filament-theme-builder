@@ -4,6 +4,8 @@ import { createThemeRegistry } from '@/registry/theme-registry'
 import { applyThemeRelayIntent, parseThemeRelayIntent } from '@/utils/theme-relay-intent'
 import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import { applyDensityPreset } from '@/utils/apply-density-preset'
+import { serializeCanonicalTheme } from '@/utils/theme-serialization'
+import { previewThemeImport } from '@/utils/theme-import-service'
 
 const densityTarget: Record<string, string> = { kind: 'foundation', path: 'density' }
 
@@ -49,5 +51,13 @@ describe('density relay boundary', (): void => {
     expect(state).toEqual(before)
     expect(transformed.explicitPaths).not.toContain('spacing.2')
     expect(state.foundations.explicitPaths).toContain('spacing.2')
+  })
+
+  it('keeps an MCP density intent previewable as the current schema', async (): Promise<void> => {
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const intent: ThemeRelayIntent = { schemaVersion: 1, kind: 'theme-intent', action: 'set', target: densityTarget as ThemeRelayIntent['target'], mode: 'dark', value: 'compact' }
+    const candidate: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(state, intent, createThemeRegistry())
+    const payload: Uint8Array = new TextEncoder().encode(JSON.stringify(serializeCanonicalTheme(candidate)))
+    expect((await previewThemeImport(payload, 'filament-theme.json', 'Token operation', createThemeRegistry())).valid).toBe(true)
   })
 })

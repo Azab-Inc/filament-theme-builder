@@ -3,6 +3,8 @@ import { reactive } from 'vue'
 import FoundationsPaletteControls from '@/components/FoundationsPaletteControls.vue'
 import FoundationsSurfaceControls from '@/components/FoundationsSurfaceControls.vue'
 import FoundationsTypographyLayoutControls from '@/components/FoundationsTypographyLayoutControls.vue'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
+import ThemeMutationStatus from '@/components/ThemeMutationStatus.vue'
 import type { BuilderShellModel } from '@/models/builder-shell.model'
 const props = defineProps<{ shell: BuilderShellModel }>()
 const shell = reactive(props.shell)
@@ -18,10 +20,11 @@ function setTopNavigation(event: Event): void {
 
 <template>
   <div class="foundations-panel">
+    <ThemeMutationStatus :result="shell.lastMutationResult" />
     <h2 id="foundations-heading">Foundations</h2><p class="foundations__hint">Global values are persisted in the theme and projected only when the Filament 5.9 compatibility inventory supports them.</p>
     <fieldset class="editor-control-surface grid gap-4">
       <legend>Filament Top navigation</legend>
-      <label for="foundations-top-navigation">Top navigation</label>
+       <ThemeValueLock path="branding.topNavigation" mode="shared" label="top navigation" /><label for="foundations-top-navigation">Top navigation</label>
       <select id="foundations-top-navigation" aria-label="Top navigation" :value="topNavigationValue()" @change="setTopNavigation">
         <option value="inherit">Inherit host default</option>
         <option value="enabled">Enabled</option>

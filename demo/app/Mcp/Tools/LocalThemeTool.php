@@ -50,7 +50,7 @@ abstract class LocalThemeTool extends Tool
     {
         try {
             return Response::structured($action());
-        } catch (Throwable) {
+        } catch (Throwable $error) {
             return Response::structured(['error' => 'pairing_required']);
         }
     }

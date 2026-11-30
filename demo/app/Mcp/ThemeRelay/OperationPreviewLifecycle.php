@@ -26,7 +26,7 @@ final class OperationPreviewLifecycle
         $lock = RelayRecordLock::acquire($this->store, 'operation-'.$id);
         try {
             $record = $this->reader->read('operation-'.$id);
-            if (! $record || ($record['kind'] ?? null) !== 'import' || ($record['pairingId'] ?? null) !== $session['pairingId']
+            if (! $record || ! in_array($record['kind'] ?? null, ['import', 'lock-preview'], true) || ($record['pairingId'] ?? null) !== $session['pairingId']
                 || ($record['processId'] ?? null) !== $session['processId'] || ($record['status'] ?? null) !== 'pending'
                 || ($record['expiresAt'] ?? 0) <= $this->clock->now() || ($record['digest'] ?? null) !== $preview['payloadDigest']) {
                 return null;
@@ -68,7 +68,7 @@ final class OperationPreviewLifecycle
     public function authorizeApply(string $id, string $digest, int $revision, string $name, array $session, ?string $candidateDigest = null): ?array
     {
         $record = $this->operationsRecord($id, $session);
-        if (! $record || ($record['kind'] ?? null) !== 'import' || ($record['status'] ?? null) !== 'pending'
+        if (! $record || ! in_array($record['kind'] ?? null, ['import', 'lock-preview'], true) || ($record['status'] ?? null) !== 'pending'
             || ($record['digest'] ?? null) !== $digest || ! is_array($record['preview'] ?? null)) {
             return null;
         }

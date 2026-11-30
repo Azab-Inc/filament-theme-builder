@@ -19,13 +19,13 @@ final class OperationPayloadLifecycle
     {
         $bytes = strlen($payload);
         if (! preg_match('/\A[a-f0-9]{64}\z/', $id) || $bytes > RelayLimits::MAX_THEME_BYTES || ! mb_check_encoding($payload, 'UTF-8')
-            || ! in_array($filename, ['filament-theme.json', 'filament-theme-intent.json'], true) || mb_strlen($proposedName) > 120) {
+            || ! in_array($filename, ['filament-theme.json', 'filament-theme-intent.json', 'filament-theme-lock.json'], true) || mb_strlen($proposedName) > 120) {
             return false;
         }
         $lock = RelayRecordLock::acquire($this->store, 'operation-'.$id);
         try {
             $record = $this->reader->read('operation-'.$id);
-            if (! $record || ! in_array($record['kind'] ?? null, ['import', 'padding-read'], true) || ($record['pairingId'] ?? null) !== $pairingId
+            if (! $record || ! in_array($record['kind'] ?? null, ['import', 'padding-read', 'lock-inventory', 'lock-read', 'lock-preview'], true) || ($record['pairingId'] ?? null) !== $pairingId
                 || ($record['processId'] ?? null) !== $processId || ($record['status'] ?? null) !== 'pending'
                 || ($record['expiresAt'] ?? 0) <= $this->clock->now()
                 || ! hash_equals((string) ($record['digest'] ?? ''), hash('sha256', $payload))) {
@@ -57,7 +57,7 @@ final class OperationPayloadLifecycle
         $lock = RelayRecordLock::acquire($this->store, 'operation-'.$id);
         try {
             $record = $this->reader->read('operation-'.$id);
-            if (! $record || ! in_array($record['kind'] ?? null, ['import', 'padding-read'], true)
+            if (! $record || ! in_array($record['kind'] ?? null, ['import', 'padding-read', 'lock-inventory', 'lock-read', 'lock-preview'], true)
                 || ($record['status'] ?? null) !== 'pending' || ! $this->matches($record, $session) || ($record['payloadAvailable'] ?? false) !== true
                 || ($record['expiresAt'] ?? 0) <= $this->clock->now()) {
                 return null;

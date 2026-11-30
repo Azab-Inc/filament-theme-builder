@@ -2,6 +2,7 @@
 import type { FoundationTypographyName } from '@/models/foundation-typography-name.model'
 import type { FoundationsTypographyLayoutControlsEmits } from '@/dtos/foundations-typography-layout-controls-emits.dto'
 import type { FoundationsTypographyLayoutControlsProps } from '@/dtos/foundations-typography-layout-controls-props.dto'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
 
 const props = defineProps<FoundationsTypographyLayoutControlsProps>()
 const emit = defineEmits<FoundationsTypographyLayoutControlsEmits>()
@@ -18,7 +19,8 @@ function fontSelection(name: FoundationTypographyName): string {
 <template>
   <fieldset class="editor-control-surface grid gap-4">
     <legend>Typography</legend>
-    <div v-for="name in typographyNames" :key="name" class="foundation-row grid grid-cols-1 gap-2 md:grid-cols-[minmax(10rem,1fr)_minmax(12rem,2fr)_auto_auto]">
+      <div v-for="name in typographyNames" :key="name" class="foundation-row grid grid-cols-1 gap-2 md:grid-cols-[minmax(10rem,1fr)_minmax(12rem,2fr)_auto_auto]">
+        <ThemeValueLock :path="`typography.${name}`" mode="shared" :label="`${name} typography`" />
       <label :for="`${name}-font-kind`">{{ name }} font type</label>
       <select
         :id="`${name}-font-kind`"

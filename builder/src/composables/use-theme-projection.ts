@@ -6,6 +6,7 @@ import type { ThemeStoreContext } from '@/models/theme-store.model'
 import { projectFoundations } from '@/utils/foundation-projection'
 import { selectMode } from '@/utils/theme-store-helpers'
 import { resolveUserColorValue } from '@/utils/user-token-resolution'
+import { applyFoundationLocks } from '@/utils/theme-locks'
 
 export function useThemeProjection({ theme }: ThemeStoreContext) {
   function resolveFoundation(mode: ThemeMode): ResolvedFoundation {
@@ -17,7 +18,7 @@ export function useThemeProjection({ theme }: ThemeStoreContext) {
   return { resolveFoundation, previewFoundation: (mode: ThemeMode) => projectFoundations(resolvedState(mode), mode) }
 
   function resolvedState(mode: ThemeMode): FoundationState {
-    const foundations = structuredClone(JSON.parse(JSON.stringify(toRaw(theme.value.foundations)))) as FoundationState
+    const foundations: FoundationState = applyFoundationLocks(theme.value, structuredClone(JSON.parse(JSON.stringify(toRaw(theme.value.foundations)))) as FoundationState, mode)
     resolveTokenValues(foundations, foundations.userTokens, mode)
     return foundations
   }

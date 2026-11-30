@@ -12,6 +12,7 @@ import { validateUserTokens, hasUnknownUserReference } from '@/utils/user-token-
 import { validateModeLinks } from '@/utils/theme-mode-link-validation'
 import { validateBorderEdges } from '@/utils/border-edge-validation'
 import { validateUniqueElementIdAssignments } from '@/utils/unique-element-id-validation'
+import { validateThemeLocks } from '@/utils/theme-lock-validation'
 
 export function validateFoundationState(value: unknown, registry?: FilamentRegistry): FoundationValidationResult {
   if (!isRecord(value)) return invalid('invalid-value', 'state', 'Foundation state must be an object')
@@ -19,16 +20,16 @@ export function validateFoundationState(value: unknown, registry?: FilamentRegis
 }
 
 function validateVersionedState(value: Record<string, unknown>, registry?: FilamentRegistry): FoundationValidationResult {
-  const topLevel = checkKeys(value, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds'], ['schemaVersion', 'colors', 'foundations', 'overrides', 'customCss'], '')
+  const topLevel: FoundationValidationResult | undefined = checkKeys(value, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks'], ['schemaVersion', 'colors', 'foundations', 'overrides', 'customCss'], '')
   if (topLevel) return topLevel
-     if (![3, 4, 5, 6, 7, 8, 9].includes(value.schemaVersion as number)) return invalid('invalid-value', 'schemaVersion', 'Unsupported foundation schema version')
-     if ([5, 6, 7, 8, 9].includes(value.schemaVersion as number) && !('padding' in value)) return invalid('invalid-value', 'padding', 'Padding is required in schema version 5 or later')
-     if (![5, 6, 7, 8, 9].includes(value.schemaVersion as number) && 'padding' in value) return invalid('invalid-value', 'padding', 'Padding is unsupported before schema version 5')
-     if ([4, 5, 6, 7, 8, 9].includes(value.schemaVersion as number)) {
+     if (![3, 4, 5, 6, 7, 8, 9, 10].includes(value.schemaVersion as number)) return invalid('invalid-value', 'schemaVersion', 'Unsupported foundation schema version')
+      if ([5, 6, 7, 8, 9, 10].includes(value.schemaVersion as number) && !('padding' in value)) return invalid('invalid-value', 'padding', 'Padding is required in schema version 5 or later')
+      if (![5, 6, 7, 8, 9, 10].includes(value.schemaVersion as number) && 'padding' in value) return invalid('invalid-value', 'padding', 'Padding is unsupported before schema version 5')
+      if ([4, 5, 6, 7, 8, 9, 10].includes(value.schemaVersion as number)) {
     const rawResult = validateRawOverrides(value.rawOverrides)
     if (!rawResult.valid) return invalid('invalid-value', 'rawOverrides', rawResult.error)
   }
-     if ([5, 6, 7, 8, 9].includes(value.schemaVersion as number)) {
+      if ([5, 6, 7, 8, 9, 10].includes(value.schemaVersion as number)) {
     if (!Array.isArray(value.padding)) return invalid('invalid-value', 'padding', 'Padding must be an array')
     const padding = validatePaddingState(value.padding, registry ?? createThemeRegistry())
     if (!padding.valid) return invalid('invalid-value', padding.path, padding.message)
@@ -51,11 +52,11 @@ function validateVersionedState(value: Record<string, unknown>, registry?: Filam
   const namedTokens = isRecord(value.foundations) ? value.foundations.userTokens : undefined
   const refs = (value.overrides as Array<{ value?: unknown; darkValue?: unknown }>).flatMap((override) => [override.value, override.darkValue])
   if (Array.isArray(value.rawOverrides)) for (const override of value.rawOverrides) refs.push(...Object.values(override.properties ?? {}), ...Object.values(override.darkProperties ?? {}))
-    if (value.schemaVersion === 8 || value.schemaVersion === 9) {
+     if (value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10) {
     const borderResult = validateBorderEdges(value.borderEdges, registry ?? createThemeRegistry())
     if (!borderResult.valid) return invalid('invalid-value', 'borderEdges', borderResult.message)
   }
-   if ((value.schemaVersion === 8 || value.schemaVersion === 9) && value.uniqueElementIds !== undefined) {
+    if ((value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10) && value.uniqueElementIds !== undefined) {
     const uniqueResult: ReturnType<typeof validateUniqueElementIdAssignments> = validateUniqueElementIdAssignments(value.uniqueElementIds)
     if (!uniqueResult.valid) return invalid('invalid-value', 'uniqueElementIds', uniqueResult.error)
     const assignedIds: Set<string> = new Set(uniqueResult.value.map((assignment) => `#${assignment.id}`))
@@ -80,8 +81,10 @@ function validateVersionedState(value: Record<string, unknown>, registry?: Filam
     const errors = validateUserTokens(foundations.userTokens as never)
     if (errors.length) return invalid('invalid-value', 'foundations.userTokens', errors[0]!)
   }
-   if ((value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9) && foundations?.userTokens === undefined) return invalid('invalid-value', 'foundations.userTokens', `Schema ${value.schemaVersion} requires user tokens`)
-   if ((value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9) && value.modeLinks === undefined) return invalid('invalid-value', 'modeLinks', `Schema ${value.schemaVersion} requires mode links`)
+    if ((value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10) && foundations?.userTokens === undefined) return invalid('invalid-value', 'foundations.userTokens', `Schema ${value.schemaVersion} requires user tokens`)
+    if ((value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10) && value.modeLinks === undefined) return invalid('invalid-value', 'modeLinks', `Schema ${value.schemaVersion} requires mode links`)
+    if (value.schemaVersion === 10 && value.locks === undefined) return invalid('invalid-value', 'locks', 'Schema 10 requires lock metadata')
+   if (value.locks !== undefined) { const lockError: string | null = validateThemeLocks(value.locks, value as unknown as import('@/models/theme.model').ThemeStateCurrent, registry ?? createThemeRegistry()); if (lockError) return invalid('invalid-value', 'locks', lockError) }
   const linkError = value.modeLinks === undefined ? null : validateModeLinks(value.modeLinks, foundations?.userTokens as never, value as unknown as import('@/models/theme.model').ThemeStateCurrent)
   if (linkError) return invalid('invalid-value', 'modeLinks', linkError)
   return foundationResult

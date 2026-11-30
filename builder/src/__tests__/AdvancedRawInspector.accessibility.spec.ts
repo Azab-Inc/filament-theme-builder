@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import AdvancedRawInspector from '@/components/AdvancedRawInspector.vue'
 
 describe('Advanced Inspector error associations', () => {
+  beforeEach((): void => { setActivePinia(createPinia()) })
   it('connects an invalid selector to its inline error text', () => {
     const wrapper = mount(AdvancedRawInspector, { props: {
       selector: '.unsafe', selectorError: 'Choose a supported selector.',

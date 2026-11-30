@@ -17,6 +17,8 @@ import type { PaddingMutation, PaddingReadResult, PaddingContext } from '@/model
 import type { RegistryPaddingTarget } from '@/models/padding-registry.model'
 import type { ThemeMode } from '@/models/foundations.model'
 import BorderEdgeControls from '@/components/BorderEdgeControls.vue'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
+import { semanticLockIdentity } from '@/utils/theme-lock-adapters'
 
 const props = defineProps<SemanticComponentControlsProps & { activeMode?: ThemeMode; paddingTargets?: readonly RegistryPaddingTarget[]; paddingRead?: (request: { targetId: string; selectedContext: PaddingContext }) => PaddingReadResult; paddingSet?: (mutation: PaddingMutation & { operation: 'set' }) => void; paddingReset?: (mutation: PaddingMutation & { operation: 'reset' }) => void }>()
 
@@ -57,7 +59,7 @@ function resetValue(row: SemanticComponentRow): void {
         :key="row.scope"
         class="component-control-row editor-control-row grid grid-cols-1 gap-2 md:grid-cols-[minmax(10rem,1fr)_minmax(12rem,2fr)_auto_auto]"
       >
-         <ColorField :id="`product-name-${row.scope}-background`" :label="`Product name ${row.label} background`" :visible-label="`Product name ${row.scope} background`" :text-label="`Product name ${row.scope} background`" :value="row.value" :effective-value="row.value" profile="hex6" :context-key="`${activeThemeId ?? ''}:${props.activeMode ?? 'light'}:${row.scope}:${row.request.targetId}`" :status-id="`product-name-${row.scope}-status`" :reset-key="resetKeys[row.scope]" @input="setValue(row, $event)" />
+         <div class="flex items-start gap-2"><ThemeValueLock path="" :identity="semanticLockIdentity({ ...row.request, scope: row.scope }, props.activeMode ?? 'light')" :mode="props.activeMode ?? 'light'" :label="`Product name ${row.label} background`" /><ColorField :id="`product-name-${row.scope}-background`" :label="`Product name ${row.label} background`" :visible-label="`Product name ${row.scope} background`" :text-label="`Product name ${row.scope} background`" :value="row.value" :effective-value="row.value" profile="hex6" :context-key="`${activeThemeId ?? ''}:${props.activeMode ?? 'light'}:${row.scope}:${row.request.targetId}`" :status-id="`product-name-${row.scope}-status`" :reset-key="resetKeys[row.scope]" @input="setValue(row, $event)" /></div>
         <span :id="`product-name-${row.scope}-status`" role="status" :data-theme-source="row.source">{{
           row.explicit ? `Explicit (${row.source})` : `Inherited from ${row.source}`
         }}</span>

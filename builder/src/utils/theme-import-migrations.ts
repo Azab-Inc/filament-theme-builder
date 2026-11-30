@@ -24,22 +24,27 @@ export function migrateVersionedTheme(value: ThemeState, registry?: FilamentRegi
      if (current.schemaVersion === 5) { current = toV6(current); const edge = validateEdge(current, registry); if (!edge.ok) return edge; migrationPath.push(6); decisions.push('Added per-mode light/dark overlays') }
       if (current.schemaVersion === 6) { current = toV7(current); const edge = validateEdge(current, registry); if (!edge.ok) return edge; migrationPath.push(7); decisions.push('Added validated user color tokens and mode links') }
        if (current.schemaVersion === 7) { current = migrateThemeToV8(current); const edge = validateEdge(current, registry); if (!edge.ok) return edge; migrationPath.push(8); decisions.push('Added sparse border edge overrides') }
-        if (current.schemaVersion === 8) {
+         if (current.schemaVersion === 8) {
           const { modeLinks: storedModeLinks, borderEdges: storedBorderEdges, uniqueElementIds: storedUniqueElementIds, ...canonicalOrder } = current as ThemeStateV8
            current = { ...canonicalOrder, modeLinks: normalizeModeLinkIdentities(storedModeLinks), borderEdges: storedBorderEdges ?? [], uniqueElementIds: storedUniqueElementIds ?? [] }
            const edge: ReturnType<typeof validateEdge> = validateEdge(current, registry); if (!edge.ok) return edge
            current = migrateThemeToV9(current as ThemeStateV8); const migratedEdge: ReturnType<typeof validateEdge> = validateEdge(current, registry); if (!migratedEdge.ok) return migratedEdge; migrationPath.push(9); decisions.push('Added inherited top-navigation setting from legacy sidebar mode')
+          }
+         if (current.schemaVersion === 9) {
+           current = { ...current, schemaVersion: 10, locks: { version: 1, entries: [] } }
+           const edge: ReturnType<typeof validateEdge> = validateEdge(current, registry); if (!edge.ok) return edge
+           migrationPath.push(10); decisions.push('Added empty lock metadata; legacy theme values remain unlocked')
          }
-        return { ok: true, state: structuredClone({ ...(current as ThemeStateV9), modeLinks: normalizeModeLinkIdentities((current as ThemeStateV9).modeLinks ?? {}), uniqueElementIds: (current as ThemeStateV9).uniqueElementIds ?? [] }), sourceVersion, migrationPath, decisions }
+         return { ok: true, state: structuredClone({ ...(current as import('@/models/theme.model').ThemeStateV10), modeLinks: normalizeModeLinkIdentities((current as import('@/models/theme.model').ThemeStateV10).modeLinks ?? {}), uniqueElementIds: (current as import('@/models/theme.model').ThemeStateV10).uniqueElementIds ?? [] }), sourceVersion, migrationPath, decisions }
   } catch (error) {
     return { ok: false, category: 'migration_failed', message: error instanceof Error ? error.message : 'Theme migration failed' }
   }
 }
 
-export function recoverVersionedTheme(value: ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9): ThemeStateV9 {
-  if (value.schemaVersion === 9) return { ...structuredClone(value), modeLinks: normalizeModeLinkIdentities(value.modeLinks ?? {}), uniqueElementIds: value.uniqueElementIds ?? [] }
+export function recoverVersionedTheme(value: ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9 | import('@/models/theme.model').ThemeStateV10): import('@/models/theme.model').ThemeStateV10 {
+  if (value.schemaVersion === 10) return { ...structuredClone(value), modeLinks: normalizeModeLinkIdentities(value.modeLinks ?? {}), uniqueElementIds: value.uniqueElementIds ?? [] }
   const result = migrateVersionedTheme(value)
-  return result.ok ? result.state : migrateThemeToV9({ ...migrateThemeToV8(toV7(value.schemaVersion === 3 ? toV6(toV5(toV4(value))) : value as ThemeStateV6)), uniqueElementIds: [] })
+  return result.ok ? result.state : { ...migrateThemeToV9({ ...migrateThemeToV8(toV7(value.schemaVersion === 3 ? toV6(toV5(toV4(value))) : value as ThemeStateV6)), uniqueElementIds: [] }), schemaVersion: 10, locks: { version: 1, entries: [] } }
 }
 
 function validateEdge(value: ThemeState, registry?: FilamentRegistry): MigrationFailure | { ok: true } {

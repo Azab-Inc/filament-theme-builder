@@ -5,6 +5,12 @@ import { createThemeRegistry } from '@/registry/theme-registry'
 import { serializeCanonicalTheme } from '@/utils/theme-serialization'
 
 describe('canonical relay token intents', () => {
+  it('applies lock metadata intents through the canonical lock registry', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const locked: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(state, { schemaVersion: 1, kind: 'theme-intent', action: 'lock', target: { kind: 'lock', identity: 'foundation.surfaces.page:light' } }, registry)
+    expect(locked.locks.entries.map(({ identity }: { identity: string }): string => identity)).toContain('foundation.surfaces.page:light')
+  })
   it('parses, applies, and resets the purpose-built top-navigation theme-draft target', (): void => {
     const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
     const initial: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()

@@ -4,6 +4,7 @@ import { projectFoundations } from '@/utils/foundation-projection'
 import { themeColorVariables } from '@/utils/theme-color-variables'
 import { userTokenCssValue } from '@/utils/user-token-css'
 import { resolveModeValue } from '@/utils/foundation-provenance'
+import { applyFoundationLocks } from '@/utils/theme-locks'
 
 export function renderFoundations(theme: ThemeStateInput, mode: ThemeMode): string {
   return `${renderPaletteVariables(theme, mode)}\n${renderUserTokens(theme.foundations.userTokens, mode)}\n${renderProjection(referenceProjection(theme, mode), mode)}`
@@ -14,14 +15,15 @@ export function renderDarkFoundations(theme: ThemeStateInput): string {
 }
 
 function referenceProjection(theme: ThemeStateInput, mode: ThemeMode): FoundationProjection {
-  const projection = projectFoundations(theme.foundations, mode)
+  const foundations: typeof theme.foundations = 'locks' in theme ? applyFoundationLocks(theme, JSON.parse(JSON.stringify(theme.foundations)) as typeof theme.foundations, mode) : theme.foundations
+  const projection: FoundationProjection = projectFoundations(foundations, mode)
   for (const mapping of projection.mappings) {
     const match = /^(surface|border|text)\.(.+)$/.exec(mapping.id)
     if (!match) continue
     const group = match[1] === 'surface' ? 'surfaces' : match[1] === 'border' ? 'borders' : 'text'
-    const values = theme.foundations[group] as Record<string, { light: string; dark: string }>
-    const value = resolveModeValue(theme.foundations, values[match[2]!]!, group, match[2]!, mode)
-    if (value.startsWith('user.')) mapping.value = userTokenCssValue(value, theme.foundations.userTokens) ?? ''
+    const values: Record<string, { light: string; dark: string }> = foundations[group] as Record<string, { light: string; dark: string }>
+    const value: string = resolveModeValue(foundations, values[match[2]!]!, group, match[2]!, mode)
+    if (value.startsWith('user.')) mapping.value = userTokenCssValue(value, foundations.userTokens) ?? ''
   }
   return projection
 }

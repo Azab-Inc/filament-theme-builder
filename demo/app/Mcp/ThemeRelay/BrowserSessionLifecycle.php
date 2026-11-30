@@ -53,7 +53,7 @@ final class BrowserSessionLifecycle
             }
             $notice = ['operationId' => $record['operationId'], 'kind' => $record['kind'],
                 'status' => $this->status($record)];
-            if ($record['kind'] === 'export' && is_string($record['themeId'] ?? null)) {
+            if (in_array($record['kind'] ?? null, ['export', 'lock-inventory', 'lock-read', 'lock-preview'], true) && is_string($record['themeId'] ?? null)) {
                 $notice['themeId'] = $record['themeId'];
             }
             $notices[] = $notice;

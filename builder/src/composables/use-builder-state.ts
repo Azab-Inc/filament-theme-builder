@@ -15,7 +15,7 @@ import type { FoundationFontChoiceOption } from '@/components/foundations-typogr
 
 export function useBuilderState(previewUrl: string) {
   const theme = useThemeStore()
-  const { canUndo, canRedo } = storeToRefs(theme)
+  const { canUndo, canRedo, lastMutationResult }: ReturnType<typeof storeToRefs<ReturnType<typeof useThemeStore>>> = storeToRefs(theme)
   const { restoreLegacyRecovery, downloadLegacyRecovery } = useRecovery(theme)
   const iframe = ref<HTMLIFrameElement>()
   const rawSelector = ref('')
@@ -51,7 +51,7 @@ export function useBuilderState(previewUrl: string) {
   watch(rawSelectorProposal, (proposal) => {
     if (!rawSelector.value || rawSelectorError.value) rawSelector.value = proposal.selector ?? ''
   }, { immediate: true })
-  return { theme, canUndo, canRedo, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
+  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
 }
 
 export type { BuilderState } from '@/models/builder-state.model'

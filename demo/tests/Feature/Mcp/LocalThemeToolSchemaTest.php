@@ -14,14 +14,15 @@ use Laravel\Mcp\Server\Transport\FakeTransporter;
 
 final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
 {
-    public function test_server_registers_only_the_thirteen_local_theme_tools(): void
+    public function test_server_registers_local_theme_lock_tools(): void
     {
         $server = app()->make(LocalThemeServer::class, ['transport' => new FakeTransporter]);
         $tools = collect($server->createContext()->tools())->map(fn ($tool) => $tool->name())->sort()->values()->all();
 
         self::assertSame(['local_padding_discover', 'local_padding_preview', 'local_padding_read', 'local_padding_reset',
             'local_padding_set', 'local_theme_disconnect', 'local_theme_export', 'local_theme_import_preview',
-            'local_theme_import_status', 'local_theme_list', 'local_theme_operation_status', 'local_theme_pair',
+            'local_theme_import_status', 'local_theme_list', 'local_theme_lock_apply', 'local_theme_lock_inventory',
+            'local_theme_lock_preview', 'local_theme_lock_read', 'local_theme_operation_status', 'local_theme_pair',
             'local_theme_token_operation'], $tools);
     }
 
@@ -58,6 +59,12 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
             'local_padding_reset' => ['pairing_id', 'context', 'edges', 'reset_edges'],
             'local_padding_read' => ['pairing_id', 'target_id', 'context'],
             'local_theme_token_operation' => ['pairing_id', 'action', 'target', 'mode', 'value', 'proposed_name', 'theme_id']];
+        $expected += [
+            'local_theme_lock_inventory' => ['pairing_id', 'theme_id'],
+            'local_theme_lock_read' => ['pairing_id', 'theme_id', 'identities'],
+            'local_theme_lock_preview' => ['pairing_id', 'theme_id', 'revision', 'action', 'changes'],
+            'local_theme_lock_apply' => ['operation_id'],
+        ];
         foreach ($expected as $name => $properties) {
             $tool = app(LocalThemeToolRegistry::class)->tool($name);
             self::assertNotNull($tool, $name);
@@ -68,6 +75,15 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
                 'local_padding_set', 'local_padding_reset' => ['pairing_id', 'context'],
                 default => $properties,
             };
+            if ($name === 'local_theme_lock_inventory') {
+                $required = ['pairing_id', 'theme_id'];
+            }
+            if ($name === 'local_theme_lock_read') {
+                $required = ['pairing_id', 'theme_id', 'identities'];
+            }
+            if ($name === 'local_theme_lock_preview') {
+                $required = ['pairing_id', 'theme_id', 'revision', 'action', 'changes'];
+            }
             self::assertSame($required, $tool['inputSchema']['required'], $name);
             self::assertFalse($tool['inputSchema']['additionalProperties'], $name);
         }

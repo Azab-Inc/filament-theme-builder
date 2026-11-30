@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import type { VueWrapper } from '@vue/test-utils'
 import { mountPaletteControls } from './fixtures/palette-controls'
 
 describe('FoundationsPaletteControls actions', () => {
   afterEach(() => { document.body.innerHTML = '' })
 
   it('preserves fieldset hooks and exact typed palette actions', async () => {
-    const wrapper = mountPaletteControls()
+    const wrapper: VueWrapper = mountPaletteControls()
     expect(wrapper.get('fieldset').classes()).toEqual(expect.arrayContaining(['grid', 'gap-4', 'rounded-lg', 'border', 'border-zinc-200', 'p-4']))
     expect(wrapper.get('legend').text()).toBe('Color palettes')
     await wrapper.get('[data-palette-header="primary"]').trigger('click')
@@ -23,8 +24,16 @@ describe('FoundationsPaletteControls actions', () => {
     wrapper.unmount()
   })
 
+  it('renders the reusable inventory-backed lock control beside palette fields', async (): Promise<void> => {
+    const wrapper: VueWrapper = mountPaletteControls()
+    await wrapper.get('[data-palette-header="primary"]').trigger('click')
+    expect(wrapper.get('[data-theme-value-lock="foundation.palettes.primary.base:light"]')).toBeTruthy()
+    expect(wrapper.get('[data-theme-value-lock="foundation.palettes.primary.shades.50:light"]')).toBeTruthy()
+    wrapper.unmount()
+  })
+
   it('associates status with the base text, picker and shade controls', async () => {
-    const wrapper = mountPaletteControls()
+    const wrapper: VueWrapper = mountPaletteControls()
     await wrapper.get('[data-palette-header="primary"]').trigger('click')
     const baseStatus = wrapper.get('[data-palette-status="primary-base"]')
     const shadeStatus = wrapper.get('[data-palette-status="primary-shade-50"]')
@@ -38,7 +47,7 @@ describe('FoundationsPaletteControls actions', () => {
   })
 
   it('hides the generated shade ramp from assistive technology because its values are summaries', () => {
-    const wrapper = mountPaletteControls()
+    const wrapper: VueWrapper = mountPaletteControls()
     expect(wrapper.get('[data-palette-header="primary"] .palette-accordion__ramp').attributes('aria-hidden')).toBe('true')
     wrapper.unmount()
   })

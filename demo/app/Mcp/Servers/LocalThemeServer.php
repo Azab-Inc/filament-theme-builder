@@ -14,6 +14,10 @@ use App\Mcp\Tools\LocalThemeExport;
 use App\Mcp\Tools\LocalThemeImportPreview;
 use App\Mcp\Tools\LocalThemeImportStatus;
 use App\Mcp\Tools\LocalThemeList;
+use App\Mcp\Tools\LocalThemeLockApply;
+use App\Mcp\Tools\LocalThemeLockInventory;
+use App\Mcp\Tools\LocalThemeLockPreview;
+use App\Mcp\Tools\LocalThemeLockRead;
 use App\Mcp\Tools\LocalThemeOperationStatus;
 use App\Mcp\Tools\LocalThemePair;
 use App\Mcp\Tools\LocalThemeTokenOperation;
@@ -34,6 +38,10 @@ final class LocalThemeServer extends Server
         LocalThemeOperationStatus::class,
         LocalThemeDisconnect::class,
         LocalThemeTokenOperation::class,
+        LocalThemeLockInventory::class,
+        LocalThemeLockRead::class,
+        LocalThemeLockPreview::class,
+        LocalThemeLockApply::class,
         LocalPaddingDiscover::class,
         LocalPaddingPreview::class,
         LocalPaddingSet::class,

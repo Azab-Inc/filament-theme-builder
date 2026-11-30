@@ -26,9 +26,13 @@ final class OperationResultValidator
             return true;
         }
 
+        if (in_array($kind, ['lock-inventory', 'lock-read', 'lock-preview'], true)) {
+            return self::hasKeys($result, ['version', 'result']) && $result['version'] === 1 && is_array($result['result']);
+        }
+
         return in_array($kind, ['export', 'padding-read'], true) && self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json'])
             && $result['version'] === 1
-             && $result['filename'] === 'filament-theme.json' && in_array($result['schemaVersion'], [4, 5, 6, 7, 8, 9], true)
+             && $result['filename'] === 'filament-theme.json' && in_array($result['schemaVersion'], [4, 5, 6, 7, 8, 9, 10], true)
             && is_string($result['json']) && strlen($result['json']) <= RelayLimits::MAX_THEME_BYTES
             && mb_check_encoding($result['json'], 'UTF-8');
     }

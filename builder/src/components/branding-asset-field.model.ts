@@ -5,6 +5,7 @@ export type BrandingAssetFieldProps = {
   label: string
   value: string | null
   error?: string
+  lockPath: string
 }
 
 export type BrandingAssetFieldEmits = {

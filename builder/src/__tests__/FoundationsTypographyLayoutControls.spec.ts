@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 
 import FoundationsTypographyLayoutControls from '@/components/FoundationsTypographyLayoutControls.vue'
 import { createDefaultFoundationState } from '@/utils/foundation-defaults'
 
 describe('FoundationsTypographyLayoutControls', () => {
   it('preserves typography and layout markup, ordering, values, and emitted events', async () => {
-    const foundation = createDefaultFoundationState()
-    const wrapper = mount(FoundationsTypographyLayoutControls, {
+    const foundation: ReturnType<typeof createDefaultFoundationState> = createDefaultFoundationState()
+    const wrapper: ReturnType<typeof mount> = mount(FoundationsTypographyLayoutControls, {
       props: {
         typography: foundation.typography,
         spacing: foundation.spacing,
@@ -22,6 +23,7 @@ describe('FoundationsTypographyLayoutControls', () => {
         ],
         statusFor: (path: string) => path === 'typography.body' ? 'explicit' : 'inherited',
       },
+      global: { plugins: [createPinia()] },
     })
 
     expect(wrapper.findAll('legend').map((legend) => legend.text())).toEqual(['Typography', 'Layout foundations'])

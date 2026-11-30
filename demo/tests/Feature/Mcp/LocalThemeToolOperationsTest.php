@@ -11,12 +11,37 @@ use App\Mcp\ThemeRelay\RelayStore;
 use App\Mcp\Tools\LocalThemeImportPreview;
 use App\Mcp\Tools\LocalThemeImportStatus;
 use App\Mcp\Tools\LocalThemeList;
+use App\Mcp\Tools\LocalThemeLockInventory;
+use App\Mcp\Tools\LocalThemeLockPreview;
 use App\Mcp\Tools\LocalThemeOperationStatus;
 use App\Mcp\Tools\LocalThemePair;
 use App\Mcp\Tools\LocalThemeTokenOperation;
 
 final class LocalThemeToolOperationsTest extends LocalThemeToolTestCase
 {
+    public function test_lock_inventory_operation_is_visible_to_the_same_stdio_process(): void
+    {
+        $this->approveBrowserPair('pair-lock-status', 'lock-status-session');
+        LocalThemeServer::tool(LocalThemePair::class, ['pairing_id' => 'pair-lock-status']);
+        LocalThemeServer::tool(LocalThemeLockInventory::class, ['pairing_id' => 'pair-lock-status', 'theme_id' => 'theme-1'])
+            ->assertStructuredContent(fn ($json) => $json->whereType('operation_id', 'string')->etc());
+        $operation = substr((string) collect(app(RelayStore::class)->keys('operation-'))->last(), 10);
+        $statusResponse = LocalThemeServer::tool(LocalThemeOperationStatus::class, ['operation_id' => $operation]);
+        $statusResponse->assertStructuredContent(fn ($json) => $json->where('status', 'pending')->etc());
+    }
+
+    public function test_lock_preview_rejects_unknown_keys_duplicate_identities_and_unbounded_values(): void
+    {
+        $this->approveBrowserPair('pair-lock-validation', 'lock-validation-session');
+        foreach ([
+            ['identity' => 'foundation.surfaces.page:light', 'unexpected' => true],
+            ['identity' => 'foundation.surfaces.page:light', 'value' => null],
+        ] as $changes) {
+            LocalThemeServer::tool(LocalThemeLockPreview::class, ['pairing_id' => 'pair-lock-validation', 'theme_id' => 'theme-1', 'revision' => 1, 'action' => 'apply', 'changes' => [$changes, $changes]])
+                ->assertStructuredContent(['error' => 'pairing_required']);
+        }
+    }
+
     public function test_pairing_is_idempotent_only_for_the_bound_process(): void
     {
         $this->approveBrowserPair('pair-one', 'session-one');

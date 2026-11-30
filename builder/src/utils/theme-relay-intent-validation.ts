@@ -7,9 +7,9 @@ export function isModeTarget(target: ThemeRelayIntent['target']): target is Mode
 export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && target.setting === 'topNavigation' }
 export function isTokenTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'user-color' | 'user-palette' }> {
   if ((target.kind !== 'user-color' && target.kind !== 'user-palette') || !/^[a-z][a-z0-9-]{0,31}$/.test(target.name)) return false
-  const keys = Object.keys(target)
-  if (target.kind === 'user-color') return keys.every((key) => key === 'kind' || key === 'name')
-  return keys.every((key) => key === 'kind' || key === 'name' || key === 'shade') && (!('shade' in target) || isPaletteShade(target.shade))
+   const keys: string[] = Object.keys(target)
+   if (target.kind === 'user-color') return keys.every((key: string): boolean => key === 'kind' || key === 'name')
+   return keys.every((key: string): boolean => key === 'kind' || key === 'name' || key === 'shade') && (!('shade' in target) || isPaletteShade(target.shade))
 }
 export function isTokenMutationTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'user-color' | 'user-palette' }> | Extract<ModeLinkTarget, { kind: 'user-color' | 'user-palette-base' | 'user-palette-shade' }> {
   return isTokenTarget(target) || target.kind === 'user-palette-base' || target.kind === 'user-palette-shade'
@@ -20,8 +20,16 @@ export function supportedTargetForAction(action: ThemeRelayIntent['action'], tar
   if (action === 'create-palette') return target.kind === 'user-palette' && isTokenTarget(target) && !('shade' in target)
   if (action === 'update' || action === 'remove') return isTokenMutationTarget(target)
   if (action === 'reset' || action === 'read') return target.kind === 'padding' || target.kind === 'raw' || target.kind === 'semantic' || target.kind === 'semantic-border' || target.kind === 'foundation' || target.kind === 'palette-base' || target.kind === 'palette-shade' || target.kind === 'panel-branding'
+  if (action === 'lock' || action === 'unlock') return target.kind === 'lock' && /^[^:]+\:.+$/.test(target.identity)
+  if (action === 'apply-values') return target.kind === 'values' && target.changes.length > 0 && target.changes.length <= 256 && target.changes.every((change: Extract<ThemeRelayIntent['target'], { kind: 'values' }>['changes'][number]): boolean => /^[^:]+\:.+$/.test(change.identity) && isRelayValue(change.value))
   if (action === 'set') return target.kind === 'panel-branding' || target.kind !== 'user-palette'
   return target.kind !== 'user-palette'
+}
+function isRelayValue(value: unknown, depth: number = 0): boolean {
+  if (depth > 8 || value === null || typeof value === 'string' || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (Array.isArray(value)) return value.length <= 64 && value.every((entry: unknown): boolean => isRelayValue(entry, depth + 1))
+  return typeof value === 'object' && value !== null && Object.keys(value).length <= 64 && Object.values(value).every((entry: unknown): boolean => isRelayValue(entry, depth + 1))
 }
 export function isDensityValue(value: unknown): value is Density { return value === 'compact' || value === 'default' || value === 'spacious' }
 export function isDensityTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'foundation' }> { return target.kind === 'foundation' && target.path === 'density' && Object.keys(target).length === 2 }

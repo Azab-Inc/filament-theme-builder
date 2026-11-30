@@ -1,14 +1,15 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { createPinia } from 'pinia'
 import IconPackConfigurationPanel from '../components/IconPackConfigurationPanel.vue'
 import { ICON_PACK_NAMES, RESOURCE_ICON_KEYS, type IconPackConfiguration } from '../models/icons.model'
 
 describe('IconPackConfigurationPanel', () => {
   it('preserves icon controls, preview/reset behavior, and export/reset events', async () => {
     const configuration: IconPackConfiguration = { pack: 'default', overrides: { products: 'heroicon-o-star' } }
-    const previews = Object.fromEntries(RESOURCE_ICON_KEYS.map((key) => [key, `preview-${key}`])) as Record<typeof RESOURCE_ICON_KEYS[number], string>
-    const wrapper = mount(IconPackConfigurationPanel, {
-      props: { active: true, configuration, packNames: ICON_PACK_NAMES, resourceKeys: RESOURCE_ICON_KEYS, iconOptions: ['heroicon-o-star'], previews },
+    const previews: Record<typeof RESOURCE_ICON_KEYS[number], string> = Object.fromEntries(RESOURCE_ICON_KEYS.map((key) => [key, `preview-${key}`])) as Record<typeof RESOURCE_ICON_KEYS[number], string>
+    const wrapper: ReturnType<typeof mount> = mount(IconPackConfigurationPanel, {
+      props: { active: true, configuration, packNames: ICON_PACK_NAMES, resourceKeys: RESOURCE_ICON_KEYS, iconOptions: ['heroicon-o-star'], previews }, global: { plugins: [createPinia()] },
     })
 
     expect(wrapper.get('#editor-panel-icons[role="tabpanel"][aria-labelledby="editor-tab-icons"][data-editor-section="icons"]')).toBeTruthy()

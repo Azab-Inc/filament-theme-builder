@@ -35,7 +35,7 @@ final class OperationResultLifecycle
 
             return $this->writer->reject($id, $result['errorCategory'], $session) ? 'rejected' : null;
         }
-        if ($record['kind'] === 'import') {
+        if (in_array($record['kind'] ?? null, ['import', 'lock-preview'], true)) {
             return $this->writer->completeImport($id, $record, $result, $session) ? 'approved' : null;
         }
         if (! OperationResultValidator::valid((string) $record['kind'], $result)) {

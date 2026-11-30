@@ -9,6 +9,7 @@ import type { ThemeMode } from '@/models/foundations.model'
 import UserColorTokensPanel from './UserColorTokensPanel.vue'
 import ModeValueLink from './ModeValueLink.vue'
 import { useThemeStore } from '@/stores/theme'
+import ThemeValueLock from '@/components/ThemeValueLock.vue'
 
 const props = defineProps<FoundationsPaletteControlsProps & { activeMode?: ThemeMode }>()
 const themeStore = useThemeStore()
@@ -48,7 +49,7 @@ function resetShade(name: PaletteName, shade: PaletteShade): void { resetField(`
       </h3>
       <div v-if="openPalette === name" :id="`${name}-palette-panel`" class="palette-accordion__panel" :data-palette-panel="name" role="region" :aria-labelledby="`${name}-palette-header`">
         <div class="palette-accordion__base-editor">
-           <ColorField :id="`${name}-palette-base`" :label="`${name} palette base ${props.activeMode ?? 'light'}`" :visible-label="`${name} palette base`" :text-label="`${name} palette base text`" :native-label="`${name} palette base color picker`" :native-id="`${name}-palette-base-picker`" :value="palettes[name].base" :effective-value="palettes[name].base" profile="hex68" :context-key="`${props.contextKey ?? ''}:${props.activeMode ?? 'light'}:${name}:base`" :status-id="`${name}-base-status`" :reset-key="resetKeys[`${name}:base`]" :user-token-options="props.userTokenOptions" @input="setPaletteBase(name, $event)" />
+           <div class="flex items-start gap-2"><ThemeValueLock :path="`palettes.${name}.base`" :mode="props.activeMode ?? 'light'" :label="`${name} palette base`" /><ColorField :id="`${name}-palette-base`" :label="`${name} palette base ${props.activeMode ?? 'light'}`" :visible-label="`${name} palette base`" :text-label="`${name} palette base text`" :native-label="`${name} palette base color picker`" :native-id="`${name}-palette-base-picker`" :value="palettes[name].base" :effective-value="palettes[name].base" profile="hex68" :context-key="`${props.contextKey ?? ''}:${props.activeMode ?? 'light'}:${name}:base`" :status-id="`${name}-base-status`" :reset-key="resetKeys[`${name}:base`]" :user-token-options="props.userTokenOptions" @input="setPaletteBase(name, $event)" /></div>
           <span :id="`${name}-base-status`" :data-palette-status="`${name}-base`" role="status">{{ statusFor(`palettes.${name}.base`) }}</span>
           <ModeValueLink :target="{ kind: 'palette-base', name }" />
           <button type="button" :aria-label="`Reset ${name} palette base`" @click="resetBase(name)">Reset base</button>
@@ -56,7 +57,7 @@ function resetShade(name: PaletteName, shade: PaletteShade): void { resetField(`
         <div class="palette-accordion__shade-grid">
           <div v-for="shade in paletteShades" :key="`${name}-${shade}`" class="palette-accordion__shade">
             <span class="palette-accordion__shade-marker" :style="{ backgroundColor: palettes[name].shades[shade] }" aria-hidden="true"></span>
-             <ColorField :id="`${name}-shade-${shade}`" :label="`${name} shade ${shade} override ${props.activeMode ?? 'light'}`" :text-label="`${name} shade ${shade} override`" :visible-label="String(shade)" :value="palettes[name].overrides[shade] ?? ''" :effective-value="palettes[name].shades[shade] ?? ''" profile="hex68" :context-key="`${props.contextKey ?? ''}:${props.activeMode ?? 'light'}:${name}:${shade}`" :status-id="`${name}-shade-status-${shade}`" :reset-key="resetKeys[`${name}:${shade}`]" @input="setPaletteShade(name, shade, $event)" />
+              <div class="flex items-start gap-2"><ThemeValueLock :path="`palettes.${name}.shades.${shade}`" :mode="props.activeMode ?? 'light'" :label="`${name} shade ${shade}`" /><ColorField :id="`${name}-shade-${shade}`" :label="`${name} shade ${shade} override ${props.activeMode ?? 'light'}`" :text-label="`${name} shade ${shade} override`" :visible-label="String(shade)" :value="palettes[name].overrides[shade] ?? ''" :effective-value="palettes[name].shades[shade] ?? ''" profile="hex68" :context-key="`${props.contextKey ?? ''}:${props.activeMode ?? 'light'}:${name}:${shade}`" :status-id="`${name}-shade-status-${shade}`" :reset-key="resetKeys[`${name}:${shade}`]" @input="setPaletteShade(name, shade, $event)" /></div>
             <span :id="`${name}-shade-status-${shade}`" :data-palette-status="`${name}-shade-${shade}`" role="status">{{ statusFor(`palettes.${name}.shades.${shade}`) }}</span>
             <ModeValueLink :target="{ kind: 'palette-shade', name, shade }" />
             <button type="button" :aria-label="`Reset ${name} shade ${shade}`" @click="resetShade(name, shade)">Reset</button>
