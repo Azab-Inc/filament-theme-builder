@@ -65,6 +65,8 @@ Compact Laravel discovery remains excluded by the user; no library code under `v
 
 Approved after the current-session retrospective and a repository-only preflight on `dev` at `cbdb339`. This slice modifies project tooling, PHP test configuration, browser test helpers and navigation documentation. No global OpenCode adapter/configuration, package, service, branch or remote was changed; `session-ses_ddd3.md` was preserved.
 
+Committed locally as `5809aac` (not pushed). This completed tooling slice does not authorize FTB-055 implementation; that issue's subsequent read-only readiness inspection was paused by the user before baseline checks or a completed readiness decision.
+
 ### Delivered behavior
 
 - The existing verification runner now atomically saves progress before and after each command, with exact argv/cwd, safe environment display, an effective-environment fingerprint, Node runtime identity, output artifact/hash/size and current source identity. Interrupted/incomplete evidence cannot claim success. Legacy command/cwd/exit records remain readable.
