@@ -43,6 +43,16 @@ test('actual AI task guard allows two attempts then blocks the third', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('actual AI task guard reserves a fresh bounded budget for the topbar visibility scenario', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-topbar-guard-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-topbar-visibility', goal: 'topbar goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-topbar-visibility', goal: 'topbar goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-topbar-visibility', goal: 'topbar goal' }).reason, 'task_acceptance_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('actual AI task guard rejects corrupt state and explicit decision is only an explicit unblock', () => {
   const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-guard-corrupt-'))
   try {

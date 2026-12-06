@@ -1,6 +1,6 @@
 import { reserveAcceptanceAttempt } from './repair-budget.mjs'
 const reservedDispatches = new Set()
-const knownScenarioIds = new Set(['ftb-055-cyberpunk-neon', 'ftb-055-build-existing-theme'])
+const knownScenarioIds = new Set(['ftb-055-cyberpunk-neon', 'ftb-055-build-existing-theme', 'ftb-055-topbar-visibility'])
 const historicalGoalAliases = {
   'ftb-055-cyberpunk-neon': ['Create a new theme named Cyberpunk Neon exactly through the native Filament Theme Builder tools, using cyan #22d3ee and dark page #050510; the user reviews the browser proposal and the test handles approval, then prove it persisted and rendered.'],
   'ftb-055-build-existing-theme': ['Use the native Filament Theme Builder MCP tools to create one theme with cyan, dark page, radius, and border-width values; the user reviews each browser proposal before confirmation, then verify persistence and rendering.', 'Edit the existing active theme with a precise dark color change while respecting a locked light value; the user reviews each browser proposal before confirmation, then verify persistence and rendering.'],
