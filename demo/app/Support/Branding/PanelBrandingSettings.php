@@ -21,6 +21,7 @@ final readonly class PanelBrandingSettings
             'contentWidth' => '7xl',
             'sidebar' => 'collapsible',
             'topNavigation' => null,
+            'topbar' => null,
             'explicitSettings' => [],
         ]);
     }
@@ -39,6 +40,9 @@ final readonly class PanelBrandingSettings
         }
         $normalized = self::fromArray($values)->values;
         $legacyValues = $values;
+        if (! array_key_exists('topbar', $legacyValues)) {
+            $legacyValues['topbar'] = null;
+        }
         if (! array_key_exists('topNavigation', $legacyValues) && array_key_exists('sidebar', $legacyValues)) {
             $legacyValues['topNavigation'] = $legacyValues['sidebar'] === 'top-navigation';
         }
@@ -76,12 +80,19 @@ final readonly class PanelBrandingSettings
     public static function fromArray(?array $values): self
     {
         $defaults = self::defaults()->values;
+        $missingTopbar = is_array($values) && ! array_key_exists('topbar', $values);
+        if ($missingTopbar) {
+            $values['topbar'] = null;
+        }
         if ($values === null || array_diff(array_keys($values), array_keys($defaults)) !== [] || array_diff(array_keys($defaults), array_keys($values)) !== []) {
             $legacyKeys = array_keys($defaults);
             array_pop($legacyKeys);
             array_pop($legacyKeys);
+            array_pop($legacyKeys);
             $legacyKeysWithTopNavigation = [...$legacyKeys, 'topNavigation'];
-            if (is_array($values) && (array_diff(array_keys($values), $legacyKeys) === [] && array_diff($legacyKeys, array_keys($values)) === [] || array_diff(array_keys($values), $legacyKeysWithTopNavigation) === [] && array_diff($legacyKeysWithTopNavigation, array_keys($values)) === [])) {
+            $legacyKeysWithTopbar = [...$legacyKeys, 'topbar'];
+            $legacyKeysWithBoth = [...$legacyKeys, 'topNavigation', 'topbar'];
+            if (is_array($values) && (($missingTopbar && array_diff(array_keys($values), $legacyKeysWithTopbar) === [] && array_diff($legacyKeysWithTopbar, array_keys($values)) === []) || (array_diff(array_keys($values), $legacyKeys) === [] && array_diff($legacyKeys, array_keys($values)) === [] || array_diff(array_keys($values), $legacyKeysWithTopNavigation) === [] && array_diff($legacyKeysWithTopNavigation, array_keys($values)) === [] || array_diff(array_keys($values), $legacyKeysWithBoth) === [] && array_diff($legacyKeysWithBoth, array_keys($values)) === []))) {
                 if (! array_key_exists('topNavigation', $values)) {
                     $values['topNavigation'] = $values['sidebar'] === 'top-navigation';
                 }
@@ -111,7 +122,10 @@ final readonly class PanelBrandingSettings
         if ($values['topNavigation'] !== null && ! is_bool($values['topNavigation'])) {
             return self::defaults();
         }
-        if (! is_array($values['explicitSettings']) || count(array_unique($values['explicitSettings'])) !== count($values['explicitSettings']) || array_diff($values['explicitSettings'], ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation']) !== []) {
+        if (($values['topbar'] ?? null) !== null && ! is_bool($values['topbar'])) {
+            return self::defaults();
+        }
+        if (! is_array($values['explicitSettings']) || count(array_unique($values['explicitSettings'])) !== count($values['explicitSettings']) || array_diff($values['explicitSettings'], ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'topbar']) !== []) {
             return self::defaults();
         }
 
@@ -143,10 +157,15 @@ final readonly class PanelBrandingSettings
         return $this->values['topNavigation'];
     }
 
+    public function topbar(): ?bool
+    {
+        return $this->values['topbar'] ?? null;
+    }
+
     public function withHostDefaults(self $host): self
     {
         $values = $this->values;
-        foreach (['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'] as $setting) {
+        foreach (['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'topbar'] as $setting) {
             if (! in_array($setting, $this->values['explicitSettings'], true)) {
                 $values[$setting] = $host->values[$setting];
             }

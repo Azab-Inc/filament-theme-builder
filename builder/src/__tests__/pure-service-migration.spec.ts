@@ -25,7 +25,7 @@ const migratedRuntimeExports: Record<string, readonly string[]> = {
   inspectorProtocol: ['INSPECTOR_PROTOCOL_VERSION', 'isInspectorCommand', 'isInspectorEvent', 'isInspectorTargetEvidence', 'isPreviewThemeRejection', 'resolveInspectorTarget'],
   paletteGenerator: ['generatePalette', 'applyPaletteOverrides', 'resetPaletteShade'],
   panelBrandingExport: ['exportPanelBrandingJson', 'exportPanelProviderBrandingPhp'],
-  panelBrandingValidation: ['createDefaultPanelBrandingSettings', 'validatePanelBrandingSettings', 'classifyPanelBrandingSetting', 'resetPanelBrandingSetting', 'updatePanelBrandingSetting'],
+  panelBrandingValidation: ['createDefaultPanelBrandingSettings', 'validatePanelBrandingSettings', 'classifyPanelBrandingSetting', 'panelBrandingWarnings', 'resetPanelBrandingSetting', 'updatePanelBrandingSetting'],
   rawOverrideValidation: ['ALL_RAW_VISUAL_PROPERTIES', 'validateRawSelector', 'classifyRawSelector', 'proposeRawSelector', 'validateRawElementOverride', 'validateRawOverrides'],
   themeResolver: ['readPadding', 'resolvePadding', 'resolveThemeValue'],
   themeSerialization: ['serializeCanonicalTheme', 'serializeTheme', 'deserializeTheme'],

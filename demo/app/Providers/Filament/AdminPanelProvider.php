@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         $hostTopNavigation = $panel->hasTopNavigation();
+        $hostTopbar = $panel->hasTopbar();
         $hostBranding = PanelBrandingSettings::defaults();
         $branding = fn (): PanelBrandingSettings => PanelBrandingSettings::fromRequest(request())->withHostDefaults($hostBranding);
         $panel = $panel
@@ -43,6 +44,8 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop(fn (): bool => $branding()->sidebar() === 'collapsible')
             ->sidebarFullyCollapsibleOnDesktop(fn (): bool => $branding()->sidebar() !== 'top-navigation')
             ->topNavigation(fn (): bool => $branding()->topNavigation() ?? $hostTopNavigation);
+
+        $panel = $panel->topbar(fn (): bool => $branding()->topbar() ?? $hostTopbar);
 
         // Only the dashboard preview and logout route bypass panel authentication.
         return $panel

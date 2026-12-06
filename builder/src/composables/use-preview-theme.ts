@@ -61,6 +61,7 @@ export function usePreviewTheme({
          theme.theme.branding.contentWidth,
          theme.theme.branding.sidebar,
          theme.theme.branding.topNavigation,
+         theme.theme.branding.topbar,
       ]),
     refreshRuntimePreview,
   )

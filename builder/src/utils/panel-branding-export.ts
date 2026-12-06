@@ -27,6 +27,7 @@ export function exportPanelProviderBrandingPhp(settings: PanelBrandingSettings):
     lines.push(`->sidebarFullyCollapsibleOnDesktop(${settings.sidebar === 'fully-collapsible' ? 'true' : 'false'})`)
   }
   if (settings.explicitSettings.includes('topNavigation') && settings.topNavigation !== null) lines.push(`->topNavigation(${settings.topNavigation ? 'true' : 'false'})`)
+  if (settings.explicitSettings.includes('topbar') && settings.topbar !== null) lines.push(`->topbar(${settings.topbar ? 'true' : 'false'})`)
   return `${lines.join('\n')}\n`
 }
 

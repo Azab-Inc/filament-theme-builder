@@ -79,6 +79,26 @@ class PanelBrandingTest extends TestCase
         $this->assertNotNull(PanelBrandingSettings::validatedQueryPayload(Request::create('/demo/admin?ftb_branding='.rawurlencode(base64_encode(json_encode([...$base, 'appName' => 'Legacy', 'sidebar' => 'top-navigation'], JSON_THROW_ON_ERROR))))));
     }
 
+    public function test_request_boundary_accepts_boolean_topbar_values_and_rejects_strings(): void
+    {
+        $base = [
+            'appName' => 'Boundary', 'lightLogo' => null, 'darkLogo' => null, 'favicon' => null,
+            'logoHeight' => '2.5rem', 'brandTypography' => ['kind' => 'system', 'name' => 'System', 'family' => 'ui-sans-serif, system-ui, sans-serif'],
+            'contentWidth' => '7xl', 'sidebar' => 'collapsible', 'topNavigation' => null, 'explicitSettings' => [],
+        ];
+
+        foreach ([true, false, null] as $topbar) {
+            $values = [...$base, 'topbar' => $topbar];
+            $request = Request::create('/demo/admin?ftb_branding='.rawurlencode(base64_encode(json_encode($values, JSON_THROW_ON_ERROR))));
+            $this->assertNotNull(PanelBrandingSettings::validatedQueryPayload($request));
+            $this->assertSame($topbar, PanelBrandingSettings::fromRequest($request)->topbar());
+        }
+
+        $invalid = [...$base, 'topbar' => 'false'];
+        $request = Request::create('/demo/admin?ftb_branding='.rawurlencode(base64_encode(json_encode($invalid, JSON_THROW_ON_ERROR))));
+        $this->assertNull(PanelBrandingSettings::validatedQueryPayload($request));
+    }
+
     public function test_explicit_null_assets_clear_host_assets_while_inherited_assets_are_preserved(): void
     {
         $asset = str_repeat('a', 64).'/'.str_repeat('b', 40).'.png';

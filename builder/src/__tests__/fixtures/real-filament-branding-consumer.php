@@ -14,4 +14,5 @@ echo json_encode([
     'sidebarCollapsible' => $panel->isSidebarCollapsibleOnDesktop(),
     'sidebarFullyCollapsible' => $panel->isSidebarFullyCollapsibleOnDesktop(),
     'topNavigation' => $panel->hasTopNavigation(),
+    'topbar' => $panel->hasTopbar(),
 ], JSON_THROW_ON_ERROR), PHP_EOL;

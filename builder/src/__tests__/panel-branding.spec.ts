@@ -4,6 +4,7 @@ import {
   createDefaultPanelBrandingSettings,
   classifyPanelBrandingSetting,
   validatePanelBrandingSettings,
+  panelBrandingWarnings,
 } from '@/utils/panel-branding-validation'
 import { exportPanelBrandingJson, exportPanelProviderBrandingPhp } from '@/utils/panel-branding-export'
 import { createDefaultCurrentThemeState, createDefaultThemeState } from '@/utils/foundation-defaults'
@@ -45,6 +46,7 @@ describe('panel branding settings', () => {
       contentWidth: '7xl',
       sidebar: 'collapsible',
       topNavigation: null,
+      topbar: null,
       explicitSettings: [],
     })
   })
@@ -87,6 +89,7 @@ describe('panel branding settings', () => {
     expect(validatePanelBrandingSettings(invalid).valid).toBe(false)
     const legacy: ThemeStateV8 = { ...createDefaultCurrentThemeState(), schemaVersion: 8 }
     delete (legacy.branding as Partial<typeof legacy.branding>).topNavigation
+    delete (legacy.branding as Partial<typeof legacy.branding>).topbar
     delete (legacy.branding as Partial<typeof legacy.branding>).explicitSettings
     const migrated: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
     expect(migrated.ok).toBe(true)
@@ -96,6 +99,7 @@ describe('panel branding settings', () => {
   it('migrates legacy sidebar navigation to explicit top-navigation provenance', (): void => {
     const legacy: ThemeStateV8 = { ...createDefaultCurrentThemeState(), schemaVersion: 8 }
     delete (legacy.branding as Partial<typeof legacy.branding>).topNavigation
+    delete (legacy.branding as Partial<typeof legacy.branding>).topbar
     delete (legacy.branding as Partial<typeof legacy.branding>).explicitSettings
     legacy.branding.sidebar = 'top-navigation'
     const topNavigation: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
@@ -110,6 +114,7 @@ describe('panel branding settings', () => {
     for (const [sidebar, expected] of [['collapsible', false], ['fully-collapsible', false], ['top-navigation', true]] as const) {
       const legacy: ThemeStateV8 = { ...createDefaultCurrentThemeState(), schemaVersion: 8 }
       delete (legacy.branding as Partial<typeof legacy.branding>).topNavigation
+      delete (legacy.branding as Partial<typeof legacy.branding>).topbar
       delete (legacy.branding as Partial<typeof legacy.branding>).explicitSettings
       legacy.branding.sidebar = sidebar
       const result: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
@@ -118,6 +123,7 @@ describe('panel branding settings', () => {
     }
     const invalid: ThemeStateV8 = { ...createDefaultCurrentThemeState(), schemaVersion: 8 }
     delete (invalid.branding as Partial<typeof invalid.branding>).topNavigation
+    delete (invalid.branding as Partial<typeof invalid.branding>).topbar
     delete (invalid.branding as Partial<typeof invalid.branding>).explicitSettings
     ;(invalid.branding as { sidebar: string }).sidebar = 'invalid'
     expect(migrateVersionedTheme(invalid, createThemeRegistry()).ok).toBe(false)
@@ -126,6 +132,7 @@ describe('panel branding settings', () => {
   it('rejects the new key in legacy validation and validates v9 tri-state values', (): void => {
     const legacy: PanelBrandingSettings = createDefaultPanelBrandingSettings()
     delete (legacy as Partial<typeof legacy>).topNavigation
+    delete (legacy as Partial<typeof legacy>).topbar
     delete (legacy as Partial<typeof legacy>).explicitSettings
     expect(validatePanelBrandingSettings({ ...legacy, topNavigation: true }, true).valid).toBe(false)
     expect(validatePanelBrandingSettings(legacy, true).valid).toBe(true)
@@ -167,6 +174,42 @@ describe('panel branding settings', () => {
     expect(exportPanelProviderBrandingPhp(inherited)).not.toContain('topNavigation')
     expect(exportPanelProviderBrandingPhp({ ...inherited, topNavigation: true, explicitSettings: ['topNavigation'] })).toContain('->topNavigation(true)')
     expect(exportPanelProviderBrandingPhp({ ...inherited, topNavigation: false, explicitSettings: ['topNavigation'] })).toContain('->topNavigation(false)')
+  })
+
+  it('supports an independent inherited/true/false topbar setting in validation and PHP export', (): void => {
+    const inherited: PanelBrandingSettings = createDefaultPanelBrandingSettings()
+    expect(inherited.topbar).toBeNull()
+    expect(exportPanelProviderBrandingPhp(inherited)).not.toContain('->topbar(')
+    expect(exportPanelProviderBrandingPhp({ ...inherited, topbar: true, explicitSettings: ['topbar'] })).toContain('->topbar(true)')
+    expect(exportPanelProviderBrandingPhp({ ...inherited, topbar: false, explicitSettings: ['topbar'] })).toContain('->topbar(false)')
+    expect(validatePanelBrandingSettings({ ...inherited, topbar: 'false' }).valid).toBe(false)
+  })
+
+  it('preserves conflicting navigation choices while reporting a warning', (): void => {
+    const settings: PanelBrandingSettings = { ...createDefaultPanelBrandingSettings(), topNavigation: true, topbar: false, explicitSettings: ['topNavigation', 'topbar'] }
+    expect(panelBrandingWarnings(settings)).toEqual(['Top navigation may be unavailable while the Filament topbar is hidden.'])
+  })
+
+  it('recovers schema-10 branding written before topbar existed without changing provenance', (): void => {
+    const legacy: ThemeStateV8 = { ...createDefaultCurrentThemeState(), schemaVersion: 8 }
+    delete (legacy.branding as Partial<typeof legacy.branding>).topNavigation
+    delete (legacy.branding as Partial<typeof legacy.branding>).topbar
+    delete (legacy.branding as Partial<typeof legacy.branding>).explicitSettings
+    const migrated: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
+    expect(migrated.ok).toBe(true)
+    if (migrated.ok) expect(migrated.state.branding.topbar).toBeNull()
+  })
+
+  it('preserves every schema-10 value and provenance when topbar is absent', (): void => {
+    const source: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    source.branding.appName = 'Legacy schema ten'
+    source.branding.topNavigation = false
+    source.branding.explicitSettings = ['appName', 'topNavigation']
+    const expected: PanelBrandingSettings = structuredClone(source.branding)
+    delete (source.branding as Partial<typeof source.branding>).topbar
+    const migrated: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(source, createThemeRegistry())
+    expect(migrated.ok).toBe(true)
+    if (migrated.ok) expect(migrated.state.branding).toEqual({ ...expected, topbar: null })
   })
 
   it('exports explicit asset clears and exact sidebar booleans while preserving inherited settings', (): void => {

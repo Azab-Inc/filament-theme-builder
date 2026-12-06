@@ -35,6 +35,9 @@ export function migrateVersionedTheme(value: ThemeState, registry?: FilamentRegi
            const edge: ReturnType<typeof validateEdge> = validateEdge(current, registry); if (!edge.ok) return edge
            migrationPath.push(10); decisions.push('Added empty lock metadata; legacy theme values remain unlocked')
          }
+          if (current.schemaVersion === 10 && current.branding && !Object.prototype.hasOwnProperty.call(current.branding, 'topbar')) {
+            current = { ...current, branding: { ...current.branding, topbar: null } }
+          }
          return { ok: true, state: structuredClone({ ...(current as import('@/models/theme.model').ThemeStateV10), modeLinks: normalizeModeLinkIdentities((current as import('@/models/theme.model').ThemeStateV10).modeLinks ?? {}), uniqueElementIds: (current as import('@/models/theme.model').ThemeStateV10).uniqueElementIds ?? [] }), sourceVersion, migrationPath, decisions }
   } catch (error) {
     return { ok: false, category: 'migration_failed', message: error instanceof Error ? error.message : 'Theme migration failed' }

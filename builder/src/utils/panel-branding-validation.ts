@@ -19,16 +19,18 @@ export function createDefaultPanelBrandingSettings(): PanelBrandingSettings {
     contentWidth: '7xl',
     sidebar: 'collapsible',
     topNavigation: null,
+    topbar: null,
     explicitSettings: [],
   }
 }
 
 export function validatePanelBrandingSettings(value: unknown, allowLegacyTopNavigation: boolean = false): { valid: true; settings: PanelBrandingSettings } | { valid: false; path: string; message: string } {
   if (!isRecord(value)) return invalid('', 'Branding settings must be an object.')
-  const keys: string[] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'explicitSettings']
-  const expectedKeys: string[] = allowLegacyTopNavigation ? keys.filter((key: string): boolean => key !== 'topNavigation' && key !== 'explicitSettings') : keys
+  const keys: string[] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'topbar', 'explicitSettings']
+  const expectedKeys: string[] = allowLegacyTopNavigation ? keys.filter((key: string): boolean => !['topNavigation', 'explicitSettings'].includes(key)) : keys
   const actualKeys: string[] = Object.keys(value)
-  if (actualKeys.some((key: string): boolean => !expectedKeys.includes(key)) || expectedKeys.some((key: string): boolean => !actualKeys.includes(key))) return invalid('', 'Branding settings contain unsupported keys.')
+  const legacyTopbarMissing: boolean = !actualKeys.includes('topbar')
+  if (actualKeys.some((key: string): boolean => !expectedKeys.includes(key)) || expectedKeys.some((key: string): boolean => !actualKeys.includes(key) && !(key === 'topbar' && legacyTopbarMissing))) return invalid('', 'Branding settings contain unsupported keys.')
   if (typeof value.appName !== 'string' || !SAFE_TEXT.test(value.appName)) return invalid('appName', 'App name contains unsupported characters.')
   for (const key of ['lightLogo', 'darkLogo', 'favicon']) {
     const asset: unknown = value[key]
@@ -39,15 +41,22 @@ export function validatePanelBrandingSettings(value: unknown, allowLegacyTopNavi
   if (typeof value.contentWidth !== 'string' || !CONTENT_WIDTHS.includes(value.contentWidth as PanelContentWidth)) return invalid('contentWidth', 'Content width is unsupported.')
   if (typeof value.sidebar !== 'string' || !SIDEBAR_MODES.includes(value.sidebar as PanelSidebarMode)) return invalid('sidebar', 'Sidebar mode is unsupported.')
   if (!allowLegacyTopNavigation && value.topNavigation !== null && typeof value.topNavigation !== 'boolean') return invalid('topNavigation', 'Top navigation must be inherited, enabled, or disabled.')
+  if (allowLegacyTopNavigation && value.topbar !== undefined && value.topbar !== null) return invalid('topbar', 'Legacy themes may only inherit topbar visibility.')
+  if (!allowLegacyTopNavigation && value.topbar !== undefined && value.topbar !== null && typeof value.topbar !== 'boolean') return invalid('topbar', 'Topbar visibility must be inherited, enabled, or disabled.')
   const explicitSettings: unknown = allowLegacyTopNavigation ? [] : value.explicitSettings
   if (!Array.isArray(explicitSettings) || new Set(explicitSettings).size !== explicitSettings.length || explicitSettings.some((setting: unknown): boolean => typeof setting !== 'string' || setting === 'explicitSettings' || !keys.includes(setting))) return invalid('explicitSettings', 'Branding provenance contains an unknown setting.')
-  return { valid: true, settings: JSON.parse(JSON.stringify({ ...value, topNavigation: value.topNavigation ?? null, explicitSettings })) as PanelBrandingSettings }
+  return { valid: true, settings: JSON.parse(JSON.stringify({ ...value, topNavigation: value.topNavigation ?? null, topbar: value.topbar ?? null, explicitSettings })) as PanelBrandingSettings }
 }
 
 export function classifyPanelBrandingSetting(setting: PanelBrandingSetting): PanelBrandingMapping {
   if (setting === 'logoHeight') return 'css-previewable'
   if (setting === 'favicon') return 'export-only'
   return 'runtime-refresh'
+}
+
+export function panelBrandingWarnings(settings: PanelBrandingSettings): readonly string[] {
+  if (settings.topbar === false && (settings.topNavigation === true || settings.sidebar === 'top-navigation')) return ['Top navigation may be unavailable while the Filament topbar is hidden.']
+  return []
 }
 
 export function updatePanelBrandingSetting(settings: PanelBrandingSettings, setting: PanelBrandingSetting, value: PanelBrandingSettings[PanelBrandingSetting]): PanelBrandingSettings | null {

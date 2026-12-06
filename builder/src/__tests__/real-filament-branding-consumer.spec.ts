@@ -11,8 +11,8 @@ describe('real installed Filament branding consumer', (): void => {
   it('runs generated output against the installed vendor Panel class without demo providers', (): void => {
     const settings: PanelBrandingSettings = {
       ...createDefaultPanelBrandingSettings(),
-      appName: 'Installed Filament', logoHeight: '3rem', contentWidth: '5xl', sidebar: 'fully-collapsible', topNavigation: false,
-      explicitSettings: ['appName', 'logoHeight', 'contentWidth', 'sidebar', 'topNavigation'],
+       appName: 'Installed Filament', logoHeight: '3rem', contentWidth: '5xl', sidebar: 'fully-collapsible', topNavigation: false, topbar: false,
+       explicitSettings: ['appName', 'logoHeight', 'contentWidth', 'sidebar', 'topNavigation', 'topbar'],
     }
     const exported: string = exportPanelProviderBrandingPhp(settings)
     const fixture: string = readFileSync(join(process.cwd(), 'src/__tests__/fixtures/real-filament-branding-consumer.php'), 'utf8')
@@ -32,7 +32,7 @@ describe('real installed Filament branding consumer', (): void => {
         const failure: { stderr?: string; stdout?: string } = error as { stderr?: string; stdout?: string }
         throw new Error(failure.stderr || failure.stdout || 'real Filament consumer failed')
       }
-      expect(JSON.parse(output) as unknown).toEqual({ brandName: 'Installed Filament', logoHeight: '3rem', contentWidth: '5xl', sidebarCollapsible: false, sidebarFullyCollapsible: true, topNavigation: false })
+       expect(JSON.parse(output) as unknown).toEqual({ brandName: 'Installed Filament', logoHeight: '3rem', contentWidth: '5xl', sidebarCollapsible: false, sidebarFullyCollapsible: true, topNavigation: false, topbar: false })
     } finally {
       rmSync(filename, { force: true })
       rmSync(directory, { recursive: true, force: true })
@@ -43,16 +43,17 @@ describe('real installed Filament branding consumer', (): void => {
     const fixture: string = readFileSync(join(process.cwd(), 'src/__tests__/fixtures/clean-filament-app-runner.php'), 'utf8')
     const settings: PanelBrandingSettings = {
       ...createDefaultPanelBrandingSettings(),
-      appName: 'Clean Consumer', contentWidth: '5xl', sidebar: 'fully-collapsible', topNavigation: false,
+       appName: 'Clean Consumer', contentWidth: '5xl', sidebar: 'fully-collapsible', topNavigation: false, topbar: false,
       lightLogo: 'clean-light.svg', darkLogo: 'clean-dark.svg', favicon: 'clean-favicon.svg',
-      explicitSettings: ['appName', 'lightLogo', 'darkLogo', 'favicon', 'contentWidth', 'sidebar', 'topNavigation'],
+       explicitSettings: ['appName', 'lightLogo', 'darkLogo', 'favicon', 'contentWidth', 'sidebar', 'topNavigation', 'topbar'],
     }
     const exported: string = exportPanelProviderBrandingPhp(settings)
     expect(exported).toContain("->brandName('Clean Consumer')")
     expect(exported).toContain('->brandLogo(asset(\'images/branding/clean-light.svg\'))')
     expect(exported).toContain('->maxContentWidth(Width::FiveExtraLarge)')
     expect(exported).toContain('->sidebarFullyCollapsibleOnDesktop(true)')
-    expect(exported).toContain('->topNavigation(false)')
+       expect(exported).toContain('->topNavigation(false)')
+       expect(exported).toContain('->topbar(false)')
     const generatedMethods: string = exported.split('\n').filter((line: string): boolean => line.startsWith('->')).join('\n')
     const generatedHeader: string = exported.split('\n').filter((line: string): boolean => !line.startsWith('->')).join('\n')
     const directory: string = mkdtempSync(join(tmpdir(), 'ftb-clean-filament-'))
@@ -67,7 +68,7 @@ describe('real installed Filament branding consumer', (): void => {
       const inheritedSettings: PanelBrandingSettings = { ...settings, topNavigation: null, explicitSettings: settings.explicitSettings.filter((setting: string): boolean => setting !== 'topNavigation') }
       const inheritedExport: string = exportPanelProviderBrandingPhp(inheritedSettings)
       expect(inheritedExport).not.toContain('topNavigation(')
-      runFixture(inheritedExport.split('\n').filter((line: string): boolean => line.startsWith('->')).join('\n'), inheritedExport.split('\n').filter((line: string): boolean => !line.startsWith('->')).join('\n'), 'inherited-host-default')
+       runFixture(inheritedExport.split('\n').filter((line: string): boolean => line.startsWith('->')).join('\n'), inheritedExport.split('\n').filter((line: string): boolean => !line.startsWith('->')).join('\n'), 'explicit-false')
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }

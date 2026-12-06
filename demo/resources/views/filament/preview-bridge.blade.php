@@ -229,7 +229,7 @@
         };
         const isSafeBrandingAsset = (value) => value === null || (typeof value === 'string' && /^[a-f0-9]{64}\/[a-f0-9]{40}\.(?:jpg|jpeg|png|webp)$/i.test(value));
         const isSafeBranding = (branding) => isRecord(branding)
-            && Object.keys(branding).every((key) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'explicitSettings'].includes(key))
+            && Object.keys(branding).every((key) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'contentWidth', 'sidebar', 'topNavigation', 'topbar', 'explicitSettings', 'logoHeight', 'brandTypography'].includes(key))
             && typeof branding.appName === 'string' && /^[\p{L}\p{N} .,_&'’()\-]{1,100}$/u.test(branding.appName)
             && isSafeBrandingAsset(branding.lightLogo) && isSafeBrandingAsset(branding.darkLogo) && isSafeBrandingAsset(branding.favicon)
             && typeof branding.logoHeight === 'string' && /^(?:0|[1-9]\d?)(?:\.\d+)?(?:px|rem|em|vh|vw|%)$/.test(branding.logoHeight)
@@ -242,8 +242,9 @@
             && ['collapsible', 'fully-collapsible', 'top-navigation'].includes(branding.sidebar)
             && Array.isArray(branding.explicitSettings)
             && new Set(branding.explicitSettings).size === branding.explicitSettings.length
-            && branding.explicitSettings.every((setting) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation'].includes(setting))
-            && (branding.topNavigation === null || typeof branding.topNavigation === 'boolean');
+            && branding.explicitSettings.every((setting) => ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'topbar'].includes(setting))
+            && (branding.topNavigation === null || typeof branding.topNavigation === 'boolean')
+            && (branding.topbar === null || typeof branding.topbar === 'boolean');
         const rawVisualProperties = ['color', 'background-color', 'border-color', 'border-width', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style', 'border-radius', 'box-shadow', 'opacity', 'padding', 'margin', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-decoration', 'border-style', 'text-align', 'white-space'];
         const rawSelectorPattern = /^(?:\.fi-[A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_-]+)*(?::(?:hover|focus))?(?:\s+\.fi-[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*(?::(?:hover|focus))?)*$/;
         const uniqueIdPattern = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -437,7 +438,7 @@
               const root = document.documentElement;
               applyUniqueElementIds(message.theme.uniqueElementIds ?? []);
              root.classList.toggle('dark', message.projection.mode === 'dark');
-             const branding = message.theme.branding ?? { appName: 'Filament Theme Builder', lightLogo: null, darkLogo: null, favicon: null, logoHeight: '2.5rem', brandTypography: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' }, contentWidth: '7xl', sidebar: 'collapsible', topNavigation: null, explicitSettings: [] };
+             const branding = message.theme.branding ?? { appName: 'Filament Theme Builder', lightLogo: null, darkLogo: null, favicon: null, logoHeight: '2.5rem', brandTypography: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' }, contentWidth: '7xl', sidebar: 'collapsible', topNavigation: null, topbar: null, explicitSettings: [] };
              const brandingStyle = document.getElementById('ftb-branding-theme') ?? document.createElement('style');
              brandingStyle.id = 'ftb-branding-theme';
              brandingStyle.textContent = `:root { --ftb-brand-logo-height: ${branding.logoHeight}; } .fi-logo { height: var(--ftb-brand-logo-height) !important; }`;

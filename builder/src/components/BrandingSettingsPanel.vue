@@ -5,9 +5,11 @@ import type { BrandingSettingsPanelEmits, BrandingSettingsPanelProps } from './b
 import BrandingAssetField from './BrandingAssetField.vue'
 import type { BrandingAssetFieldProps } from './branding-asset-field.model'
 import ThemeValueLock from '@/components/ThemeValueLock.vue'
+import { panelBrandingWarnings } from '@/utils/panel-branding-validation'
 
 const props = defineProps<BrandingSettingsPanelProps>()
 const emit = defineEmits<BrandingSettingsPanelEmits>()
+const warnings: ComputedRef<readonly string[]> = computed((): readonly string[] => panelBrandingWarnings(props.branding))
 const assetFields: ComputedRef<ReadonlyArray<BrandingAssetFieldProps>> = computed((): ReadonlyArray<BrandingAssetFieldProps> => [
   { setting: 'lightLogo', label: 'Light logo', value: props.branding.lightLogo, error: props.uploadErrors.lightLogo, lockPath: 'branding.lightLogo' },
   { setting: 'darkLogo', label: 'Dark logo', value: props.branding.darkLogo, error: props.uploadErrors.darkLogo, lockPath: 'branding.darkLogo' },
@@ -45,6 +47,14 @@ const assetFields: ComputedRef<ReadonlyArray<BrandingAssetFieldProps>> = compute
          <option v-if="branding.sidebar === 'top-navigation'" value="top-navigation" disabled>Legacy top-navigation (configure in Foundations)</option>
        </select>
        <p>Top navigation is configured separately in Foundations; legacy top-navigation themes retain their collapse behavior.</p>
+       <ThemeValueLock path="branding.topbar" mode="shared" label="Filament topbar visibility" /><label for="brand-topbar">Filament topbar visibility</label>
+       <select id="brand-topbar" name="brand-topbar" autocomplete="off" aria-label="Filament topbar visibility" :value="branding.topbar === null ? 'inherit' : branding.topbar ? 'enabled' : 'disabled'" @change="$emit('changeBranding', { setting: 'topbar', value: ($event.target as HTMLSelectElement).value === 'inherit' ? null : ($event.target as HTMLSelectElement).value === 'enabled' })">
+         <option value="inherit">Inherit host default</option>
+         <option value="enabled">Show topbar</option>
+         <option value="disabled">Hide topbar</option>
+       </select>
+       <p>Controls the installed Filament host topbar, not the builder toolbar.</p>
+       <p v-for="warning in warnings" :key="warning" role="alert">{{ warning }}</p>
       <button type="button" aria-label="Reset panel branding" @click="$emit('resetBranding')">Reset panel branding</button>
     </fieldset>
   </section>

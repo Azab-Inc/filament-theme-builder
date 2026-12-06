@@ -16,6 +16,7 @@ export type PanelBrandingSettings = {
   contentWidth: PanelContentWidth
   sidebar: PanelSidebarMode
   topNavigation: boolean | null
+  topbar: boolean | null
   explicitSettings: readonly PanelBrandingSetting[]
 }
 

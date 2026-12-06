@@ -49,7 +49,7 @@ const FOUNDATION_DEFAULTS: FoundationState = deepFreeze({
 
 function createLegacyPanelBrandingSettings(): PanelBrandingSettings {
   const branding: PanelBrandingSettings = createDefaultPanelBrandingSettings()
-  const legacyEntries: [string, unknown][] = Object.entries(branding).filter(([key]: [string, unknown]): boolean => key !== 'topNavigation' && key !== 'explicitSettings')
+  const legacyEntries: [string, unknown][] = Object.entries(branding).filter(([key]: [string, unknown]): boolean => !['topNavigation', 'topbar', 'explicitSettings'].includes(key))
   const legacyBranding: PanelBrandingSettings = Object.fromEntries(legacyEntries) as PanelBrandingSettings
   return legacyBranding as PanelBrandingSettings
 }

@@ -31,4 +31,16 @@ describe('foundation preview bridge validation', (): void => {
     expect(bridge).toMatch(/\[5, 6, 7, 8, 9, 10\]\.includes\(message\.theme\.schemaVersion\)/)
     expect(bridge).toContain("'uniqueElementIds', 'locks'")
   })
+
+  it('keeps preview branding provenance in parity with the accepted branding contract', (): void => {
+    const bridge: string = readFileSync(resolve(process.cwd(), '../demo/resources/views/filament/preview-bridge.blade.php'), 'utf8')
+    const explicitSettingsAllowlist: string | undefined = bridge.match(/branding\.explicitSettings\.every\(\(setting\) => (\[[^\]]+\]\.includes\(setting\))\)/)?.[1]
+    expect(explicitSettingsAllowlist).toBeDefined()
+    const isBridgeSettingAllowed: (setting: string) => boolean = new Function('setting', `return ${explicitSettingsAllowlist}`) as (setting: string) => boolean
+    const supportedSettings: string[] = ['appName', 'lightLogo', 'darkLogo', 'favicon', 'logoHeight', 'brandTypography', 'contentWidth', 'sidebar', 'topNavigation', 'topbar']
+
+    for (const setting of supportedSettings) expect(isBridgeSettingAllowed(setting), `bridge branding provenance for ${setting}`).toBe(true)
+    expect(isBridgeSettingAllowed('explicitSettings')).toBe(false)
+    expect(isBridgeSettingAllowed('unknown')).toBe(false)
+  })
 })

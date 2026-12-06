@@ -47,10 +47,11 @@ export function createDirtyThemeState(): ThemeStateV4 {
     appName: 'Custom Panel', lightLogo: `${'a'.repeat(64)}/${'b'.repeat(40)}.png`,
     darkLogo: `${'c'.repeat(64)}/${'d'.repeat(40)}.webp`, favicon: `${'e'.repeat(64)}/${'f'.repeat(40)}.jpg`,
     logoHeight: '3rem', brandTypography: { kind: 'custom', name: 'Brand Sans', family: 'Brand Sans' },
-    contentWidth: '4xl', sidebar: 'fully-collapsible', topNavigation: null, explicitSettings: [],
+    contentWidth: '4xl', sidebar: 'fully-collapsible', topNavigation: null, topbar: null, explicitSettings: [],
   }
   const legacyBranding: Record<string, unknown> = { ...state.branding }
   delete legacyBranding.topNavigation
+  delete legacyBranding.topbar
   delete legacyBranding.explicitSettings
   state.branding = legacyBranding as typeof state.branding
   return state
