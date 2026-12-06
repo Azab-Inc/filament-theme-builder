@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -16,7 +17,7 @@ final class ValidateLocalThemeRelay
         try {
             return $this->validateAndForward($request, $next);
         } catch (Throwable) {
-            return response()->json(['error' => 'relay_unavailable'], 503);
+            return $this->deny($request, 'internal_error', 503);
         }
     }
 
@@ -24,33 +25,33 @@ final class ValidateLocalThemeRelay
     {
         $bootstrap = $request->is('local-theme/relay/bootstrap');
         if (! config('local-theme-relay.enabled') || ! app()->environment(['local', 'testing'])) {
-            return response()->json(['error' => 'relay_unavailable'], 404);
+            return $this->deny($request, 'relay_disabled', 404);
         }
         if ((string) $request->headers->get('Host') !== (string) config('local-theme-relay.host')
             || ! $request->hasSession() || strlen((string) $request->header('X-FTB-Tab-Key')) > 128) {
-            return response()->json(['error' => 'relay_unavailable'], 403);
+            return $this->deny($request, 'host_mismatch', 403);
         }
         if (! $bootstrap && ! $request->cookies->has((string) config('session.cookie'))) {
-            return response()->json(['error' => 'relay_unavailable'], 403);
+            return $this->deny($request, 'session_missing', 403);
         }
         if (! $this->sameOrigin($request)) {
-            return response()->json(['error' => 'relay_unavailable'], 403);
+            return $this->deny($request, 'origin_mismatch', 403);
         }
         if ($request->isMethod('post') && ! hash_equals($request->session()->token(), (string) $request->header('X-CSRF-TOKEN'))) {
-            return response()->json(['error' => 'relay_unavailable'], 403);
+            return $this->deny($request, 'csrf_invalid', 403);
         }
         if ($request->isMethod('post') && ! $request->isJson()) {
-            return response()->json(['error' => 'invalid_request'], 415);
+            return $this->deny($request, 'content_type_invalid', 415, 'invalid_request');
         }
         if ($request->isMethod('post') && (int) $request->header('Content-Length', '0') > (int) config('local-theme-relay.max_envelope_bytes')
             || $request->isMethod('post') && strlen($request->getContent()) > (int) config('local-theme-relay.max_envelope_bytes')) {
-            return response()->json(['error' => 'relay_request_too_large'], 413);
+            return $this->deny($request, 'request_too_large', 413, 'relay_request_too_large');
         }
         if (! $bootstrap && ! preg_match('/\A[a-f0-9]{64}\z/', (string) $request->header('X-FTB-Tab-Key'))) {
-            return response()->json(['error' => 'relay_unavailable'], 403);
+            return $this->deny($request, 'tab_key_invalid', 403);
         }
         if (! $this->withinRateLimit($request)) {
-            return response()->json(['error' => 'relay_rate_limited'], 429);
+            return $this->deny($request, 'rate_limited', 429, 'relay_rate_limited');
         }
 
         return $next($request);
@@ -83,5 +84,16 @@ final class ValidateLocalThemeRelay
         $request->session()->put('local-theme-relay-rate', ['bucket' => $bucket, 'count' => $count]);
 
         return $count <= 120;
+    }
+
+    private function deny(Request $request, string $reason, int $status, string $error = 'relay_unavailable'): Response
+    {
+        $response = response()->json(['error' => $error], $status);
+        if (app()->environment(['local', 'testing'])) {
+            $response->headers->set('X-FTB-Relay-Reason', $reason);
+            $response->headers->set('X-FTB-Correlation-ID', 'ftb-relay-'.(string) Str::uuid());
+        }
+
+        return $response;
     }
 }

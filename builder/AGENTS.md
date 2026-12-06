@@ -61,12 +61,11 @@ The application builds themes for Filament PHP. Name models, DTOs, components, p
 
 ## Validation
 
-After relevant Vue changes, run all three commands from `builder/`:
+After relevant Vue changes, run both commands from `builder/`:
 
 ```sh
-npm run type-check
 npm run test:unit
 npm run build
 ```
 
-Do not report the work as complete until these checks pass, or clearly report any existing or unresolved failure.
+`npm run build` runs `type-check` first, so invoke `npm run type-check` separately only when you want to skip bundling. Do not report the work as complete until these checks pass, or clearly report any existing or unresolved failure.

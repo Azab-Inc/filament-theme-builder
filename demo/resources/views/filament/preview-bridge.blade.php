@@ -346,7 +346,7 @@
             return keys.length > 0 && Object.keys(record).length === keys.length && keys.every((key) => Object.prototype.hasOwnProperty.call(record, key)) && isPaddingContextApplicable(paddingTargets.get(record.targetId) ?? { targetKind: 'leaf', sectionId: record.sectionId }, context);
         };
         const isAcceptedTheme = (message) => {
-             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8, 9, 10].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
+             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.protocolVersion !== 1 || typeof message.nonce !== 'string' || !/^[a-f0-9]{64}$/.test(message.nonce) || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8, 9, 10].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
               const hasSupportedKeys = exactKeys(message.theme, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'padding'], ['icons', 'branding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks']);
               if ((message.theme.schemaVersion === 7 || message.theme.schemaVersion === 8) && (!isRecord(message.theme.modeLinks) || !message.theme.foundations?.userTokens)) return false;
                if ((message.theme.schemaVersion === 8 || message.theme.schemaVersion === 9) && (!Array.isArray(message.theme.borderEdges) || new Set(message.theme.borderEdges.map((edge) => [edge.targetId, edge.edge, edge.property, edge.scope, edge.componentId ?? '', edge.variantId ?? '', edge.stateId ?? ''].join('\u0000'))).size !== message.theme.borderEdges.length)) return false;
@@ -578,9 +578,12 @@
                  window.parent.postMessage({ protocolVersion: INSPECTOR_PROTOCOL_VERSION, ...message }, inspectorParentOrigin);
              }
          };
-         const postThemeRejection = (reason) => {
-             if (inspectorParentOrigin && window.parent !== window) window.parent.postMessage({ type: 'ftb:theme:rejected', protocolVersion: INSPECTOR_PROTOCOL_VERSION, reason }, inspectorParentOrigin);
-         };
+          const postThemeRejection = (message, reason) => {
+              if (!inspectorParentOrigin || window.parent === window) return;
+              const safeReason = ['invalid_theme', 'invalid_target', 'stale_revision', 'unsupported_custom_css', 'preview_unavailable'].includes(reason) ? reason : 'preview_rejected';
+              window.parent.postMessage({ type: 'ftb:theme:rejected', protocolVersion: INSPECTOR_PROTOCOL_VERSION, reason }, inspectorParentOrigin);
+              if (typeof message?.nonce === 'string' && /^[a-f0-9]{64}$/.test(message.nonce) && ['light', 'dark'].includes(message.activeMode)) window.parent.postMessage({ type: 'ftb:preview:rejected', protocolVersion: INSPECTOR_PROTOCOL_VERSION, nonce: message.nonce, activeMode: message.activeMode, reason: safeReason }, inspectorParentOrigin);
+          };
         const inspectorTarget = (node) => {
             if (!(node instanceof Element)) return null;
             if (node.closest('script, style, link, meta, head, #ftb-preview-bridge, #ftb-inspector-style')) return null;
@@ -746,7 +749,8 @@
             if (!allowedOrigins.includes(event.origin) || event.source !== window.parent) return;
             const message = event.data;
             if (message && message.type === 'ftb:preview:handshake' && message.protocolVersion === INSPECTOR_PROTOCOL_VERSION && Object.keys(message).length === 2 && window.parent !== window) {
-                window.parent.postMessage({ type: 'ftb:preview:ready', protocolVersion: INSPECTOR_PROTOCOL_VERSION }, event.origin);
+                 inspectorParentOrigin = event.origin;
+                 window.parent.postMessage({ type: 'ftb:preview:ready', protocolVersion: INSPECTOR_PROTOCOL_VERSION }, event.origin);
                 return;
             }
             if (inspectorEnabled && message?.type === 'ftb:inspector:scope' && message.protocolVersion === INSPECTOR_PROTOCOL_VERSION && Object.keys(message).length === 3 && isSafeRawSelector(message.selector)) {
@@ -761,10 +765,13 @@
             }
              const rejectionReason = themeRejectionReason(event.data);
              if (rejectionReason) {
-                 postThemeRejection(rejectionReason);
-                 return;
-             }
-             if (updateTheme(event.data)) window.dispatchEvent(new CustomEvent('ftb:preview-message-accepted'));
+                  postThemeRejection(event.data, rejectionReason);
+                  return;
+              }
+              if (updateTheme(event.data)) {
+                  window.dispatchEvent(new CustomEvent('ftb:preview-message-accepted'));
+                  if (inspectorParentOrigin && window.parent !== window) window.parent.postMessage({ type: 'ftb:preview:ack', protocolVersion: INSPECTOR_PROTOCOL_VERSION, nonce: event.data.nonce, activeMode: event.data.activeMode, applied: true }, inspectorParentOrigin);
+              }
         });
         window.__ftbPreviewContextBridgeInstalled = true;
     })();

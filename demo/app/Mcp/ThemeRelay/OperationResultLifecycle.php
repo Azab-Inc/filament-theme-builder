@@ -29,11 +29,11 @@ final class OperationResultLifecycle
         if (isset($result['errorCategory'])) {
             $keys = array_keys($result);
             sort($keys);
-            if ($keys !== ['errorCategory', 'version'] || ($result['version'] ?? null) !== 1) {
+            if (! in_array($keys, [['errorCategory', 'version'], ['errorCategory', 'errorDetails', 'version']], true) || ($result['version'] ?? null) !== 1 || (array_key_exists('errorDetails', $result) && ! is_array($result['errorDetails']))) {
                 return null;
             }
 
-            return $this->writer->reject($id, $result['errorCategory'], $session) ? 'rejected' : null;
+            return $this->writer->reject($id, $result['errorCategory'], $session, $result['errorDetails'] ?? null) ? 'rejected' : null;
         }
         if (in_array($record['kind'] ?? null, ['import', 'lock-preview'], true)) {
             return $this->writer->completeImport($id, $record, $result, $session) ? 'approved' : null;
@@ -72,10 +72,13 @@ final class OperationResultLifecycle
             return null;
         }
         $result = ['version' => 1, 'operationId' => $id, 'kind' => $record['kind'], 'status' => $status];
-        foreach (['recordId', 'errorCategory'] as $field) {
+        foreach (['recordId', 'errorCategory', 'errorDetails'] as $field) {
             if (is_string($record[$field] ?? null)) {
                 $result[$field] = $record[$field];
             }
+        }
+        if (is_array($record['errorDetails'] ?? null)) {
+            $result['errorDetails'] = $record['errorDetails'];
         }
 
         return $result;

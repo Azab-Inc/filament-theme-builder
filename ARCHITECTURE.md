@@ -70,6 +70,13 @@ still separate operational tickets and are not implied by this foundation.
 - **Bridge:** `builder/` owns the editor and iframe preview bridge; the demo
   adapter is `demo/resources/views/filament/preview-bridge.blade.php`, while
   browser checks live under `e2e/` and use the existing Playwright clients.
+- **MCP theme dataflow:** local MCP tools enter through `demo/app/Mcp/`, validate
+  pairing/session/operation inputs, and hand canonical theme documents to the
+  builder relay. The builder import validator and the iframe preview validator
+  are deliberately separate trust boundaries: both must accept the same safe
+  contract, but neither validator is evidence that the other rendered or saved
+  the candidate. Confirmed imports persist in the active theme store; the
+  iframe receives a validated projection and reports preview status separately.
 - **Relay:** `demo/config/local-theme-relay.php` gates the local relay, while
   `demo/app/Mcp/` owns the stdio operation boundary and process-scoped state.
 
@@ -83,3 +90,11 @@ persisted.
 Use the same invocation environment for recording, checking and resuming. Switching
 between npm and direct Node execution can change effective npm configuration and
 conservatively invalidate reuse.
+
+Reviewer acceptance and handoff criteria for this verification path are kept in
+[`docs/verification/ftb-183-reviewer-handoff.md`](./docs/verification/ftb-183-reviewer-handoff.md).
+
+For a formal handoff run `npm run verify:handoff -- --stage A|B|C`. The wrapper
+resolves the shared verifier (default `~/.config/opencode/bin/verify-handoff.mjs`)
+and this repository's checkpoint/checker defaults, then forwards the stage. It
+does not replace the shared verifier; see `docs/verification/handoff.md`.

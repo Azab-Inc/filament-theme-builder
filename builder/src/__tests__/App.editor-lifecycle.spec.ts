@@ -53,13 +53,13 @@ describe('App editor lifecycle', () => {
     const addListener = vi.spyOn(window, 'addEventListener')
     const removeListener = vi.spyOn(window, 'removeEventListener')
     const first = mount(App, { global: { plugins: [createPinia()] } })
-    const second = mount(App, { global: { plugins: [createPinia()] } })
     const firstListeners = addListener.mock.calls.filter(([type]) => type === 'keydown' || type === 'message')
-    const secondListeners = firstListeners.slice(2)
+    const second = mount(App, { global: { plugins: [createPinia()] } })
+    const secondListeners: Array<[string, unknown]> = addListener.mock.calls.filter((entry: [string, EventListenerOrEventListenerObject, (boolean | AddEventListenerOptions)?]): boolean => entry[0] === 'keydown' || entry[0] === 'message').slice(firstListeners.length) as Array<[string, unknown]>
 
     first.unmount()
 
-    for (const [type, listener] of firstListeners.slice(0, 2)) {
+    for (const [type, listener] of firstListeners) {
       expect(removeListener).toHaveBeenCalledWith(type, listener)
     }
     for (const [type, listener] of secondListeners) {

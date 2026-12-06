@@ -4,6 +4,7 @@ import { decodeThemeBytes, digestBytes } from '@/utils/theme-import-bytes'
 import { migrateVersionedTheme } from '@/utils/theme-import-migrations'
 import { importDisplayName, importSummary } from '@/utils/theme-import-preview'
 import { validateImportDocument } from '@/utils/theme-import-validation'
+import { themeImportWarnings } from '@/utils/theme-import-warnings'
 
 export { MAX_THEME_IMPORT_BYTES }
 export { digestBytes }
@@ -31,5 +32,5 @@ export async function previewThemeImport(bytes: Uint8Array, filename: string, pr
   const parsed = parseAndMigrateTheme(bytes, filename, proposedName, registry)
   if (!parsed.ok) return { valid: false, category: parsed.category, message: parsed.message }
   const targetVersion: 10 = parsed.value.schemaVersion
-  return { valid: true, preview: { sourceVersion: parsed.sourceVersion, targetVersion, migrationPath: parsed.migrationPath, displayName: importDisplayName(filename, proposedName), summary: importSummary(parsed.sourceVersion, parsed.migrationPath, parsed.decisions), payloadDigest: await digestBytes(bytes), byteLength: bytes.byteLength, state: parsed.value } }
+  return { valid: true, preview: { sourceVersion: parsed.sourceVersion, targetVersion, migrationPath: parsed.migrationPath, displayName: importDisplayName(filename, proposedName), summary: importSummary(parsed.sourceVersion, parsed.migrationPath, parsed.decisions), warnings: themeImportWarnings(parsed.value, parsed.sourceVersion), payloadDigest: await digestBytes(bytes), byteLength: bytes.byteLength, state: parsed.value } }
 }

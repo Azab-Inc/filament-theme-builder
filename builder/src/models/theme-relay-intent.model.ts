@@ -8,7 +8,7 @@ export type ThemeRelayIntent = {
   schemaVersion: 1
   kind: 'theme-intent'
   action: 'set' | 'reset' | 'read' | 'link' | 'unlink' | 'create-color' | 'create-palette' | 'update' | 'remove' | 'lock' | 'unlock' | 'apply-values'
-  target: ModeLinkTarget | { kind: 'padding'; targetId: string; context: PaddingContext; edges?: PaddingEdges; resetEdges?: PaddingEdge[] } | { kind: 'user-color' | 'user-palette'; name: string; shade?: import('@/models/foundations.model').PaletteShade } | { kind: 'panel-branding'; setting: 'topNavigation' } | { kind: 'lock'; identity: string } | { kind: 'values'; changes: Array<{ identity: string; value: ThemeLockValue }> }
+  target: ModeLinkTarget | { kind: 'padding'; targetId: string; context: PaddingContext; edges?: PaddingEdges; resetEdges?: PaddingEdge[] } | { kind: 'user-color' | 'user-palette'; name: string; shade?: import('@/models/foundations.model').PaletteShade } | { kind: 'panel-branding'; setting: 'topNavigation' | 'topbar' } | { kind: 'lock'; identity: string } | { kind: 'values'; changes: Array<{ identity: string; value: ThemeLockValue }> }
   mode?: ThemeMode
   value?: ThemeValue
 }

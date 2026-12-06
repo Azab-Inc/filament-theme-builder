@@ -8,7 +8,6 @@ use App\Mcp\Servers\LocalThemeServer;
 use App\Mcp\ThemeRelay\RelayLimits;
 use App\Mcp\Tools\LocalThemePair;
 use App\Mcp\Tools\LocalThemeTokenOperation;
-use Illuminate\Support\Collection;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Mcp\Server\Transport\FakeTransporter;
 
@@ -33,6 +32,18 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
         self::assertNotNull($tool);
         self::assertSame(['operation_id'], array_keys($tool['inputSchema']['properties']));
         self::assertFalse($tool['inputSchema']['additionalProperties']);
+    }
+
+    public function test_full_theme_import_documents_mode_specific_provenance_contract(): void
+    {
+        $tool = app(LocalThemeToolRegistry::class)->tool('local_theme_import_preview');
+
+        self::assertNotNull($tool);
+        self::assertStringContainsString('foundations.explicitPaths', $tool['description']);
+        self::assertStringContainsString('surfaces.page.dark', $tool['description']);
+        self::assertStringContainsString('palettes.primary.dark.base', $tool['description']);
+        self::assertStringContainsString('foundations.explicitPaths', $tool['inputSchema']['properties']['raw_json']['description']);
+        self::assertStringContainsString('surfaces.page.dark', $tool['inputSchema']['properties']['raw_json']['description']);
     }
 
     public function test_tools_reject_unknown_arguments_and_never_expose_authority_inputs(): void
@@ -94,7 +105,7 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
         self::assertSame('^[a-f0-9]{64}$', $status['operation_id']['pattern']);
     }
 
-    public function test_discovery_advertises_shared_density_foundation_capability(): void
+    public function test_discovery_is_browser_mediated(): void
     {
         $this->approveBrowserPair('density-discovery', 'density-session');
         LocalThemeServer::tool(LocalThemePair::class, ['pairing_id' => 'density-discovery']);
@@ -104,8 +115,6 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
         ]);
 
         $response->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->where('target_kinds', fn (Collection $kinds): bool => $kinds->contains('foundation'))
-            ->where('foundation_targets', fn (Collection $targets): bool => $targets->contains(['path' => 'density', 'scope' => 'shared', 'values' => ['compact', 'default', 'spacious'], 'actions' => ['read', 'preview', 'set', 'reset']]))
-            ->etc());
+            ->where('kind', 'export')->where('status', 'pending')->has('operation_id')->etc());
     }
 }

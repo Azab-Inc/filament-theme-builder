@@ -59,7 +59,7 @@ final class LocalThemeToolImportRelayTest extends LocalThemeRelayBrowserTestCase
         self::assertSame('pending', $operation['status']);
         $payloadResponse = $this->relay()->get('/local-theme/relay/operations/'.$operationId.'/payload')->assertOk();
         self::assertSame('12px', json_decode((string) $payloadResponse->json('payload'), true)['value']);
-        LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => $pairingId, 'action' => 'read', 'theme_id' => 'theme-1'])
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => $pairingId, 'action' => 'read', 'theme_id' => 'theme-1', 'target' => ['kind' => 'foundation', 'path' => 'radius']])
             ->assertStructuredContent(fn ($json) => $json->where('kind', 'export')->where('status', 'pending')->etc());
     }
 }

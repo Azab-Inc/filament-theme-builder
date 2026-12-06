@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-const { getChangedPaths, resolveBaseRef, validateChangedTypeScript, validateTypeScriptSource } = await import('./changed-code-standards.mjs')
+const { getChangedPaths, resolveBaseRef, validateChangedTypeScript, validateTypeScriptSource, validatePlaywrightLocators } = await import('./changed-code-standards.mjs')
 
 test('imports without executing the repository guard', () => {
   assert.equal(typeof getChangedPaths, 'function')
@@ -79,6 +79,14 @@ test('discovers only changed TypeScript E2E sources', () => {
 test('applies the declaration guard to tests and e2e sources', () => {
   assert.throws(() => validateChangedTypeScript('builder/src/__tests__/new.spec.ts', 'const value = 1', { any: 0, unsafeNever: 0, unannotatedDeclarations: 0 }), /unannotated declarations/)
   assert.throws(() => validateChangedTypeScript('e2e/new.spec.ts', 'const value = 1', { any: 0, unsafeNever: 0, unannotatedDeclarations: 0 }), /unannotated declarations/)
+})
+
+test('requires exact labels for changed E2E getByLabel locators', () => {
+  assert.equal(validatePlaywrightLocators('e2e/example.spec.ts', "page.getByLabel('App name').fill('x')").length, 1)
+  assert.equal(validatePlaywrightLocators('e2e/example.spec.ts', "page.getByLabel('App name', { exact: true }).fill('x')").length, 0)
+  assert.equal(validatePlaywrightLocators('e2e/example.spec.ts', "page.getByLabel(`App name`).fill('x')").length, 1)
+  assert.equal(validatePlaywrightLocators('e2e/example.spec.ts', "page.getByLabel(/app name/i).fill('x')").length, 0)
+  assert.equal(validatePlaywrightLocators('builder/src/example.ts', "page.getByLabel('App name').fill('x')").length, 0)
 })
 
 test('rejects Vue and composable dependencies from utility modules', () => {

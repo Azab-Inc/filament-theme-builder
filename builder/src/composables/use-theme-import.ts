@@ -4,6 +4,7 @@ import type { BrowserPayload, BrowserRelay } from '@/composables/use-theme-relay
 import type { ThemeImportUi } from '@/models/theme-import-ui.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
 import type { ThemeLockValue } from '@/models/theme-lock-value.model'
+import type { ThemeMutationResult } from '@/models/theme-mutation-result.model'
 import type { ImportPreviewDto } from '@/dtos/theme-relay.dto'
 import { MAX_THEME_IMPORT_BYTES, previewThemeImport } from '@/utils/theme-import-service'
 import { createThemeRegistry } from '@/registry/theme-registry'
@@ -12,12 +13,15 @@ import { parseThemeRelayIntent, applyThemeRelayIntent } from '@/utils/theme-rela
 import { serializeCanonicalTheme } from '@/utils/theme-serialization'
 import { readPadding } from '@/utils/padding-resolver'
 import { digestBytes } from '@/utils/theme-import-bytes'
+import { readThemeRelayTarget } from '@/utils/theme-relay-read'
+import { waitForPreviewAck, type PreviewAckEvent } from '@/utils/preview-ack-channel'
+import { resolveThemeLockSnapshot } from '@/utils/theme-lock-adapters'
 
 type ThemeStore = ReturnType<typeof useThemeStore>
 type RemoteImport = { payload: BrowserPayload; relay: BrowserRelay; bytes: Uint8Array; revision: number; expiresAt: number; recordId?: string; intent?: ReturnType<typeof parseThemeRelayIntent> }
 
 export function useThemeImport(store: ThemeStore): ThemeImportUi {
-  const state: ThemeImportUi['state'] = shallowReactive({ preview: null, filename: '', proposedName: '', error: null, open: false, applying: false, canCancel: true }) as ThemeImportUi['state']
+  const state: ThemeImportUi['state'] = shallowReactive({ preview: null, filename: '', proposedName: '', error: null, open: false, applying: false, canCancel: true, operationId: null }) as ThemeImportUi['state']
   let remote: RemoteImport | null = null
   async function chooseFile(file: File): Promise<void> {
     remote = null; state.open = true; state.canCancel = true; state.preview = null; state.filename = file.name; state.error = null
@@ -33,6 +37,7 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
   async function receiveRelayPayload(payload: BrowserPayload, relay: BrowserRelay): Promise<void> {
     if (state.open) { await relay.reject(payload.operationId, 'operation_failed').catch((): undefined => undefined); return }
      const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const toolIntent: boolean = payload.filename === 'filament-theme-intent.json' || payload.filename === 'filament-theme-lock.json'
     if (payload.filename === 'filament-theme-lock.json') {
       try {
          const lockPayload: { themeId?: string; revision?: number } = JSON.parse(payload.rawJson) as { themeId?: string; revision?: number }
@@ -51,7 +56,7 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
     }
      const intentPayload: string = payload.filename === 'filament-theme-lock.json' ? lockPayloadToIntent(payload.rawJson) : payload.rawJson
      const intent: ReturnType<typeof parseThemeRelayIntent> = payload.filename === 'filament-theme-intent.json' || payload.filename === 'filament-theme-lock.json' ? parseThemeRelayIntent(intentPayload, registry) : null
-    remote = { payload, relay, bytes: new TextEncoder().encode(payload.rawJson), revision: store.revision, expiresAt: Date.now() + 300_000, ...(intent ? { intent } : {}) }
+    remote = { payload, relay, bytes: new TextEncoder().encode(payload.rawJson), revision: store.revision, expiresAt: Date.now() + 300_000, ...(intent ? { intent } : {}) }; state.operationId = payload.operationId
     state.open = true; state.preview = null; state.filename = payload.filename; state.proposedName = payload.proposedName; state.error = null
     state.canCancel = true
      let result: Awaited<ReturnType<typeof previewThemeImport>>
@@ -61,21 +66,29 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
         : remote.bytes
       result = await previewThemeImport(previewBytes, intent ? 'filament-theme.json' : payload.filename, payload.proposedName, registry)
     }
-    catch { await rejectRemote(remote, 'invalid_theme'); state.error = 'Unable to validate this relay theme'; remote = null; state.open = false; state.preview = null; return }
+      catch (error) {
+        const locked: boolean = error instanceof Error && error.message === 'locked'
+        await rejectRemote(remote, locked ? 'locked' : 'invalid_theme', locked ? { field: 'target', expected: 'unlocked target', nextStep: 'Choose an unlocked target or submit a typed batch to receive a skipped locked value.' } : undefined)
+        state.error = locked ? 'This target is locked. Choose an unlocked target or submit a typed batch to receive a skipped locked value.' : 'Unable to validate this relay theme'
+        remote = null; state.open = !toolIntent; state.preview = null; return
+      }
     if (payload.version !== 1 || !result.valid || await digestBytes(remote.bytes) !== payload.digest || remote.bytes.byteLength !== payload.byteLength
       || remote.bytes.byteLength > MAX_THEME_IMPORT_BYTES) {
-      await rejectRemote(remote, 'invalid_theme'); state.error = result.valid ? 'Relay payload digest or size did not match' : result.message; remote = null; state.open = false; state.preview = null; return
+       await rejectRemote(remote, 'invalid_theme'); state.error = result.valid ? 'Relay payload digest or size did not match' : result.message; remote = null; state.open = !toolIntent; state.preview = null; return
     }
     try {
       if (intent) {
         result.preview.candidateDigest = result.preview.payloadDigest
         result.preview.payloadDigest = payload.digest
+        result.preview.mutationResult = previewMutationResult(store, intent)
       }
-      if (intent?.action === 'read' && intent.target.kind === 'padding') {
+      if (intent?.action === 'read') {
         await relay.acknowledgePayload(payload.operationId, payload.digest)
         const readState: ThemeStateCurrent = JSON.parse(JSON.stringify(serializeCanonicalTheme(store.theme))) as ThemeStateCurrent
-        const read: ReturnType<typeof readPadding> = readPadding(readState, registry, { targetId: intent.target.targetId, selectedContext: intent.target.context })
-        await relay.publishExportResult(payload.operationId, JSON.stringify({ schemaVersion: store.theme.schemaVersion, paddingRead: read }))
+        const read: unknown = intent.target.kind === 'padding'
+          ? readPadding(readState, registry, { targetId: intent.target.targetId, selectedContext: intent.target.context })
+          : readThemeRelayTarget(readState, intent, registry, store.activeThemeId, store.revision)
+        await relay.publishExportResult(payload.operationId, JSON.stringify({ schemaVersion: store.theme.schemaVersion, read }))
         remote = null; state.open = false; state.preview = null
         return
       }
@@ -83,7 +96,7 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
       await relay.submitPreview(payload.operationId, previewDto(result.preview, intent ? payload.digest : undefined))
       state.preview = result.preview
       } catch {
-      await relay.reject(payload.operationId, 'operation_failed').catch((): undefined => undefined); state.error = 'The browser relay could not prepare this import'; remote = null
+       await relay.reject(payload.operationId, 'operation_failed').catch((): undefined => undefined); state.error = 'The browser relay could not prepare this import'; remote = null; state.open = !toolIntent; state.preview = null
     }
   }
    async function confirm(): Promise<Awaited<ReturnType<ThemeImportUi['confirm']>>> {
@@ -96,10 +109,10 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
     return result
   }
   return { state, chooseFile, receiveRelayPayload, setName: (name: string): void => { state.proposedName = name }, confirm,
-    cancel: (): void => {
+      cancel: (): void => {
       if (remote?.recordId) { state.error = 'Import is saved locally; retry confirmation to finish relay acknowledgement.'; return }
       if (remote) void rejectRemote(remote, 'operation_failed')
-      remote = null; state.open = false; state.preview = null; state.error = null; state.canCancel = true
+      remote = null; state.operationId = null; state.open = false; state.preview = null; state.error = null; state.canCancel = true
     } }
 
   async function confirmRemote(): Promise<Awaited<ReturnType<ThemeImportUi['confirm']>>> {
@@ -112,23 +125,29 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
        const grant: Awaited<ReturnType<BrowserRelay['authorizeApply']>> = await current.relay.authorizeApply(current.payload.operationId, current.payload.digest, revision, state.proposedName, state.preview?.candidateDigest)
       if (grant.status !== 'pending' || !grant.grantId || grant.grantExpiresAt <= Date.now() || grant.grantExpiresAt > Date.now() + 5_000) return rejectStale(current)
         if (current.intent) {
-          if (current.intent.action === 'read' && current.intent.target.kind === 'padding') {
-            const read: ReturnType<typeof readPadding> = readPadding(structuredClone(store.theme) as ThemeStateCurrent, createThemeRegistry(), { targetId: current.intent.target.targetId, selectedContext: current.intent.target.context })
-            await current.relay.publishExportResult(current.payload.operationId, JSON.stringify({ schemaVersion: store.theme.schemaVersion, paddingRead: read }))
+           if (current.intent.action === 'read') {
+             const readState: ThemeStateCurrent = structuredClone(store.theme) as ThemeStateCurrent
+             const read: unknown = current.intent.target.kind === 'padding'
+               ? readPadding(readState, createThemeRegistry(), { targetId: current.intent.target.targetId, selectedContext: current.intent.target.context })
+               : readThemeRelayTarget(readState, current.intent, createThemeRegistry(), store.activeThemeId, store.revision)
+             await current.relay.publishExportResult(current.payload.operationId, JSON.stringify({ schemaVersion: store.theme.schemaVersion, read }))
             remote = null; state.open = false
             return { ok: true as const, record: { id: current.payload.operationId, name: state.proposedName, updatedAt: Date.now() } }
           }
           if (current.recordId) {
-          await current.relay.publishImportResult(current.payload.operationId, grant.grantId, current.recordId, current.payload.digest, store.lastMutationResult)
+            await current.relay.publishImportResult(current.payload.operationId, grant.grantId, current.recordId, current.payload.digest, relayMutationResult(store, { status: 'unavailable', themeId: store.activeThemeId, revision: store.revision, mode: 'light' }, current.intent))
             remote = null; state.open = false
             return { ok: true as const, record: { id: current.recordId, name: state.proposedName, updatedAt: Date.now() } }
           }
          if (store.revision !== revision) return rejectStale(current)
-          const applied: ReturnType<ThemeStore['applyRelayIntent']> = store.applyRelayIntent(current.intent)
-         if (!applied.ok) return rejectStale(current, applied.error)
-         current.recordId = current.payload.operationId
+           const applied: ReturnType<ThemeStore['applyRelayIntent']> = store.applyRelayIntent(current.intent)
+          if (!applied.ok) return rejectStale(current, applied.error)
+           const persisted: ReturnType<ThemeStore['saveTheme']> = store.saveTheme()
+           if (!persisted.ok) return rejectStale(current, persisted.error)
+           const previewAck: PreviewAckEvent = await waitForPreviewAck({ themeId: store.activeThemeId, revision: store.revision, ...(current.intent.mode ? { mode: current.intent.mode } : {}) })
+           current.recordId = current.payload.operationId
          state.canCancel = false
-          await current.relay.publishImportResult(current.payload.operationId, grant.grantId, current.recordId, current.payload.digest, store.lastMutationResult)
+            await current.relay.publishImportResult(current.payload.operationId, grant.grantId, current.recordId, current.payload.digest, relayMutationResult(store, previewAck, current.intent))
          remote = null; state.open = false
          return { ok: true as const, record: { id: current.recordId, name: state.proposedName, updatedAt: Date.now() } }
        }
@@ -165,7 +184,26 @@ function lockPayloadToIntent(raw: string): string {
 
 function previewDto(preview: NonNullable<ThemeImportUi['state']['preview']>, relayDigest?: string): ImportPreviewDto {
   return { sourceVersion: preview.sourceVersion, targetVersion: preview.targetVersion, migrationPath: preview.migrationPath,
-    displayName: preview.displayName, summary: preview.summary, payloadDigest: relayDigest ?? preview.payloadDigest,
-    ...(relayDigest && preview.candidateDigest ? { candidateDigest: preview.candidateDigest } : {}), byteLength: preview.byteLength }
+     displayName: preview.displayName, summary: preview.summary, warnings: preview.warnings, payloadDigest: relayDigest ?? preview.payloadDigest,
+     ...(relayDigest && preview.candidateDigest ? { candidateDigest: preview.candidateDigest } : {}), byteLength: preview.byteLength, ...(preview.mutationResult ? { mutationResult: preview.mutationResult } : {}) }
 }
-async function rejectRemote(remote: RemoteImport, category: string): Promise<void> { await remote.relay.reject(remote.payload.operationId, category).catch((): undefined => undefined) }
+async function rejectRemote(remote: RemoteImport, category: string, details?: { field?: string; expected?: string | string[]; nextStep?: string }): Promise<void> { await (details ? remote.relay.reject(remote.payload.operationId, category, details) : remote.relay.reject(remote.payload.operationId, category)).catch((): undefined => undefined) }
+
+function relayMutationResult(store: ThemeStore, previewAck: PreviewAckEvent, intent: NonNullable<RemoteImport['intent']>): ThemeMutationResult {
+  const identities: string[] = intent.target.kind === 'values'
+    ? intent.target.changes.map(({ identity }: { identity: string }): string => identity).slice(0, 256)
+    : [...store.lastMutationResult.applied, ...store.lastMutationResult.skipped.map(({ identity }: { identity: string }): string => identity)].slice(0, 256)
+  const previewStatus: ThemeMutationResult['previewStatus'] = previewAck.status === 'stale' ? 'unavailable' : previewAck.status === 'pending' ? 'pending' : previewAck.status
+  return { ...store.lastMutationResult, themeId: store.activeThemeId, revision: store.revision, persisted: true, previewStatus, observed: false, previewAck: { ...(previewAck.nonce ? { nonce: previewAck.nonce } : {}), themeId: store.activeThemeId, revision: store.revision, ...(previewAck.mode ? { mode: previewAck.mode } : {}), identities } }
+}
+
+function previewMutationResult(store: ThemeStore, intent: NonNullable<RemoteImport['intent']>): ThemeMutationResult | undefined {
+  if (intent.action !== 'apply-values' || intent.target.kind !== 'values') return undefined
+  const before: ThemeStateCurrent = JSON.parse(JSON.stringify(store.theme)) as ThemeStateCurrent
+  const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+  const candidate: ThemeStateCurrent = applyThemeRelayIntent(before, intent, registry)
+  const skipped: ThemeMutationResult['skipped'] = intent.target.changes.filter(({ identity }: { identity: string }): boolean => before.locks.entries.some((entry: ThemeStateCurrent['locks']['entries'][number]): boolean => entry.identity === identity)).map(({ identity }: { identity: string }): ThemeMutationResult['skipped'][number] => ({ identity, reason: 'locked' }))
+  const effectiveDiff: NonNullable<ThemeMutationResult['effectiveDiff']> = intent.target.changes.slice(0, 256).map(({ identity }: { identity: string }): NonNullable<ThemeMutationResult['effectiveDiff']>[number] => ({ identity, before: resolveThemeLockSnapshot(before, identity, registry)?.value ?? null, after: resolveThemeLockSnapshot(candidate, identity, registry)?.value ?? null }))
+  const applied: string[] = intent.target.changes.map(({ identity }: { identity: string }): string => identity).filter((identity: string): boolean => !skipped.some(({ identity: skippedIdentity }: { identity: string }): boolean => skippedIdentity === identity))
+  return { ok: applied.length > 0, applied, skipped, effectiveDiff, persisted: false, previewStatus: 'pending', observed: false, themeId: store.activeThemeId, revision: store.revision }
+}

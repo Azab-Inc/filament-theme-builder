@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 defineProps<{ label: string; ariaLabel: string }>()
-const menu = ref<HTMLDetailsElement | null>(null)
+const menu: Ref<HTMLDetailsElement | null> = ref<HTMLDetailsElement | null>(null)
 function dismissOutside(event: PointerEvent): void {
-  if (document.querySelector('[data-toolbar-menu-modal]')) return
-  const target = event.target as Node | null
+  const modal: HTMLDialogElement | null = document.querySelector<HTMLDialogElement>('[data-toolbar-menu-modal]')
+  if (modal?.open) return
+  const target: Node | null = event.target as Node | null
   if (target && !menu.value?.contains(target)) menu.value?.removeAttribute('open')
-  if (target) document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item) => {
+  if (target) document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item: HTMLDetailsElement): void => {
     if (item !== menu.value && !item.contains(target)) item.removeAttribute('open')
   })
 }
@@ -17,21 +18,21 @@ function dismissEscape(event: KeyboardEvent): void {
   menu.value.querySelector('summary')?.focus()
 }
 function closeAfterAction(event: MouseEvent): void {
-  const target = event.target as Element | null
+  const target: Element | null = event.target as Element | null
   if (!target?.closest('button') || target.closest('[data-local-theme-manager], [aria-label="Local client pairing"]')) return
   menu.value?.removeAttribute('open')
 }
 function keepMenusExclusive(): void {
   if (!menu.value?.open) return
-  document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item) => {
+  document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item: HTMLDetailsElement): void => {
     if (item !== menu.value) item.removeAttribute('open')
   })
 }
-onMounted(() => {
+onMounted((): void => {
   document.addEventListener('pointerdown', dismissOutside, true)
   document.addEventListener('keydown', dismissEscape)
 })
-onUnmounted(() => {
+onUnmounted((): void => {
   document.removeEventListener('pointerdown', dismissOutside, true)
   document.removeEventListener('keydown', dismissEscape)
 })

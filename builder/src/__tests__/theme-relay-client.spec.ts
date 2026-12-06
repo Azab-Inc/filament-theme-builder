@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createThemeRelayClient } from '@/composables/use-theme-relay'
+import type { ImportPreviewDto } from '@/dtos/theme-relay.dto'
 import type { ThemePairing } from '@/models/theme-import-pairing.model'
 import { digestBytes } from '@/utils/theme-import-bytes'
 
@@ -30,12 +31,85 @@ describe('browser relay client', () => {
     await expect(relay.poll()).rejects.toThrow('session_disconnected')
   })
 
+  it('reuses one validated bootstrap per relay instance across repeated operations', async (): Promise<void> => {
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL): Promise<Response> => String(input).includes('/bootstrap') ? ok(bootstrap) : ok({ version: 1, status: 'alive' }))
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing(), fetcher)
+    await relay.heartbeat(); await relay.heartbeat(); await relay.heartbeat()
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).includes('/bootstrap'))).toHaveLength(1)
+  })
+
+  it('single-flights concurrent bootstrap and clears invalid bootstrap failures', async (): Promise<void> => {
+    let attempts: number = 0
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      if (!String(input).includes('/bootstrap')) return ok({ version: 1, status: 'alive' })
+      attempts += 1
+      if (attempts === 1) return new Response('{"error":"rate_limited"}', { status: 429 })
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 1) })
+      return ok(bootstrap)
+    })
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing(), fetcher)
+    await expect(relay.heartbeat()).rejects.toThrow('relay_unavailable')
+    await Promise.all([relay.heartbeat(), relay.heartbeat()])
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).includes('/bootstrap'))).toHaveLength(2)
+  })
+
+  it('refreshes CSRF once for safe polling but never replays mutations', async (): Promise<void> => {
+    let bootstrapCount: number = 0
+    let heartbeatCount: number = 0
+    let previewCount: number = 0
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const path: string = String(input)
+      if (path.includes('/bootstrap')) {
+        bootstrapCount += 1
+        return ok({ ...bootstrap, csrfToken: `csrf-${bootstrapCount}` })
+      }
+      if (path.endsWith('/heartbeat')) {
+        heartbeatCount += 1
+        return heartbeatCount === 1
+          ? new Response('{"error":"csrf_invalid"}', { status: 403, headers: { 'X-FTB-Relay-Reason': 'csrf_invalid', 'Content-Type': 'application/json' } })
+          : ok({ version: 1, status: 'alive' })
+      }
+      if (path.endsWith('/preview')) {
+        previewCount += 1
+        return new Response('{"error":"csrf_invalid"}', { status: 403, headers: { 'X-FTB-Relay-Reason': 'csrf_invalid', 'Content-Type': 'application/json' } })
+      }
+      return ok({ version: 1, status: 'pending' })
+    })
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing(), fetcher)
+    await expect(relay.heartbeat()).resolves.toBeUndefined()
+    expect(bootstrapCount).toBe(2)
+    const preview: ImportPreviewDto = { sourceVersion: 10, targetVersion: 10, migrationPath: [], displayName: 'Relay', summary: [], warnings: [], payloadDigest: 'a'.repeat(64), byteLength: 0 }
+    await expect(relay.submitPreview('a'.repeat(64), preview)).rejects.toThrow('csrf_invalid')
+    expect(previewCount).toBe(1)
+    expect(bootstrapCount).toBe(2)
+  })
+
   it('polls notices and acknowledges payload receipt with the verified digest', async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('/bootstrap')
       ? ok(bootstrap)
       : ok({ version: 1, operations: [{ operationId: 'a'.repeat(64), kind: 'import', status: 'pending' }] }))
     const relay = createThemeRelayClient(pairing(), fetcher)
     await expect(relay.poll()).resolves.toEqual([{ operationId: 'a'.repeat(64), kind: 'import', status: 'pending' }])
+  })
+
+  it('reports readiness only after poll and heartbeat both succeed, then polls responsively', async (): Promise<void> => {
+    vi.useFakeTimers()
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL): Promise<Response> => String(input).includes('/bootstrap')
+      ? ok(bootstrap)
+      : String(input).endsWith('/poll') ? ok({ version: 1, operations: [] }) : ok({ version: 1, status: 'alive' }))
+    const onReady: ReturnType<typeof vi.fn<() => void>> = vi.fn((): void => undefined)
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing(), fetcher)
+    const stop: () => void = relay.start((): void => undefined, (): void => undefined, onReady)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(onReady).toHaveBeenCalledOnce()
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).endsWith('/poll')).length).toBe(1)
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).endsWith('/heartbeat')).length).toBe(1)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).endsWith('/poll')).length).toBe(2)
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).endsWith('/heartbeat')).length).toBe(1)
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(fetcher.mock.calls.filter(([input]: unknown[]): boolean => String(input).endsWith('/heartbeat')).length).toBe(2)
+    stop()
   })
 
   it('verifies raw payload bytes before acknowledging their deletion', async () => {
@@ -60,7 +134,7 @@ describe('browser relay client', () => {
 
   it('rejects a payload digest mismatch before sending a receipt', async () => {
     const rawJson = '{"schemaVersion":1,"colors":{"primary":"#123456"}}'
-    const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('/bootstrap')
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL): Promise<Response> => String(input).includes('/bootstrap')
       ? ok(bootstrap) : ok({ version: 1, operationId: 'a'.repeat(64), payload: rawJson, filename: 'relay.json', proposedName: 'Relay', digest: 'f'.repeat(64), byteLength: rawJson.length }))
     const relay = createThemeRelayClient(pairing(), fetcher)
     await expect(relay.receivePayload('a'.repeat(64)).then((payload) => relay.acknowledgePayload(payload.operationId, payload.digest))).rejects.toThrow('payload_digest_mismatch')
@@ -81,7 +155,7 @@ describe('browser relay client', () => {
   it('normalizes server apply-grant seconds to the browser millisecond clock', async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('/bootstrap')
       ? ok(bootstrap) : ok({ version: 1, status: 'pending', grantId: 'f'.repeat(64), grantExpiresAt: 1_005 }))
-    const relay = createThemeRelayClient(pairing({ expiresAt: 2_000_000 }), fetcher, () => 1_000_000)
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing({ expiresAt: 2_000_000 }), fetcher, (): number => 1_000_000)
     await expect(relay.authorizeApply('a'.repeat(64), 'd'.repeat(64), 7, 'Relay')).resolves.toMatchObject({
       grantExpiresAt: 1_005_000, operationId: 'a'.repeat(64), digest: 'd'.repeat(64), revision: 7, displayName: 'Relay',
     })

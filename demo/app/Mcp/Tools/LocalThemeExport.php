@@ -13,7 +13,7 @@ final class LocalThemeExport extends LocalThemeTool
 {
     protected string $name = 'local_theme_export';
 
-    protected string $description = 'Request a safe canonical export from the paired browser.';
+    protected string $description = 'Request the current canonical theme context from the paired browser. Use this after pairing and before constructing a mutation so unrelated values and schema metadata are preserved. Returns one operation_id; reuse that exact ID with local_theme_operation_status until approved or rejected. Pending is not success; do not create a duplicate export. On approved, use the returned canonical theme as the next input.';
 
     public function schema(JsonSchema $schema): array
     {

@@ -11,6 +11,7 @@ use App\Mcp\ThemeRelay\RelayClock;
 use App\Mcp\ThemeRelay\RelayLifecycle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 final class SessionController extends SafeRelayController
 {
@@ -21,7 +22,7 @@ final class SessionController extends SafeRelayController
             $session = $body ? $this->authorized($request, $body['sessionId'], $sessions) : null;
 
             return $session ? response()->json(['version' => 1, 'operations' => $sessions->poll($session)])
-                : response()->json(['error' => 'pairing_required'], 404);
+                : $this->deniedSession($request, $sessions, $body['sessionId'] ?? null);
         });
     }
 
@@ -32,7 +33,7 @@ final class SessionController extends SafeRelayController
             $body = RelayRequestValidator::exact($request, ['version', 'sessionId']);
             $session = $body ? $this->authorized($request, $body['sessionId'], $sessions) : null;
             if (! $session) {
-                return response()->json(['error' => 'pairing_required'], 404);
+                return $this->deniedSession($request, $sessions, $body['sessionId'] ?? null);
             }
             $lifecycle->heartbeat($session['pairingId'], $session['processId']);
 
@@ -61,5 +62,19 @@ final class SessionController extends SafeRelayController
     {
         return is_string($sessionId) ? $sessions->authorize($sessionId,
             hash('sha256', (string) $request->header('X-FTB-Tab-Key')), $request->session()->getId()) : null;
+    }
+
+    private function deniedSession(Request $request, BrowserSessionLifecycle $sessions, mixed $sessionId): JsonResponse
+    {
+        $reason = is_string($sessionId)
+            ? $sessions->authorizationReason($sessionId, hash('sha256', (string) $request->header('X-FTB-Tab-Key')), $request->session()->getId())
+            : 'session_mismatch';
+        $response = response()->json(['error' => 'pairing_required'], 404);
+        if (app()->environment(['local', 'testing'])) {
+            $response->headers->set('X-FTB-Relay-Reason', $reason ?? 'process_unbound');
+            $response->headers->set('X-FTB-Correlation-ID', 'ftb-relay-'.Str::uuid());
+        }
+
+        return $response;
     }
 }

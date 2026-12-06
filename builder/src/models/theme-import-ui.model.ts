@@ -10,6 +10,7 @@ export type ThemeImportUiState = {
   open: boolean
   applying: boolean
   canCancel: boolean
+  operationId: string | null
 }
 export type ThemeImportUi = {
   state: ThemeImportUiState

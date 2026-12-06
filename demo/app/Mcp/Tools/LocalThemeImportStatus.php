@@ -12,7 +12,7 @@ final class LocalThemeImportStatus extends LocalThemeStatusTool
 {
     protected string $name = 'local_theme_import_status';
 
-    protected string $description = 'Retrieve import-only status for a paired browser import operation.';
+    protected string $description = 'Poll the browser-confirmed import operation using the exact operation_id returned by local_theme_import_preview. Reuse that ID, wait while pending, and do not create a duplicate preview. Continue only on approved (verify persistence) or rejected (report the error and next step); pending is not success.';
 
     public function schema(JsonSchema $schema): array
     {

@@ -63,19 +63,30 @@ class BoundedStdioHardeningTest extends TestCase
         self::assertLessThan(100_000_000, hrtime(true) - $started);
     }
 
-    public function test_selectable_stream_wait_is_interrupted_by_the_message_deadline(): void
+    public function test_idle_stream_waits_for_the_next_request_without_using_partial_frame_deadline(): void
     {
         [$input, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         $reader = new StdioFrameReader($input, 1024, 8192, 10);
-        $started = hrtime(true);
-        try {
-            $reader->next();
-            self::fail('Expected the readiness wait to time out.');
-        } catch (RuntimeException $exception) {
-            self::assertSame('stdio_read_timeout', $exception->getMessage());
+        $child = pcntl_fork();
+        self::assertNotSame(-1, $child);
+        if ($child === 0) {
+            usleep(30_000);
+            fwrite($peer, "{\"id\":1}\n");
+            fclose($peer);
+            exit(0);
         }
-        self::assertGreaterThanOrEqual(5_000_000, hrtime(true) - $started);
-        self::assertLessThan(100_000_000, hrtime(true) - $started);
+        self::assertSame('{"id":1}', $reader->next());
+        pcntl_waitpid($child, $status);
+        fclose($input);
+    }
+
+    public function test_partial_frame_is_still_interrupted_by_the_message_deadline(): void
+    {
+        [$input, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($peer, '{"id":');
+        $reader = new StdioFrameReader($input, 1024, 8192, 10);
+        $this->expectExceptionMessage('stdio_read_timeout');
+        $reader->next();
         fclose($input);
         fclose($peer);
     }

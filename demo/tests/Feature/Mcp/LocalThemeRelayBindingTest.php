@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Mcp;
 
+use App\Mcp\ThemeRelay\BrowserSessionLifecycle;
 use App\Mcp\ThemeRelay\FileRelayStore;
 use App\Mcp\ThemeRelay\RelayLifecycle;
 use App\Mcp\ThemeRelay\RelayStore;
@@ -68,6 +69,61 @@ final class LocalThemeRelayBindingTest extends TestCase
             ->assertOk()->assertExactJson(['version' => 1, 'status' => 'disconnected']);
         $this->relayPost('/local-theme/relay/pairings/'.$id.'/approve', ['version' => 1, 'claimId' => $claim])
             ->assertNotFound()->assertExactJson(['error' => 'pairing_required']);
+    }
+
+    public function test_repeated_pending_status_keeps_the_same_unexpired_claim(): void
+    {
+        $id = 'claim-stability';
+        $this->relayPost('/local-theme/relay/pairings', ['version' => 1, 'pairingId' => $id])->assertOk();
+        $first = $this->relay()->get('/local-theme/relay/pairings/'.$id)->assertOk()->json('claimId');
+        $second = $this->relay()->get('/local-theme/relay/pairings/'.$id)->assertOk()->json('claimId');
+        self::assertSame($first, $second);
+        $this->relayPost('/local-theme/relay/pairings/'.$id.'/approve', ['version' => 1, 'claimId' => $first])->assertOk();
+    }
+
+    public function test_authorization_reasons_are_specific_at_the_browser_session_boundary(): void
+    {
+        $id = 'reason-check';
+        $this->relayPost('/local-theme/relay/pairings', ['version' => 1, 'pairingId' => $id])->assertOk();
+        $status = $this->relay()->get('/local-theme/relay/pairings/'.$id)->assertOk();
+        $approved = $this->relayPost('/local-theme/relay/pairings/'.$id.'/approve', ['version' => 1, 'claimId' => $status->json('claimId')])->assertOk();
+        $sessionId = (string) $approved->json('sessionId');
+        $lifecycle = $this->app->make(BrowserSessionLifecycle::class);
+        $hash = hash('sha256', str_repeat('a', 64));
+        $this->app->make(RelayLifecycle::class)->bindPairing($id, 'trusted-process', $sessionId);
+
+        self::assertNull($lifecycle->authorizationReason($sessionId, $hash, $sessionId));
+        self::assertSame('session_mismatch', $lifecycle->authorizationReason($sessionId, $hash, 'other-session'));
+        self::assertSame('credential_mismatch', $lifecycle->authorizationReason($sessionId, hash('sha256', str_repeat('b', 64)), $sessionId));
+        $store = $this->app->make(RelayStore::class);
+        $session = json_decode($store->read('session-'.$sessionId), true);
+        $session['processId'] = '';
+        $store->atomicWrite('session-'.$sessionId, json_encode($session, JSON_THROW_ON_ERROR));
+        self::assertSame('process_unbound', $lifecycle->authorizationReason($sessionId, $hash, $sessionId));
+        $session['processId'] = 'trusted-process';
+        $session['leaseExpiresAt'] = 0;
+        $store->atomicWrite('session-'.$sessionId, json_encode($session, JSON_THROW_ON_ERROR));
+        self::assertSame('lease_expired', $lifecycle->authorizationReason($sessionId, $hash, $sessionId));
+        self::assertNotSame('private payload', $lifecycle->authorizationReason($sessionId, $hash, $sessionId));
+    }
+
+    public function test_session_denials_expose_local_diagnostics_at_the_http_boundary_only(): void
+    {
+        $id = 'http-reason-check';
+        $this->relayPost('/local-theme/relay/pairings', ['version' => 1, 'pairingId' => $id])->assertOk();
+        $status = $this->relay()->get('/local-theme/relay/pairings/'.$id)->assertOk();
+        $approved = $this->relayPost('/local-theme/relay/pairings/'.$id.'/approve', ['version' => 1, 'claimId' => $status->json('claimId')])->assertOk();
+        $sessionId = (string) $approved->json('sessionId');
+        $store = $this->app->make(RelayStore::class);
+        $session = json_decode($store->read('session-'.$sessionId), true);
+        $session['processId'] = '';
+        $store->atomicWrite('session-'.$sessionId, json_encode($session, JSON_THROW_ON_ERROR));
+
+        foreach (['poll', 'heartbeat'] as $action) {
+            $response = $this->relayPost('/local-theme/relay/sessions/'.$action, ['version' => 1, 'sessionId' => $sessionId])->assertNotFound()->assertExactJson(['error' => 'pairing_required']);
+            self::assertSame('process_unbound', $response->headers->get('X-FTB-Relay-Reason'));
+            self::assertMatchesRegularExpression('/\Aftb-relay-[0-9a-f-]+\z/', (string) $response->headers->get('X-FTB-Correlation-ID'));
+        }
     }
 
     private function relayPost(string $uri, array $body)

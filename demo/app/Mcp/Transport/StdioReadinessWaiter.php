@@ -32,6 +32,21 @@ final class StdioReadinessWaiter
         }
     }
 
+    public static function waitIndefinitely(mixed $stream): void
+    {
+        $read = [$stream];
+        $write = null;
+        $except = null;
+        try {
+            $ready = @stream_select($read, $write, $except, null);
+        } catch (ValueError|TypeError) {
+            throw new RuntimeException('stdio_stream_not_selectable');
+        }
+        if ($ready === false) {
+            throw new RuntimeException('stdio_stream_not_selectable');
+        }
+    }
+
     /** @return array{int, int} */
     public static function timeoutParts(int $remainingNanoseconds): array
     {

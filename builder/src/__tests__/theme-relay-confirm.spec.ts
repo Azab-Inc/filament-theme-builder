@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, disposePinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 import { useThemeImport } from '@/composables/use-theme-import'
 import { digestBytes } from '@/utils/theme-import-bytes'
 import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 
 const json = JSON.stringify(createDefaultCurrentThemeState())
-beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
+let activePinia: ReturnType<typeof createPinia> | undefined
+beforeEach((): void => { if (activePinia) disposePinia(activePinia); localStorage.clear(); sessionStorage.clear(); activePinia = createPinia(); setActivePinia(activePinia) })
+afterEach((): void => { if (activePinia) disposePinia(activePinia); activePinia = undefined; localStorage.clear(); sessionStorage.clear() })
 
 describe('relay import confirmation', () => {
   it('rejects stale local revisions before asking the relay for an apply grant', async () => {
@@ -52,7 +54,8 @@ describe('relay import confirmation', () => {
     const [operationId, digest, revision, displayName] = relay.authorizeApply.mock.calls[0]!
     release({ version: 1, status: 'pending', grantId: 'f'.repeat(64), grantExpiresAt: Date.now() + 4_000, operationId, digest, revision, displayName })
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(await first).toMatchObject({ ok: true })
+    const firstResult: Awaited<typeof first> = await first
+    expect(firstResult, `first confirmation failed: ${JSON.stringify(firstResult)}`).toMatchObject({ ok: true })
   })
 
   it('applies a non-color positional raw intent once and does not reapply after a lost acknowledgement', async () => {

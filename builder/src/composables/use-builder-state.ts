@@ -15,7 +15,7 @@ import type { FoundationFontChoiceOption } from '@/components/foundations-typogr
 
 export function useBuilderState(previewUrl: string) {
   const theme = useThemeStore()
-  const { canUndo, canRedo, lastMutationResult }: ReturnType<typeof storeToRefs<ReturnType<typeof useThemeStore>>> = storeToRefs(theme)
+  const { canUndo, canRedo, lastMutationResult, activeThemeId, revision }: ReturnType<typeof storeToRefs<ReturnType<typeof useThemeStore>>> = storeToRefs(theme)
   const { restoreLegacyRecovery, downloadLegacyRecovery } = useRecovery(theme)
   const iframe = ref<HTMLIFrameElement>()
   const rawSelector = ref('')
@@ -47,7 +47,7 @@ export function useBuilderState(previewUrl: string) {
     ? proposeRawSelector(inspectorEvidence.value, inspectorRegistry)
     : { selector: null, quality: 'unavailable' as const })
   const inspector = useInspector({ iframe, previewUrl, inspectorRegistry, selectedEditorSection, rawSelector, rawSelectorError, rawSelectorProposal, uniqueElementIdError, selectedInspectorEvidence: inspectorEvidence })
-  const preview = usePreviewTheme({ theme, activeMode, previewUrl, iframe, onPreviewLoad: inspector.onPreviewLoad })
+  const preview: ReturnType<typeof usePreviewTheme> = usePreviewTheme({ theme, activeMode, previewUrl, iframe, themeId: activeThemeId, revision, onPreviewLoad: inspector.onPreviewLoad })
   watch(rawSelectorProposal, (proposal) => {
     if (!rawSelector.value || rawSelectorError.value) rawSelector.value = proposal.selector ?? ''
   }, { immediate: true })

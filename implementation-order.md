@@ -4,7 +4,12 @@ Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-1
 
 **2026-11-18 update:** Added the Filament component/variant coverage epic [FTB-070](./TICKETS.md#ftb-070) and slices [FTB-071](./TICKETS.md#ftb-071)–[FTB-075](./TICKETS.md#ftb-075), filed as GitHub [#72](https://github.com/Azab-Inc/filament-theme-builder/issues/72)–[#77](https://github.com/Azab-Inc/filament-theme-builder/issues/77) and tracked in project #30 as Backlog. They are backed by the [component/variant coverage spec](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md) and [chart theming spec](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md), committed in `f8cf70c`. These slices are recommended before FTB-039 but do not change any recorded blocker list or replace FTB-039's closure criteria.
 
-## First: reconcile existing work
+## User priority #1 — completed locally
+
+**[FTB-183 — Local MCP pairing and natural-language theme edits](./TICKETS.md#ftb-183) / [GitHub #185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) is locally accepted.** Normal Build creation and the single newly authorized existing-theme/locked-response run passed, followed by fresh canonical verification and final Stage C validation. [Evidence and criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Preserve the uncommitted worktree and historical failures; all three current-theme attempts are consumed. Hosted access and Phase 2 gates remain separate.
+
+## Reconcile existing work
+
 
 Panel configuration planning: [FTB-087](./TICKETS.md#ftb-087) / [#89](https://github.com/Azab-Inc/filament-theme-builder/issues/89) requires a complete inventory and child issues before sequencing implementation. [FTB-088](./TICKETS.md#ftb-088) / [#90](https://github.com/Azab-Inc/filament-theme-builder/issues/90) covers top navigation, [FTB-089–102](./TICKETS.md#ftb-089) navigation/layout, [FTB-103–127](./TICKETS.md#ftb-103) runtime/authentication, [FTB-128–157](./TICKETS.md#ftb-128) tenancy/search/styling, and [FTB-158–180](./TICKETS.md#ftb-158) menus/notifications/auth routes/registrations; coordinate FTB-018/055. See [initial research](./docs/research/2026-11-18-panel-properties.md).
 
@@ -19,6 +24,8 @@ GitHub reports issues #1–#8, #11, #13–#18, #21, #22, #27, #28, #50 and #53 *
 The repository's demo-first gate is evidenced satisfied for FTB-009A/B, FTB-010, FTB-011, and FTB-013 through FTB-018. FTB-012's density-only partial was completed on 2026-11-28, including approved MCP parity; see its [verification](./TICKETS.md#ftb-012). This does not waive any ticket-specific dependency or the stricter Phase 2 release gate.
 
 ## 1. Stabilize and finish active work
+
+Local-first MCP usability: [FTB-183](./TICKETS.md#ftb-183) / [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) — Done, local acceptance verified. The approved [editing-quality plan](./docs/superpowers/plans/2026-12-02-ftb-183-mcp-editing-quality.md), ordinary Build journeys and final integrated checkpoint are covered by the [criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Changes remain uncommitted/unpushed. Coordinate FTB-022/055/058; custom CSS belongs to FTB-023 and hosted access remains separate.
 
 User-requested narrow regression: [FTB-181](./TICKETS.md#ftb-181) / [#183](https://github.com/Azab-Inc/filament-theme-builder/issues/183) is Done (local `5a26a76`, not pushed). Density preset spacing synchronization and reset were verified with failing-first unit/Compose browser regressions, type-check, full units and alternate-output production build; original output permission limitations are retained in the ticket. Existing UI changes were preserved; does not alter other ticket gates. [Evidence](./TICKETS.md#ftb-181).
 

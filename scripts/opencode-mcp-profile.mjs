@@ -1,0 +1,111 @@
+import { spawnSync } from 'node:child_process'
+
+export const opencodeMcpProfile = {
+  server: 'filament-theme-builder',
+  startupDeadlineMs: 15_000,
+  requestDeadlineMs: 30_000,
+  expectedTools: ['filament-theme-builder_local_theme_pair', 'filament-theme-builder_local_theme_token_operation'],
+}
+
+export const actualAiGoal = 'Create a new theme named Cyberpunk Neon exactly through the native Filament Theme Builder tools, using cyan #22d3ee and dark page #050510; the user reviews the browser proposal and the test handles approval, then prove it persisted and rendered.'
+export const actualAiNormalGoal = 'Use the native Filament Theme Builder MCP tools to create one theme with cyan, dark page, radius, and border-width values; the user reviews each browser proposal before confirmation, then verify persistence and rendering.'
+export const actualAiTools = [
+  'filament-theme-builder_local_theme_pair',
+  'filament-theme-builder_local_theme_token_operation',
+  'filament-theme-builder_local_theme_import_preview',
+  'filament-theme-builder_local_theme_import_status',
+  'filament-theme-builder_local_theme_operation_status',
+  'filament-theme-builder_local_theme_list',
+  'filament-theme-builder_local_theme_disconnect',
+  'filament-theme-builder_local_theme_export',
+]
+
+const actualAiToolExposure = Object.fromEntries(actualAiTools.map((tool) => [tool, true]))
+
+export function actualAiNormalConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs` } = {}) {
+  const mcp = Object.fromEntries(Object.keys(inheritedConfig?.mcp ?? {}).map((name) => [name, { enabled: false }]))
+  mcp[opencodeMcpProfile.server] = projectServer
+  return JSON.stringify({
+    $schema: 'https://opencode.ai/config.json',
+    plugin: [guardPath],
+    mcp,
+    experimental: { mcp_timeout: opencodeMcpProfile.requestDeadlineMs },
+  })
+}
+
+export function actualAiConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs` } = {}) {
+  const mcp = Object.fromEntries(Object.keys(inheritedConfig?.mcp ?? {}).map((name) => [name, { enabled: false }]))
+  mcp[opencodeMcpProfile.server] = projectServer
+  return JSON.stringify({
+    $schema: 'https://opencode.ai/config.json',
+    plugin: [guardPath],
+    agent: {
+      luna56: {
+        mode: 'all',
+        model: 'openai/gpt-5.6-luna',
+        permission: { '*': 'allow', task: 'deny', bash: 'deny', edit: 'deny', write: 'deny' },
+        tools: { ...actualAiToolExposure },
+        prompt: 'Use only the real filament-theme-builder MCP tools for the delegated request. Do not report them as unavailable without attempting the exact callable tools named in the request.',
+      },
+      'actual-ai-orchestrator': {
+        mode: 'primary',
+        description: 'Bounded FTB-055 actual MCP orchestrator.',
+        model: 'openai/gpt-5.6-luna',
+        prompt: `You are the primary MCP operator. Goal: ${actualAiGoal}\nUse the real filament-theme-builder MCP tools directly. The user prompt supplies the pairing_id; use it immediately and do not ask the user to repeat it. Reuse each returned operation_id and wait for pending operations to finish; never duplicate an async request or claim success from a pending response. Do not delegate, probe resources, simulate results, or edit files.`,
+        permission: { '*': 'deny', task: 'deny', bash: 'deny', read: 'deny', glob: 'deny', grep: 'deny', edit: 'deny', write: 'deny', apply_patch: 'deny', ...Object.fromEntries(actualAiTools.map((tool) => [tool, 'allow'])) },
+        tools: { '*': true },
+      },
+    },
+    mcp,
+    permission: { edit: 'deny', bash: 'deny' },
+    experimental: { mcp_timeout: opencodeMcpProfile.requestDeadlineMs },
+  })
+}
+
+const projectServer = {
+  type: 'local',
+  command: ['docker', 'compose', '-f', './compose.dev.yaml', 'exec', '-T', 'demo-php', 'php', 'artisan', 'ftb:mcp'],
+  enabled: true,
+  timeout: opencodeMcpProfile.startupDeadlineMs,
+}
+
+export function opencodeMcpEnv(inheritedConfig) {
+  const names = Object.keys(inheritedConfig?.mcp ?? {})
+  const mcp = Object.fromEntries(names.map((name) => [name, { enabled: false }]))
+  mcp[opencodeMcpProfile.server] = projectServer
+  return { OPENCODE_CONFIG_CONTENT: JSON.stringify({ $schema: 'https://opencode.ai/config.json', mcp }) }
+}
+
+export function runOpenCodeMcpStartup({ runner = spawnSync, deadlineMs = opencodeMcpProfile.startupDeadlineMs } = {}) {
+  const base = runner('opencode', ['debug', 'config'], { timeout: deadlineMs, stdio: 'pipe', encoding: 'utf8', env: process.env })
+  if (base.error?.code === 'ETIMEDOUT' || base.signal) return { ok: false, reason: 'startup_timeout' }
+  if (base.error) return { ok: false, reason: 'startup_error' }
+  if (base.status !== 0) return { ok: false, reason: 'config_error' }
+  let inherited
+  try { inherited = JSON.parse(`${base.stdout ?? ''}`) } catch { return { ok: false, reason: 'config_parse_error' } }
+  const configEnv = opencodeMcpEnv(inherited)
+  const env = { ...process.env, ...configEnv }
+  const effective = runner('opencode', ['debug', 'config'], { timeout: deadlineMs, stdio: 'pipe', encoding: 'utf8', env })
+  if (effective.error?.code === 'ETIMEDOUT' || effective.signal) return { ok: false, reason: 'startup_timeout' }
+  if (effective.error || effective.status !== 0) return { ok: false, reason: 'config_error' }
+  let config
+  try { config = JSON.parse(`${effective.stdout ?? ''}`) } catch { return { ok: false, reason: 'config_parse_error' } }
+  const enabled = Object.entries(config?.mcp ?? {}).filter(([, value]) => value?.enabled !== false).map(([name]) => name)
+  if (enabled.length !== 1 || enabled[0] !== opencodeMcpProfile.server) return { ok: false, reason: 'inherited_mcp_enabled' }
+  const live = runner('opencode', ['mcp', 'list'], { timeout: deadlineMs, stdio: 'pipe', encoding: 'utf8', env })
+  if (live.error?.code === 'ETIMEDOUT' || live.signal) return { ok: false, reason: 'startup_timeout' }
+  if (live.error || live.status !== 0) return { ok: false, reason: 'mcp_startup_error' }
+  const output = `${live.stdout ?? ''}`
+  if (!output.includes(`${opencodeMcpProfile.server}`) || !output.includes('connected')) return { ok: false, reason: 'mcp_not_connected' }
+  return { ok: true, reason: 'ready', env: configEnv, expectedTools: opencodeMcpProfile.expectedTools }
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  const result = runOpenCodeMcpStartup()
+  if (process.argv.includes('--print-env') && result.ok) {
+    console.log(`OPENCODE_CONFIG_CONTENT=${JSON.stringify(result.env.OPENCODE_CONFIG_CONTENT)}`)
+    process.exit(0)
+  }
+  console.log(JSON.stringify({ profile: opencodeMcpProfile, result: { ok: result.ok, reason: result.reason, expectedTools: result.expectedTools } }))
+  process.exitCode = result.ok ? 0 : 1
+}

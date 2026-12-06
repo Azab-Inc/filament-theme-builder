@@ -41,6 +41,51 @@ describe('relay import preview boundary', (): void => {
     expect(model.state.preview).toBeNull()
     expect(relay.acknowledgePayload).not.toHaveBeenCalled()
     expect(relay.reject).toHaveBeenCalledWith(input.operationId, 'invalid_theme')
+    expect(model.state.open).toBe(true)
+  })
+
+  it('rejects malformed tool intents promptly without leaving an import dialog open', async (): Promise<void> => {
+    const model: ThemeImportUi = useThemeImport(useThemeStore())
+    const relay: ReturnType<typeof relayStub> = relayStub()
+    const input: Awaited<ReturnType<typeof payload>> = await payload(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [{ identity: 'foundation.density:shared', value: 'invalid' }] } }), 'malformed-intent')
+    input.filename = 'filament-theme-intent.json'
+    await model.receiveRelayPayload(input, relay)
+    expect(relay.reject).toHaveBeenCalledWith(input.operationId, 'invalid_theme')
+    expect(model.state.open).toBe(false)
+    expect(model.state.preview).toBeNull()
+  })
+
+  it('rejects a direct edit of a locked target with an actionable locked category and no mutation', async (): Promise<void> => {
+    const store: ReturnType<typeof useThemeStore> = useThemeStore()
+    const identity: string = 'foundation.surfaces.page:light'
+    expect((await store.lockValue(identity)).ok).toBe(true)
+    const before: string = store.theme.foundations.surfaces.page.light
+    const model: ThemeImportUi = useThemeImport(store)
+    const relay: ReturnType<typeof relayStub> = relayStub()
+    const input: Awaited<ReturnType<typeof payload>> = await payload(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'foundation', path: 'surfaces.page' }, mode: 'light', value: '#010203' }), 'locked-direct')
+    input.filename = 'filament-theme-intent.json'
+    await model.receiveRelayPayload(input, relay)
+    expect(relay.reject).toHaveBeenCalledWith(input.operationId, 'locked', { field: 'target', expected: 'unlocked target', nextStep: 'Choose an unlocked target or submit a typed batch to receive a skipped locked value.' })
+    expect(store.theme.foundations.surfaces.page.light).toBe(before)
+    expect(model.state.preview).toBeNull()
+  })
+
+  it('rejects locked palette shade set and reset intents with the same safe category', async (): Promise<void> => {
+    const store: ReturnType<typeof useThemeStore> = useThemeStore()
+    const identity: string = 'foundation.palettes.primary.shades.500:light'
+    expect((await store.lockValue(identity)).ok).toBe(true)
+    const before: string = store.theme.foundations.palettes.primary.shades[500]!
+    const model: ThemeImportUi = useThemeImport(store)
+    const relay: ReturnType<typeof relayStub> = relayStub()
+    const setInput: Awaited<ReturnType<typeof payload>> = await payload(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'palette-shade', name: 'primary', shade: 500 }, mode: 'light', value: '#010203' }), 'locked-palette-set')
+    setInput.filename = 'filament-theme-intent.json'
+    await model.receiveRelayPayload(setInput, relay)
+    const resetInput: Awaited<ReturnType<typeof payload>> = await payload(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'reset', target: { kind: 'palette-shade', name: 'primary', shade: 500 }, mode: 'light' }), 'locked-palette-reset')
+    resetInput.filename = 'filament-theme-intent.json'
+    await model.receiveRelayPayload(resetInput, relay)
+    expect(relay.reject).toHaveBeenNthCalledWith(1, setInput.operationId, 'locked', expect.objectContaining({ nextStep: expect.stringContaining('typed batch') }))
+    expect(relay.reject).toHaveBeenNthCalledWith(2, resetInput.operationId, 'locked', expect.objectContaining({ nextStep: expect.stringContaining('typed batch') }))
+    expect(store.theme.foundations.palettes.primary.shades[500]).toBe(before)
   })
 
   it('previews a semantic/raw intent through the canonical browser domain without mutating before confirmation', async (): Promise<void> => {

@@ -1,0 +1,29 @@
+import { spawnSync } from 'node:child_process'
+
+export const unitTestTimeoutMs = 20_000
+export const rootContractTestFiles = [
+  'builder/scripts/changed-code-standards.test.mjs',
+  'scripts/setup.test.mjs',
+  'scripts/compose-bootstrap.test.mjs',
+  'scripts/demo-first-roadmap.test.mjs',
+  'scripts/check-tracker-parity.test.mjs',
+  'scripts/check-mcp-tools.test.mjs',
+  'scripts/verify-handoff.test.mjs',
+  'scripts/changed-code-check.test.mjs',
+  'scripts/verification-checkpoint.test.mjs',
+  'scripts/jenkins-contract.test.mjs',
+  'scripts/repair-budget.test.mjs',
+  'scripts/actual-ai-task-guard.test.mjs',
+  'scripts/actual-ai-task-plugin.test.mjs',
+  'scripts/compose-node-ownership.test.mjs',
+  'builder/scripts/prepare-build-output.test.mjs',
+  'scripts/root-contracts.test.mjs',
+  'scripts/opencode-mcp-profile.test.mjs',
+]
+export const paidVerificationFiles = ['e2e/ftb-055-actual-ai.spec.ts']
+export const rootContractTestExclusions = { 'scripts/fixtures/root-contract-excluded.test.mjs': 'fixture is used only to verify explicit manifest exclusions' }
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  const result = spawnSync(process.execPath, ['--test', ...rootContractTestFiles], { stdio: 'inherit' })
+  process.exitCode = result.status ?? 1
+}

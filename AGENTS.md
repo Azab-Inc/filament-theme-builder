@@ -45,9 +45,11 @@ Treat light and dark mode values as independent theme-context values with inheri
 
 Feature sequencing and gate status are maintained in [TICKETS.md](./TICKETS.md) and [implementation-order.md](./implementation-order.md); consult those authoritative records before planning feature work. Preserve TDD and Playwright requirements above for all feature work.
 
-MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence.
+MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence. Validate the project MCP configuration with `npm run check:mcp`; actual AI-client verification follows [docs/ai-operability/actual-client-verification.md](./docs/ai-operability/actual-client-verification.md).
 
-For a fast changed-code gate run `npm run lint:changed`; for the canonical sequential local evidence checkpoint run `npm run verify:local`. Resume matching checks with `npm run verify:local -- --resume`, inspect identity with `npm run verify:local -- identity`, and validate with `npm run verify:local -- check`; keep the invocation environment consistent. [Verification and MCP navigation](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
+For MCP dataflow and reviewer acceptance boundaries, use the project-local [architecture and handoff pointer](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
+
+For a fast changed-code gate run `npm run lint:changed`; for the canonical sequential local evidence checkpoint run `npm run verify:local`. Resume matching checks with `npm run verify:local -- --resume`, inspect identity with `npm run verify:local -- identity`, and validate with `npm run verify:local -- check`; keep the invocation environment consistent. For a formal handoff run `npm run verify:handoff -- --stage A|B|C`; it wraps the shared checker with this repository's checkpoint and required-check defaults. [Verification and local MCP navigation](./ARCHITECTURE.md#verification-and-local-mcp-navigation) · [Handoff runbook](./docs/verification/handoff.md).
 
 ## More Specific Instructions
 

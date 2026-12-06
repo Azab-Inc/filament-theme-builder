@@ -28,15 +28,16 @@ pipeline {
 
         stage('Root contract checks') {
             steps {
-                sh 'node --test scripts/setup.test.mjs scripts/compose-bootstrap.test.mjs scripts/demo-first-roadmap.test.mjs scripts/changed-code-check.test.mjs scripts/verification-checkpoint.test.mjs scripts/jenkins-contract.test.mjs'
+                sh 'node scripts/root-contracts.mjs'
             }
         }
 
         stage('Builder verification') {
             steps {
                 dir('builder') {
-                    sh 'npm run test:unit -- --run --testTimeout=$(node ../scripts/verification-checkpoint.mjs profile unit-timeout) --hookTimeout=$(node ../scripts/verification-checkpoint.mjs profile unit-timeout)'
-                    sh 'npm run type-check'
+                     sh 'cd .. && node scripts/run-unit-tests.mjs'
+                     sh 'npm run type-check'
+                     sh 'cd .. && npm run type-check:e2e'
                     sh 'npm run build'
                 }
             }
@@ -82,7 +83,7 @@ pipeline {
                     $compose up -d --build
                     timeout 12m sh -c 'until curl --fail --silent "http://127.0.0.1:${GATEWAY_PORT}/api/health" >/dev/null; do sleep 2; done'
                     timeout 2m sh -c 'until curl --fail --silent "http://127.0.0.1:${GATEWAY_PORT}/" >/dev/null; do sleep 2; done'
-                    timeout 15m sh -c 'COMPOSE_E2E=1 COMPOSE_BASE_URL="http://127.0.0.1:${GATEWAY_PORT}" node scripts/verification-checkpoint.mjs browser'
+                     timeout 15m sh -c 'COMPOSE_E2E=1 COMPOSE_BASE_URL="http://127.0.0.1:${GATEWAY_PORT}" node scripts/verification-checkpoint.mjs browser'
                 '''
             }
         }

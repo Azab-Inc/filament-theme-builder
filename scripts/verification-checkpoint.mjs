@@ -2,13 +2,16 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
+import { rootContractTestFiles, unitTestTimeoutMs } from './root-contracts.mjs'
+import { reserveRepairAttempt, resetRepairBudget } from './repair-budget.mjs'
 
 const repositoryRoot = process.cwd()
 const checkpointFilename = 'ftb-verification-checkpoint.json'
-const fullUnitTimeoutMs = 20_000
+const fullUnitTimeoutMs = unitTestTimeoutMs
 const signalExitCodes = { SIGINT: 130, SIGTERM: 143, SIGKILL: 137 }
 const safeEnvironmentNames = new Set(['APP_ENV', 'APP_URL', 'CI', 'COMPOSE_BASE_URL', 'COMPOSE_E2E', 'FTB_BASE_REF', 'FTB_LOCAL_MCP_ENABLED', 'HOME', 'NODE_ENV', 'PATH', 'PLAYWRIGHT_BASE_URL', 'STANDARDS_BASE_REF'])
 const maxOutputBytes = 1_048_576
+const scopeVersion = 1
 const orchestrationEnvironmentNames = new Set(['INIT_CWD', 'OLDPWD', 'PWD', 'SHLVL', '_', 'npm_config_user_agent', 'npm_execpath', 'npm_lifecycle_event', 'npm_lifecycle_script', 'npm_node_execpath', 'npm_command'])
 const supervisorSource = `import { createWriteStream, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; const spec = JSON.parse(process.argv[1]); const outputs = { stdout: createWriteStream(spec.stdout), stderr: createWriteStream(spec.stderr) }; const sizes = { stdout: 0, stderr: 0 }; let visible = 0; const child = spawn(spec.command, spec.args, { cwd: spec.cwd, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }); const copy = (name, stream) => { stream.on('data', (chunk) => { const room = spec.limit - sizes[name]; if (room > 0) { outputs[name].write(room >= chunk.length ? chunk : chunk.subarray(0, room)); sizes[name] += Math.min(room, chunk.length); } const visibleRoom = spec.limit - visible; if (visibleRoom > 0) { process[name].write(visibleRoom >= chunk.length ? chunk : chunk.subarray(0, visibleRoom)); visible += Math.min(visibleRoom, chunk.length); } }); }; copy('stdout', child.stdout); copy('stderr', child.stderr); child.on('close', (code, signal) => { outputs.stdout.end(); outputs.stderr.end(); writeFileSync(spec.status, JSON.stringify({ code, signal, sizes })); }); child.on('error', (error) => { writeFileSync(spec.status, JSON.stringify({ code: 1, signal: null, error: String(error.message).slice(0, 200), sizes })); });`
 
@@ -51,23 +54,29 @@ export function createCheckpoint(options = {}) {
   return checkpoint
 }
 
-export function runVerification({ patchIdentity, currentPatchIdentity = () => patchIdentity, commands, runner = execFileSync, storagePath, resume = false, base }) {
+export function runVerification({ patchIdentity, currentPatchIdentity = () => patchIdentity, commands, runner = execFileSync, storagePath, resume = false, base, cwd = repositoryRoot, repairDecision = '' }) {
   const existing = storagePath ? readCheckpoint(storagePath) : null
   const results = []
   const skipped = []
+  const repairStatePath = storagePath ? `${storagePath}.repair-budget.json` : undefined
   persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: undefined, commands: [], expectedCommandCount: commands.length, completed: false, success: false, running: true })
   for (const [index, entry] of commands.entries()) {
-    const metadata = commandMetadata(entry, patchIdentity)
-    const previous = existing?.commands?.[index]
     const currentIdentity = resume ? currentPatchIdentity() : patchIdentity
-    if (resume && currentIdentity === patchIdentity && existing?.patchIdentity === patchIdentity && isReusable(previous, metadata, storagePath, entry)) {
+    const metadata = commandMetadata(entry, currentIdentity, { cwd, base })
+    const previous = existing?.commands?.[index]
+    const scopedIdentity = typeof entry.scope === 'string' && entry.scope !== 'global'
+    if (resume && (currentIdentity === patchIdentity || scopedIdentity) && isReusable(previous, metadata, storagePath, entry)) {
       results.push(previous)
       skipped.push(index)
       continue
     }
     persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: undefined, commands: results, expectedCommandCount: commands.length, completed: false, success: false, running: true })
-    const result = executeCommand(entry, runner, storagePath, index, metadata)
+    const budget = repairStatePath ? reserveRepairAttempt({ statePath: repairStatePath, signature: metadata.fingerprint, evidence: patchIdentity, decision: repairDecision }) : { allowed: true, reason: 'not_persisted' }
+    const result = !budget.allowed
+      ? { ...metadata, exit: 125, reason: budget.reason }
+      : executeCommand(entry, runner, storagePath, index, metadata)
     results.push(result)
+    if (repairStatePath && result.exit === 0) resetRepairBudget({ statePath: repairStatePath, signature: metadata.fingerprint, evidence: patchIdentity })
     persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: patchIdentity, commands: results, expectedCommandCount: commands.length, completed: false, success: false })
     if (result.exit !== 0) break
   }
@@ -78,13 +87,30 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
   return { patchIdentity, endIdentity, stale, completed, commands: results, skipped }
 }
 
-function commandMetadata(entry, patchIdentity) {
+function commandMetadata(entry, patchIdentity, context = {}) {
   const argv = [entry.command, ...entry.args]
   const environment = safeEnvironment(entry.env)
   const effectiveEnvironment = { ...process.env, ...entry.env }
   const environmentFingerprint = hash(JSON.stringify(Object.entries(effectiveEnvironment).filter(([name]) => !orchestrationEnvironmentNames.has(name)).sort(([left], [right]) => left.localeCompare(right)).map(([name, value]) => [name, hash(normalizeEnvironmentValue(name, String(value), entry.cwd))])))
   const runtime = { node: process.version, execPath: process.execPath, platform: process.platform, arch: process.arch }
-  return { argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, fingerprint: hash(JSON.stringify({ patchIdentity, argv, cwd: entry.cwd, environmentFingerprint, runtime })) }
+  const inputFingerprint = computeInputFingerprint(entry, patchIdentity, context)
+  return { argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, scope: entry.scope ?? 'global', scopeVersion, inputFingerprint, fingerprint: hash(JSON.stringify({ inputFingerprint, argv, cwd: entry.cwd, environmentFingerprint, runtime, scopeVersion })) }
+}
+
+function computeInputFingerprint(entry, patchIdentity, { cwd = repositoryRoot, base } = {}) {
+  if (!entry.scope || !base) return hash(JSON.stringify({ scope: 'global', patchIdentity }))
+  const paths = scopedPaths(cwd, base, entry.scope)
+  return computePatchIdentity(paths, (path) => existsSync(resolve(cwd, path)) ? readFileSync(resolve(cwd, path)) : Buffer.from('<deleted>'))
+}
+
+export function scopedPaths(cwd, base, scope) {
+  const paths = relevantPaths(cwd, base)
+  const shared = (path) => path === 'Jenkinsfile' || path === 'Dockerfile' || path === 'Dockerfile.dev' || path === 'playwright.config.ts' || path.startsWith('compose.') || path.startsWith('docker/') || path.startsWith('scripts/')
+  if (scope === 'all') return paths
+  if (scope === 'builder') return paths.filter((path) => shared(path) || path.startsWith('builder/') || path.startsWith('demo/resources/') || path === 'package.json' || path === 'package-lock.json')
+  if (scope === 'demo') return paths.filter((path) => shared(path) || path.startsWith('demo/') || path === 'package.json' || path === 'package-lock.json')
+  if (scope === 'browser') return paths
+  return paths
 }
 
 function normalizeEnvironmentValue(name, value, cwd) {
@@ -155,7 +181,7 @@ function executeRealCommand(entry, storagePath, index, metadata) {
 }
 
 function isReusable(previous, metadata, storagePath, entry) {
-  return entry.resumeReusable !== false && previous?.exit === 0 && previous.completed !== false && previous.fingerprint === metadata.fingerprint && previous.argv?.join('\0') === metadata.argv.join('\0') && previous.cwd === metadata.cwd && previous.environmentFingerprint === metadata.environmentFingerprint && artifactIsValid(previous, storagePath)
+  return entry.resumeReusable !== false && previous?.exit === 0 && previous.completed !== false && previous.scopeVersion === scopeVersion && typeof previous.inputFingerprint === 'string' && previous.fingerprint === metadata.fingerprint && previous.argv?.join('\0') === metadata.argv.join('\0') && previous.cwd === metadata.cwd && previous.environmentFingerprint === metadata.environmentFingerprint && artifactIsValid(previous, storagePath)
 }
 
 function writeOutputArtifact(storagePath, index, output, errorOutput = '') {
@@ -206,15 +232,15 @@ function persistProgress(storagePath, checkpoint) {
 function hash(value) { return createHash('sha256').update(value).digest('hex') }
 
 export function verificationCommands() {
-  const timeout = String(fullUnitTimeoutMs)
   return [
-    { command: 'npm', args: ['run', 'lint:changed'], cwd: '.' },
-    { command: 'node', args: ['--test', 'builder/scripts/changed-code-standards.test.mjs', 'scripts/changed-code-check.test.mjs', 'scripts/verification-checkpoint.test.mjs', 'scripts/jenkins-contract.test.mjs'], cwd: '.' },
-    { command: 'npm', args: ['--prefix', 'builder', 'run', 'test:unit', '--', '--run', `--testTimeout=${timeout}`, `--hookTimeout=${timeout}`], cwd: '.' },
-    { command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.' },
-    { command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.' },
-    { command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.' },
-    { command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, resumeReusable: false },
+    { command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
+    { command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
+    { command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.' },
+    { command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
+    { command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
+    { command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
+    { command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' },
+    { command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, scope: 'browser', resumeReusable: false },
   ]
 }
 
@@ -225,6 +251,7 @@ export function browserCommands() {
     { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
 }
 
@@ -234,13 +261,13 @@ export function checkCheckpoint(options = {}) {
   const checkpoint = readCheckpoint(storagePath)
   if (!checkpoint) return { ok: false, reason: 'missing_checkpoint' }
   const currentIdentity = computeWorkingIdentity({ cwd, base: checkpoint.base })
-  const modern = checkpoint.commands.some((record) => record.fingerprint !== undefined)
+  const modern = checkpoint.commands.length > 0 && checkpoint.commands.every((record) => record.fingerprint !== undefined && record.inputFingerprint !== undefined && record.scopeVersion === scopeVersion)
   const commandMatch = options.commands === undefined || !modern || (checkpoint.commands.length === options.commands.length && checkpoint.commands.every((record, index) => {
     const expected = options.commands[index]
-    return expected !== undefined && record.fingerprint === commandMetadata(expected, checkpoint.patchIdentity).fingerprint
+    return expected !== undefined && record.fingerprint === commandMetadata(expected, checkpoint.patchIdentity, { cwd, base: checkpoint.base }).fingerprint
   }))
   const artifactsMatch = !modern || checkpoint.commands.every((record) => artifactIsValid(record, storagePath))
-  const complete = checkpoint.completed === true && checkpoint.success === true && checkpoint.commands.length === checkpoint.expectedCommandCount && checkpoint.expectedCommandCount > 0 && checkpoint.commands.every(({ exit }) => exit === 0 && typeof exit === 'number') && checkpoint.endIdentity === checkpoint.patchIdentity && commandMatch && artifactsMatch
+  const complete = modern && checkpoint.completed === true && checkpoint.success === true && checkpoint.commands.length === checkpoint.expectedCommandCount && checkpoint.expectedCommandCount > 0 && checkpoint.commands.every(({ exit }) => exit === 0 && typeof exit === 'number') && checkpoint.endIdentity === checkpoint.patchIdentity && commandMatch && artifactsMatch
   return { ok: complete && !isStaleCheckpoint(checkpoint.patchIdentity, currentIdentity), base: checkpoint.base, patchIdentity: checkpoint.patchIdentity, currentIdentity, complete }
 }
 
@@ -255,6 +282,15 @@ function gitContent(cwd, base, path) {
 export function defaultStoragePath(cwd = repositoryRoot) {
   const gitPath = execFileSync('git', ['rev-parse', '--git-path', checkpointFilename], { cwd, encoding: 'utf8' }).trim()
   return resolve(cwd, gitPath)
+}
+
+export function compactSummary(evidence, storagePath) {
+  return {
+    status: evidence.completed ? 'passed' : evidence.stale ? 'stale' : 'failed',
+    count: evidence.commands.length,
+    skipped: evidence.skipped.length,
+    artifactPath: storagePath,
+  }
 }
 
 function gitNames(args, cwd = repositoryRoot) {
@@ -281,9 +317,11 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     const existing = readCheckpoint(defaultStoragePath())
     const base = existing?.base ?? gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
     const initial = { base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }
-    const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base: initial.base }), commands: verificationCommands(), storagePath: defaultStoragePath(), resume: process.argv.includes('--resume'), base: initial.base })
+    const decisionArgument = process.argv.find((argument) => argument.startsWith('--repair-decision='))
+    const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base: initial.base }), commands: verificationCommands(), storagePath: defaultStoragePath(), resume: process.argv.includes('--resume'), base: initial.base, repairDecision: decisionArgument?.slice('--repair-decision='.length) ?? '' })
     const final = { ...initial, ...evidence }
-    console.log(JSON.stringify(final, null, 2))
+    if (process.argv.includes('--json')) console.log(JSON.stringify(final, null, 2))
+    else console.log(JSON.stringify(compactSummary(evidence, defaultStoragePath())))
     process.exitCode = evidence.stale ? 2 : evidence.commands.at(-1)?.exit ?? 0
   }
 }

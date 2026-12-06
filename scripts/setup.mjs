@@ -47,12 +47,20 @@ function ensureSqliteDatabase() {
   }
 }
 
+function configureGitHooks() {
+  if (!existsSync(resolve(root, '.git'))) return
+
+  run('git', ['config', 'core.hooksPath', '.githooks'])
+}
+
 function setup() {
   requireFile(resolve(root, 'package-lock.json'), 'root npm lockfile')
   requireFile(resolve(root, 'builder/package-lock.json'), 'builder npm lockfile')
   requireFile(resolve(demo, 'package-lock.json'), 'demo npm lockfile')
   requireFile(resolve(demo, 'composer.lock'), 'demo Composer lockfile')
   requireFile(resolve(demo, '.env.example'), 'demo environment template')
+
+  configureGitHooks()
 
   run('npm', ['ci'], resolve(root, 'builder'))
   run('npm', ['ci'], demo)

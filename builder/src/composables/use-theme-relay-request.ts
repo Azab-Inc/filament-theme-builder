@@ -2,15 +2,28 @@ import type { RelayBootstrapDto } from '@/dtos/theme-relay.dto'
 import type { ThemePairing } from '@/models/theme-import-pairing.model'
 
 type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
-type RelayRequestOptions = { requireSession?: boolean; includeSessionId?: boolean }
+type RelayRequestOptions = { requireSession?: boolean; includeSessionId?: boolean; retryOnCsrfInvalid?: boolean }
 
 export function createRelayRequest(pairing: ThemePairing, fetcher: Fetcher, now: () => number) {
+  let cachedBootstrap: RelayBootstrapDto | null = null
+  let bootstrapInFlight: Promise<RelayBootstrapDto> | null = null
+  async function getBootstrap(): Promise<RelayBootstrapDto> {
+    if (cachedBootstrap) return cachedBootstrap
+    if (bootstrapInFlight) return bootstrapInFlight
+    const pending: Promise<RelayBootstrapDto> = (async (): Promise<RelayBootstrapDto> => {
+      const response: Response = await fetcher('/local-theme/relay/bootstrap', { credentials: 'same-origin' })
+      const boot: RelayBootstrapDto = await response.json() as RelayBootstrapDto
+      if (!response.ok || boot.version !== 1 || !boot.enabled || boot.origin !== location.origin || boot.host !== location.host) throw new Error('relay_unavailable')
+      cachedBootstrap = boot
+      return boot
+    })()
+    bootstrapInFlight = pending
+    try { return await pending } catch (error) { cachedBootstrap = null; throw error } finally { if (bootstrapInFlight === pending) bootstrapInFlight = null }
+  }
   return async function request<T>(path: string, body?: object, options: RelayRequestOptions = {}): Promise<T> {
     const requireSession = options.requireSession ?? true
     if (requireSession && (!pairing.sessionId || pairing.expiresAt === null || pairing.expiresAt <= now())) throw new Error('session_disconnected')
-    const bootResponse = await fetcher('/local-theme/relay/bootstrap', { credentials: 'same-origin' })
-    const boot = await bootResponse.json() as RelayBootstrapDto
-    if (!bootResponse.ok || boot.version !== 1 || !boot.enabled || boot.origin !== location.origin || boot.host !== location.host) throw new Error('relay_unavailable')
+    const boot: RelayBootstrapDto = await getBootstrap()
     const headers = new Headers({ 'X-FTB-Tab-Key': toHex(pairing.tabKey), 'X-CSRF-TOKEN': boot.csrfToken })
     const init: RequestInit = { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', headers }
     if (body !== undefined) {
@@ -19,7 +32,12 @@ export function createRelayRequest(pairing: ThemePairing, fetcher: Fetcher, now:
     }
     const response = await fetcher(path, init)
     const result = await response.json() as T & { error?: string }
-    if (!response.ok) throw new Error(result.error ?? 'relay_unavailable')
+    if (!response.ok) {
+      const reason: string | null = response.headers.get('X-FTB-Relay-Reason')
+      if (reason === 'session_disconnected' || (reason === 'csrf_invalid' && options.retryOnCsrfInvalid)) cachedBootstrap = null
+      if (reason === 'csrf_invalid' && options.retryOnCsrfInvalid) return request<T>(path, body, { ...options, retryOnCsrfInvalid: false })
+      throw new Error(reason === 'process_unbound' ? 'process_unbound' : result.error ?? 'relay_unavailable')
+    }
     return result
   }
 }

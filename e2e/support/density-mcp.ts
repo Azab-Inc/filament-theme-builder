@@ -3,6 +3,14 @@ import type { McpToolCallResult, StdioMcpClient } from './stdio-mcp-client.model
 
 export function resultStatus(result: McpToolCallResult): Record<string, unknown> { return result.structuredContent }
 
+export async function discoverCapabilities(client: StdioMcpClient, pairingId: string): Promise<Record<string, unknown>> {
+  const operation: Record<string, unknown> = resultStatus(await client.call('local_theme_token_operation', { pairing_id: pairingId, action: 'discover' }))
+  const status: Record<string, unknown> = await waitForOperation(client, String(operation.operation_id), 'approved')
+  const envelope: Record<string, unknown> = (status.result as Record<string, unknown> | undefined) ?? status
+  const result: Record<string, unknown> = typeof envelope.json === 'string' ? JSON.parse(envelope.json) as Record<string, unknown> : envelope
+  return (result.discovery as Record<string, unknown> | undefined) ?? result
+}
+
 export async function waitForOperation(client: StdioMcpClient, operationId: string, expected: string, timeoutMs: number = 30_000): Promise<Record<string, unknown>> {
   let result: Record<string, unknown> = {}
   const deadline: number = Date.now() + timeoutMs
@@ -37,7 +45,7 @@ function safeStatus(value: unknown): string {
 }
 
 export async function pairLocalClient(page: Page, client: StdioMcpClient): Promise<string> {
-  await page.getByLabel('Theme tools').click()
+  await page.getByLabel('Theme tools', { exact: true }).click()
   await page.getByRole('button', { name: 'Pair local client' }).click()
   const pairingId: string = (await page.getByTestId('pairing-id').textContent()) ?? ''
   expect(pairingId).toMatch(/^[A-Za-z0-9_-]{16,}$/)

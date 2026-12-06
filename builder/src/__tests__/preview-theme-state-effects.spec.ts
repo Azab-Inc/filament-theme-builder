@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
@@ -34,23 +34,34 @@ describe('preview theme state effects', () => {
       { global: { plugins: [createPinia()] } },
     )
     postMessage.mockClear()
+    type PostedTheme = { theme: { foundations: { density?: string }; icons: { pack: string }; branding: { appName: string }; rawOverrides: unknown[] } }
+    const waitForPostedTheme: (matches: (message: PostedTheme) => boolean) => Promise<PostedTheme> = async (matches: (message: PostedTheme) => boolean): Promise<PostedTheme> => {
+      for (let attempt: number = 0; attempt < 50; attempt += 1) {
+        const message: PostedTheme | undefined = postMessage.mock.lastCall?.[0] as PostedTheme | undefined
+        if (message !== undefined && matches(message)) return message
+        await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 0) })
+      }
+      throw new Error('Timed out waiting for the intended preview theme message')
+    }
 
     themeStore?.setFoundation('density', 'compact')
-    await nextTick()
-    expect(postMessage.mock.lastCall?.[0].theme.foundations.density).toBe('compact')
+    const densityMessage: PostedTheme = await waitForPostedTheme((message: PostedTheme): boolean => message.theme.foundations.density === 'compact')
+    expect(densityMessage.theme.foundations.density).toBe('compact')
 
     themeStore?.setIconPack('solid')
-    await nextTick()
-    expect(postMessage.mock.lastCall?.[0].theme.icons.pack).toBe('solid')
+    const iconMessage: PostedTheme = await waitForPostedTheme((message: PostedTheme): boolean => message.theme.icons.pack === 'solid')
+    expect(iconMessage.theme.icons.pack).toBe('solid')
 
     themeStore?.setBrandingSetting('appName', 'Acme')
-    await nextTick()
-    expect(postMessage.mock.lastCall?.[0].theme.branding.appName).toBe('Acme')
+    const brandingMessage: PostedTheme = await waitForPostedTheme((message: PostedTheme): boolean => message.theme.branding.appName === 'Acme')
+    expect(brandingMessage.theme.branding.appName).toBe('Acme')
     expect(effects?.iframeSrc.value).toContain('ftb_branding=')
 
     themeStore?.setRawOverride('.fi-btn', 'color', '#0f766e')
-    await nextTick()
-    expect(postMessage.mock.lastCall?.[0].theme.rawOverrides).toEqual([
+    const rawOverrideMessage: PostedTheme = await waitForPostedTheme((message: PostedTheme): boolean => JSON.stringify(message.theme.rawOverrides) === JSON.stringify([
+      { selector: '.fi-btn', properties: { color: '#0f766e' } },
+    ]))
+    expect(rawOverrideMessage.theme.rawOverrides).toEqual([
       { selector: '.fi-btn', properties: { color: '#0f766e' } },
     ])
 

@@ -27,7 +27,11 @@ final class StdioFrameReader
 
                 return $this->takeLine($newline);
             }
-            $this->deadline ??= hrtime(true) + $this->timeoutMilliseconds * 1_000_000;
+            if ($this->buffer === '') {
+                StdioReadinessWaiter::waitIndefinitely($this->input);
+            } else {
+                $this->deadline ??= hrtime(true) + $this->timeoutMilliseconds * 1_000_000;
+            }
             $readBytes = min($this->chunkBytes, max(1, $this->maxBytes - strlen($this->buffer) + 1));
             $chunk = $this->readChunk($readBytes);
             if ($chunk === null) {
@@ -72,16 +76,18 @@ final class StdioFrameReader
 
     private function readChunk(int $readBytes): ?string
     {
-        $remaining = (int) ($this->deadline - hrtime(true));
-        StdioReadinessWaiter::wait($this->input, $remaining);
-        if (hrtime(true) >= $this->deadline) {
-            throw new RuntimeException('stdio_read_timeout');
+        if ($this->deadline !== null) {
+            $remaining = (int) ($this->deadline - hrtime(true));
+            StdioReadinessWaiter::wait($this->input, $remaining);
+            if (hrtime(true) >= $this->deadline) {
+                throw new RuntimeException('stdio_read_timeout');
+            }
         }
         $chunk = fread($this->input, max(1, $readBytes));
         if ($chunk === false) {
             throw new RuntimeException('stdio_read_failed');
         }
-        if (hrtime(true) >= $this->deadline) {
+        if ($this->deadline !== null && hrtime(true) >= $this->deadline) {
             throw new RuntimeException('stdio_read_timeout');
         }
 

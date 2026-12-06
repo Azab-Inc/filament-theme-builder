@@ -3,8 +3,105 @@ import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { applyThemeRelayIntent, parseThemeRelayIntent } from '@/utils/theme-relay-intent'
 import { createThemeRegistry } from '@/registry/theme-registry'
 import { serializeCanonicalTheme } from '@/utils/theme-serialization'
+import { readThemeRelayTarget } from '@/utils/theme-relay-read'
+import { projectFoundations } from '@/utils/foundation-projection'
+import { buildThemeRelayDiscovery } from '@/utils/theme-relay-discovery'
+import { buildThemeLockInventory } from '@/utils/theme-lock-inventory'
+import { modeTargetLockIdentity } from '@/utils/mode-target-lock-identity'
+import type { ModeLinkTarget } from '@/models/mode-link-target.model'
 
 describe('canonical relay token intents', () => {
+  it('discovers every registry semantic scope with exact target metadata', (): void => {
+    const discovery: Record<string, unknown> = buildThemeRelayDiscovery(createThemeRegistry())
+    const targets: Array<Record<string, unknown>> = discovery.semantic_targets as Array<Record<string, unknown>>
+    expect(targets.length).toBeGreaterThan(0)
+    expect(new Set(targets.map((entry: Record<string, unknown>): string => String((entry.target as Record<string, unknown>).scope)))).toEqual(new Set(['global', 'component', 'variant', 'state']))
+    for (const entry of targets) expect(entry).toMatchObject({ type: expect.any(String), modes: ['light', 'dark'], actions: ['read', 'preview', 'set', 'reset'] })
+  })
+  it('accepts a validated palette read and rejects malformed or untrusted read targets', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const valid: ReturnType<typeof parseThemeRelayIntent> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'palette-base', name: 'primary' }, mode: 'dark' }), registry)
+    expect(valid).not.toBeNull()
+    expect(parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'palette', name: 'primary' } }), registry)).toBeNull()
+    expect(parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'raw', selector: '.fi-sidebar', property: 'background-color', unsafe: 'customCss' } }), registry)).toBeNull()
+  })
+  it('resolves raw, semantic, and border targets to the exact inventory identities', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    state.rawOverrides = [{ selector: '.fi-btn', properties: { color: '#123456' } }]
+    state.borderEdges = [{ targetId: 'button.primary', controlId: 'border', edge: 'top', property: 'color', scope: 'global', value: '#123456' }]
+    const inventory: ReturnType<typeof buildThemeLockInventory> = buildThemeLockInventory(state, registry)
+    const targets: ModeLinkTarget[] = [
+      { kind: 'raw' as const, selector: '.fi-btn', property: 'color' as const },
+      { kind: 'semantic' as const, targetId: 'button.primary', controlId: 'background', scope: 'global' as const },
+      { kind: 'semantic-border' as const, targetId: 'button.primary', edge: 'top' as const, property: 'color' as const, scope: 'global' as const },
+    ]
+    for (const target of targets) {
+      const identity: string | null = modeTargetLockIdentity(state, target, 'light', registry)
+      expect(identity).not.toBeNull()
+      expect(inventory.some(({ identity: candidate }: { identity: string }): boolean => candidate === identity)).toBe(true)
+    }
+  })
+
+  it('returns effective value, mode and provenance for a valid read target', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const intent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'palette-base', name: 'primary' }, mode: 'dark' }), registry)!
+    const result: ReturnType<typeof readThemeRelayTarget> = readThemeRelayTarget(state, intent, registry, 'theme-1', 4)
+    expect(result).toMatchObject({ themeId: 'theme-1', revision: 4, mode: 'dark', effective: expect.any(String), provenance: expect.any(String) })
+  })
+
+  it('rejects an invalid batch value before a locked entry can be skipped', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    state.locks.entries.push({ identity: 'foundation.surfaces.page:light', mode: 'light', value: '#ffffff', valueType: 'color', compatibility: 'filament-5.9', source: { kind: 'explicit', path: 'surfaces.page.light' }, integrity: { algorithm: 'SHA-256', digest: 'a'.repeat(64) } })
+    const intent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [{ identity: 'foundation.surfaces.page:light', value: 'not-a-color' }] } }), registry)!
+    expect((): void => { applyThemeRelayIntent(state, intent, registry) }).toThrow('invalid_operation')
+  })
+
+  it('fails closed for over-depth, overlong, and non-finite relay values while accepting max depth', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const nested: (depth: number, leaf: unknown) => unknown = (depth: number, leaf: unknown): unknown => depth === 0 ? leaf : [nested(depth - 1, leaf)]
+    const intentFor: (value: unknown) => ReturnType<typeof parseThemeRelayIntent> = (value: unknown): ReturnType<typeof parseThemeRelayIntent> => parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [{ identity: 'foundation.radius:shared', value }] } }), registry)
+    expect(intentFor(nested(8, 'lg'))).not.toBeNull()
+    expect(intentFor(nested(9, { kind: 'secret', value: 'token' }))).toBeNull()
+    expect(intentFor(nested(8, Array.from({ length: 65 }, (): string => 'x')))).toBeNull()
+    expect(parseThemeRelayIntent('{"schemaVersion":1,"kind":"theme-intent","action":"apply-values","target":{"kind":"values","changes":[{"identity":"foundation.radius:shared","value":1e309}]}}', registry)).toBeNull()
+  })
+
+  it('materializes batch foundation edits with explicit provenance and mode-specific projection', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const intent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [
+      { identity: 'foundation.radius:shared', value: 'none' },
+      { identity: 'foundation.borderWidth:shared', value: 2 },
+      { identity: 'foundation.shadow:shared', value: 'lg' },
+      { identity: 'foundation.typography.body:shared', value: { kind: 'custom', name: 'Editorial Sans', family: 'Editorial Sans' } },
+      { identity: 'foundation.palettes.primary.shades.500:dark', value: '#123456' },
+    ] } }), registry)!
+    const candidate: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(state, intent, registry)
+    expect(candidate.foundations.explicitPaths).toEqual(expect.arrayContaining(['radius', 'borderWidth', 'shadow', 'typography.body', 'palettes.primary.dark.overrides.500']))
+    expect(projectFoundations(candidate.foundations, 'dark').mappings.some(({ id, value }: { id: string; value: string | number }): boolean => id === 'palette.primary.shades.500' && value === '#123456')).toBe(true)
+    expect(projectFoundations(candidate.foundations, 'light').mappings.some(({ id, value }: { id: string; value: string | number }): boolean => id === 'palette.primary.shades.500' && value === '#123456')).toBe(false)
+    expect(candidate.foundations.radius).toBe('none')
+    expect(candidate.foundations.borderWidth).toBe(2)
+    expect(candidate.foundations.shadow).toBe('lg')
+    expect(candidate.foundations.typography.body).toEqual({ kind: 'custom', name: 'Editorial Sans', family: 'Editorial Sans' })
+  })
+
+  it.each([
+    ['density', 'compact'], ['radius', 'lg'], ['borderWidth', 2], ['shadow', 'lg'], ['typography.body', { kind: 'custom', name: 'Editorial Sans', family: 'Editorial Sans' }], ['spacing.4', 18],
+  ] as const)('uses the canonical shared action and effective read for %s', (path: string, value: string | number | Record<string, string>): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const intent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'foundation', path }, value }), registry)!
+    const candidate: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(state, intent, registry)
+    expect(candidate.foundations.explicitPaths).toContain(path)
+    const readIntent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'foundation', path } }), registry)!
+    expect(readThemeRelayTarget(candidate, readIntent, registry, 'theme-1', 4)).toMatchObject({ mode: 'shared', effective: value, provenance: 'explicit' })
+    expect(parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target: { kind: 'foundation', path }, mode: 'dark', value }), registry)).toBeNull()
+  })
+
   it('applies lock metadata intents through the canonical lock registry', (): void => {
     const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
     const state: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()

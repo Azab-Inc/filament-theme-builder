@@ -24,6 +24,24 @@ final class LocalThemeRelayDisclosureTest extends TestCase
         $response->assertStatus(503)->assertExactJson(['error' => 'relay_unavailable']);
         self::assertStringNotContainsString('private payload', (string) $response->getContent());
     }
+
+    public function test_local_authorization_diagnostics_expose_only_a_reason_code_and_correlation_id(): void
+    {
+        config(['app.env' => 'testing', 'local-theme-relay.enabled' => true,
+            'local-theme-relay.origin' => 'http://localhost:8000', 'local-theme-relay.host' => 'localhost:8000']);
+        $this->withCredentials();
+        $bootstrap = $this->withHeader('Host', 'localhost:8000')->withHeader('Origin', 'http://localhost:8000')
+            ->get('/local-theme/relay/bootstrap');
+        $this->withCookie((string) config('session.cookie'), $bootstrap->getCookie((string) config('session.cookie'))->getValue());
+        $response = $this->withHeader('Host', 'localhost:8000')->withHeader('Origin', 'http://wrong.example.test')
+            ->withHeader('X-FTB-Tab-Key', str_repeat('a', 64))
+            ->get('/local-theme/relay/pairings/pair-1');
+
+        $response->assertForbidden()->assertExactJson(['error' => 'relay_unavailable']);
+        self::assertSame('origin_mismatch', $response->headers->get('X-FTB-Relay-Reason'));
+        self::assertMatchesRegularExpression('/^ftb-relay-[a-f0-9-]{36}$/', (string) $response->headers->get('X-FTB-Correlation-ID'));
+        self::assertStringNotContainsString('wrong.example', (string) $response->getContent());
+    }
 }
 
 final class FailingRelayStore implements RelayStore

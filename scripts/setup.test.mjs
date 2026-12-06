@@ -20,6 +20,11 @@ test('missing and empty application keys are generated', () => {
   assert.equal(hasApplicationKey('APP_NAME=Demo\n'), false)
 })
 
+test('setup installs the repository pre-commit hook path', () => {
+  assert.match(setupScript, /core\.hooksPath/)
+  assert.match(setupScript, /\.githooks/)
+})
+
 test('fresh setup runs the dedicated seeders after migrations', () => {
   const migrate = setupScript.indexOf("['artisan', 'migrate', '--force']")
   const seed = setupScript.indexOf("['artisan', 'db:seed', '--force']")

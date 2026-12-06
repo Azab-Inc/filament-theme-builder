@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { browserCommands, checkCheckpoint, computePatchIdentity, createCheckpoint, defaultStoragePath, isRelevantPath, isStaleCheckpoint, runVerification, verificationCommands } from './verification-checkpoint.mjs'
+import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultStoragePath, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands } from './verification-checkpoint.mjs'
 
 test('patch identity includes relevant tracked and untracked files but excludes docs and outputs', () => {
   const files = ['builder/src/App.vue', 'scripts/verification-checkpoint.mjs', 'docs/notes.md', 'artifacts/result.json']
@@ -21,9 +21,21 @@ test('patch identity includes relevant tracked and untracked files but excludes 
   assert.equal(isRelevantPath('builder/dist/assets/app.js'), false)
 })
 
+test('compact CLI summary retains status, count, skipped checks, and checkpoint artifact path', () => {
+  assert.deepEqual(compactSummary({ completed: true, stale: false, commands: [{ exit: 0 }], skipped: [0] }, '.git/ftb-verification-checkpoint.json'), { status: 'passed', count: 1, skipped: 1, artifactPath: '.git/ftb-verification-checkpoint.json' })
+})
+
 test('checkpoint rejects stale evidence after a meaningful source edit', () => {
   assert.equal(isStaleCheckpoint('abc', 'abc'), false)
   assert.equal(isStaleCheckpoint('abc', 'def'), true)
+})
+
+test('shared runtime infrastructure invalidates both builder and demo scopes', () => {
+  const base = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  for (const path of ['Dockerfile', 'Dockerfile.dev', 'Jenkinsfile', 'playwright.config.ts', 'scripts/verification-checkpoint.mjs']) {
+    assert.ok(scopedPaths(process.cwd(), base, 'builder').includes(path), `${path} must invalidate builder checks`)
+    assert.ok(scopedPaths(process.cwd(), base, 'demo').includes(path), `${path} must invalidate demo checks`)
+  }
 })
 
 test('identity is stable across staging, commit, and documentation/output edits but records deletions', () => {
@@ -58,7 +70,7 @@ test('identity is stable across staging, commit, and documentation/output edits 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('checkpoint state requires a complete successful latest record', () => {
+test('checkpoint state requires a complete modern successful latest record', () => {
   const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-state-'))
   try {
     execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
@@ -71,8 +83,8 @@ test('checkpoint state requires a complete successful latest record', () => {
     writeFileSync(path, JSON.stringify({ ...incomplete, completed: true, success: false, commands: [{ exit: 1 }], expectedCommandCount: 1 }))
     assert.equal(checkCheckpoint({ cwd: root, storagePath: path }).ok, false)
     writeFileSync(path, JSON.stringify({ ...incomplete, completed: true, success: true, endIdentity: incomplete.patchIdentity, commands: [{ exit: 0 }], expectedCommandCount: 1 }))
-    assert.equal(checkCheckpoint({ cwd: root, storagePath: path }).ok, true)
-    assert.match(execFileSync(process.execPath, [cli, 'check'], { cwd: root, encoding: 'utf8' }), /"ok": true/)
+    assert.equal(checkCheckpoint({ cwd: root, storagePath: path }).ok, false)
+    assert.throws(() => execFileSync(process.execPath, [cli, 'check'], { cwd: root, encoding: 'utf8' }))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -125,6 +137,50 @@ test('resume skips only successful identical checks and reruns stale or interrup
     const interrupted = runVerification({ patchIdentity: 'abc', storagePath, commands, runner: (command) => command === 'node' ? 130 : 0 })
     assert.equal(interrupted.completed, false)
     assert.equal(JSON.parse(readFileSync(storagePath, 'utf8')).completed, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('scoped resume reuses proven-independent builder or demo checks but invalidates both on shared dependencies', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-scopes-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
+    mkdirSync(join(root, 'builder/src'), { recursive: true }); mkdirSync(join(root, 'demo/app'), { recursive: true })
+    writeFileSync(join(root, 'builder/src/a.ts'), 'builder'); writeFileSync(join(root, 'demo/app/a.php'), 'demo'); writeFileSync(join(root, 'package.json'), '{}')
+    execFileSync('git', ['add', '.'], { cwd: root }); execFileSync('git', ['commit', '-qm', 'base'], { cwd: root })
+    const commands = [{ command: 'node', args: ['--version'], cwd: '.', scope: 'builder' }, { command: 'node', args: ['--version'], cwd: '.', scope: 'demo' }]
+    const initial = createCheckpoint({ cwd: root, storagePath })
+    runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, runner: () => 0 })
+    writeFileSync(join(root, 'builder/src/a.ts'), 'builder changed')
+    let reruns = 0
+    const changedIdentity = computePatchIdentity(['builder/src/a.ts', 'demo/app/a.php', 'package.json'], (path) => readFileSync(join(root, path)))
+    const builderOnly = runVerification({ cwd: root, patchIdentity: changedIdentity, currentPatchIdentity: () => changedIdentity, base: initial.base, storagePath, commands, resume: true, runner: () => { reruns += 1; return 0 } })
+    assert.equal(reruns, 1)
+    assert.deepEqual(builderOnly.skipped, [1])
+    writeFileSync(join(root, 'package.json'), '{"shared":true}')
+    reruns = 0
+    const shared = runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, resume: true, runner: () => { reruns += 1; return 0 } })
+    assert.equal(reruns, 2)
+    assert.deepEqual(shared.skipped, [])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('scope version changes and untracked source additions invalidate reuse', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-scope-version-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
+    mkdirSync(join(root, 'builder/src'), { recursive: true }); writeFileSync(join(root, 'builder/src/a.ts'), 'builder'); execFileSync('git', ['add', '.'], { cwd: root }); execFileSync('git', ['commit', '-qm', 'base'], { cwd: root })
+    const command = [{ command: 'node', args: ['--version'], cwd: '.', scope: 'builder' }]
+    const initial = createCheckpoint({ cwd: root, storagePath }); runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands: command, runner: () => 0 })
+    writeFileSync(join(root, 'builder/src/new.ts'), 'untracked')
+    let reruns = 0
+    runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands: command, resume: true, runner: () => { reruns += 1; return 0 } })
+    assert.equal(reruns, 1)
+    const checkpoint = JSON.parse(readFileSync(storagePath, 'utf8')); checkpoint.commands[0].scopeVersion = 0; writeFileSync(storagePath, JSON.stringify(checkpoint))
+    reruns = 0
+    runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands: command, resume: true, runner: () => { reruns += 1; return 0 } })
+    assert.equal(reruns, 1)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -307,12 +363,27 @@ test('resume marks the checkpoint incomplete before rerunning a previously compl
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('verification workflow persists failed repair budget and blocks a third identical retry', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-repair-budget-'))
+  const storagePath = join(root, 'checkpoint.json')
+  try {
+    const command = [{ command: process.execPath, args: ['-e', 'process.exit(7)'], cwd: '.' }]
+    const first = runVerification({ patchIdentity: 'abc', storagePath, commands: command, runner: () => 7 })
+    const second = runVerification({ patchIdentity: 'abc', storagePath, commands: command, runner: () => 7 })
+    const third = runVerification({ patchIdentity: 'abc', storagePath, commands: command, runner: () => { throw new Error('must not run') }, resume: true })
+    assert.equal(first.commands[0].exit, 7)
+    assert.equal(second.commands[0].exit, 7)
+    assert.equal(third.commands[0].reason, 'repair_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('local profile selects exact inspector and table/density journeys', () => {
   const commands = browserCommands().map(({ args }) => args.join(' ')).join('\n')
   assert.match(commands, /ftb-007-bridge\.spec\.ts.*ftb-182-unique-element-id\.spec\.ts/)
   assert.match(commands, /demo-showcase\.spec\.ts.*--grep tables showcase/)
   assert.match(commands, /theme-foundations\.spec\.ts.*--grep changes native Products, Orders, and Inventory table density immediately without requests/)
   assert.match(commands, /foundation-density-regression\.spec\.ts.*ftb-012-density-mcp\.spec\.ts/)
+  assert.match(commands, /ftb-055-topbar-mcp\.spec\.ts/)
   assert.doesNotMatch(commands, /demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
   assert.match(verificationCommands().at(-1).args.join(' '), /verification-checkpoint\.mjs browser/)
   assert.equal(verificationCommands().at(-1).resumeReusable, false)

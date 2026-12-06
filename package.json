@@ -4,10 +4,15 @@
   "scripts": {
     "setup": "npm ci && node scripts/setup.mjs",
     "dev": "concurrently --kill-others-on-fail --names builder,sail,demo-assets \"npm --prefix builder run dev -- --host 127.0.0.1 --port 5173 --strictPort\" \"cd demo && APP_PORT=${APP_PORT:-8000} ./vendor/bin/sail up\" \"npm --prefix demo run dev -- --host 127.0.0.1 --port 5174 --strictPort\"",
-    "test": "node --test scripts/setup.test.mjs scripts/compose-bootstrap.test.mjs scripts/demo-first-roadmap.test.mjs && npm --prefix builder run test:unit -- --run && npm --prefix builder run type-check && composer --working-dir=demo run test",
+    "test": "node scripts/root-contracts.mjs && node scripts/run-unit-tests.mjs && npm --prefix builder run type-check && composer --working-dir=demo run test",
     "e2e": "playwright test",
+    "type-check:e2e": "npm --prefix builder exec tsc -- --noEmit -p tsconfig.e2e.json",
     "lint:changed": "node scripts/changed-code-check.mjs",
     "verify:local": "node scripts/verification-checkpoint.mjs",
+    "verify:handoff": "node scripts/verify-handoff.mjs",
+    "check:trackers": "node scripts/check-tracker-parity.mjs",
+    "check:mcp": "node scripts/check-mcp-tools.mjs",
+    "check:mcp:profile": "node scripts/opencode-mcp-profile.mjs",
     "build": "npm --prefix builder run build && npm --prefix demo run build"
   },
   "devDependencies": {

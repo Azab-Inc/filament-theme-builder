@@ -13,6 +13,7 @@ import type { BorderEdgeOverride } from '@/models/border-edge.model'
 import { paddingContextIdentity, paddingRecordContext } from '@/utils/padding-identity'
 import { borderEdgeIdentity } from '@/utils/border-edge-validation'
 import { rawSelectorDigest, semanticLockIdentity, paddingLockIdentity, borderLockIdentity } from '@/utils/theme-lock-adapters'
+import { resolvePaletteShade } from '@/utils/theme-store-palettes'
 import { resolvePadding } from '@/utils/padding-resolver'
 import { resolveThemeValue } from '@/utils/theme-resolver'
 import { toLegacyTheme } from '@/utils/theme-store-helpers'
@@ -46,7 +47,7 @@ export function buildThemeLockInventory(state: ThemeStateCurrent, registry?: Fil
     add(value.base, `foundations.palettes.${palette}.base`, 'foundation', 'light', value, entries)
     for (const shade of PALETTE_SHADES) add(value.shades[shade], `foundations.palettes.${palette}.shades.${shade}`, 'foundation', 'light', value, entries)
     add(value.dark?.base ?? value.base, `foundations.palettes.${palette}.base`, 'foundation', 'dark', value, entries)
-    for (const shade of PALETTE_SHADES) add(value.dark?.shades?.[shade] ?? value.shades[shade], `foundations.palettes.${palette}.shades.${shade}`, 'foundation', 'dark', value, entries)
+    for (const shade of PALETTE_SHADES) add(resolvePaletteShade(value, shade, 'dark'), `foundations.palettes.${palette}.shades.${shade}`, 'foundation', 'dark', value, entries)
   }
   for (const key of Object.keys(state.foundations.spacing).sort()) add(state.foundations.spacing[key], `foundations.spacing.${key}`, 'foundation', 'shared', state.foundations.spacing, entries)
   for (const token of Object.keys(state.foundations.userTokens?.colors ?? {}).sort()) collect(state.foundations.userTokens?.colors[token], `foundations.userTokens.colors.${token}`, 'foundation', entries)

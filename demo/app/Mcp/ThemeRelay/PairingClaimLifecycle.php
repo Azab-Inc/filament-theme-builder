@@ -23,6 +23,15 @@ final class PairingClaimLifecycle
                 || ! hash_equals($pair['tabKeyHash'], $hash) || $pair['expiresAt'] <= $this->clock->now()) {
                 return null;
             }
+            $existing = $this->reader->read('claim-'.$id);
+            if (is_array($existing) && ($existing['expiresAt'] ?? 0) > $this->clock->now()) {
+                if (($existing['pairingId'] ?? null) !== $id || ($existing['processId'] ?? null) !== ($pair['processId'] ?? null)
+                    || ($existing['sessionId'] ?? null) !== $sessionId || ! is_string($existing['claimId'] ?? null)) {
+                    return null;
+                }
+
+                return ['claimId' => $existing['claimId'], 'expiresAt' => $existing['expiresAt']];
+            }
             $claimId = bin2hex(random_bytes(32));
             $expires = $pair['expiresAt'];
             $claim = ['claimId' => $claimId, 'pairingId' => $id, 'processId' => $pair['processId'],

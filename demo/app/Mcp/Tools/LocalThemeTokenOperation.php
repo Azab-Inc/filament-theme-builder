@@ -15,13 +15,13 @@ final class LocalThemeTokenOperation extends LocalThemeTool
 {
     protected string $name = 'local_theme_token_operation';
 
-    protected string $description = 'Discover, read, preview, set, reset, link, unlink, create, update, or remove supported theme targets through the paired browser domain boundary.';
+    protected string $description = 'Discover or perform one supported theme operation through the paired browser domain boundary. Async read and mutation responses return one operation_id: reuse that exact ID with local_theme_operation_status, wait while pending, never issue duplicates, and continue only after approved or rejected with the returned next step.';
 
     public function schema(JsonSchema $schema): array
     {
         return [
             'pairing_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->required(),
-            'action' => $schema->string()->enum(['discover', 'read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'])->required(),
+            'action' => $schema->string()->enum(['discover', 'read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'apply-values'])->required(),
             'target' => $schema->object(),
             'mode' => $schema->string()->enum(['light', 'dark']),
             'value' => $schema->anyOf(fn (JsonSchema $schema): array => [$schema->string()->max(512), $schema->boolean()]),
@@ -37,28 +37,30 @@ final class LocalThemeTokenOperation extends LocalThemeTool
             $pairing = $this->boundedString($input['pairing_id'] ?? null, 120);
             $this->authorize($pairing);
             $action = $this->boundedString($input['action'] ?? null, 16);
+            $actions = ['discover', 'read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'apply-values'];
+            if (! in_array($action, $actions, true)) {
+                throw new \InvalidArgumentException('invalid_action');
+            }
             if ($action === 'discover') {
-                return [
-                    'target_kinds' => ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding'],
-                    'panel_branding_targets' => [['setting' => 'topNavigation', 'values' => [null, true, false], 'actions' => ['read', 'preview', 'set', 'reset']]],
-                    'foundation_targets' => [['path' => 'density', 'scope' => 'shared', 'values' => ['compact', 'default', 'spacious'], 'actions' => ['read', 'preview', 'set', 'reset']]],
-                    'actions' => ['read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'],
-                    'border_targets' => [
-                        ['id' => 'table.header', 'selectors' => ['.fi-ta-header'], 'sides' => ['top', 'right', 'bottom', 'left'], 'properties' => ['width', 'color', 'style'], 'units' => ['width' => 'px', 'color' => 'css-color', 'style' => ['none', 'solid', 'dashed', 'dotted', 'double']], 'ring_backed' => false],
-                        ['id' => 'table.container', 'selectors' => ['.fi-ta-ctn'], 'sides' => ['top', 'right', 'bottom', 'left'], 'properties' => ['width', 'color', 'style'], 'units' => ['width' => 'px', 'color' => 'css-color', 'style' => ['none', 'solid', 'dashed', 'dotted', 'double']], 'ring_backed' => true],
-                        ['id' => 'form.product-name', 'selectors' => ['.fi-input-wrp'], 'sides' => ['top', 'right', 'bottom', 'left'], 'properties' => ['width', 'color', 'style'], 'units' => ['width' => 'px', 'color' => 'css-color', 'style' => ['none', 'solid', 'dashed', 'dotted', 'double']], 'ring_backed' => true],
-                        ['id' => 'surface.section', 'selectors' => ['.fi-section'], 'sides' => ['top', 'right', 'bottom', 'left'], 'properties' => ['width', 'color', 'style'], 'units' => ['width' => 'px', 'color' => 'css-color', 'style' => ['none', 'solid', 'dashed', 'dotted', 'double']], 'ring_backed' => true],
-                        ['id' => 'surface.card', 'selectors' => ['.fi-ta-ctn'], 'sides' => ['top', 'right', 'bottom', 'left'], 'properties' => ['width', 'color', 'style'], 'units' => ['width' => 'px', 'color' => 'css-color', 'style' => ['none', 'solid', 'dashed', 'dotted', 'double']], 'ring_backed' => true],
-                    ],
-                    'border_read_fields' => ['targetId', 'edge', 'property', 'scope', 'effectiveValues', 'provenance', 'explicit'],
-                    'read_boundary' => 'local_theme_export',
-                    'mutation_boundary' => 'browser_theme_intent_preview_revision_grant',
-                ];
+                $payload = json_encode(['schemaVersion' => 1, 'kind' => 'theme-discovery'], JSON_THROW_ON_ERROR);
+                $operation = app(OperationStore::class)->create('export', $pairing, $this->scope->processId, hash('sha256', $payload));
+                if (! app(OperationPayloadLifecycle::class)->publish($operation, $pairing, $this->scope->processId, $payload, 'filament-theme-intent.json', 'Discover theme capabilities')) {
+                    throw new \RuntimeException('pairing_required');
+                }
+
+                return ['operation_id' => $operation, 'kind' => 'export', 'status' => 'pending'];
             }
             $target = $input['target'] ?? null;
             if ($action === 'read') {
+                if (! is_array($target)) {
+                    throw new \InvalidArgumentException('invalid_target');
+                }
                 $theme = $this->boundedString($input['theme_id'] ?? null, 120);
-                $operation = app(OperationStore::class)->create('export', $pairing, $this->scope->processId, hash('sha256', 'export:'.$pairing.':'.$theme), $theme);
+                $payload = json_encode(['schemaVersion' => 1, 'kind' => 'theme-intent', 'action' => 'read', 'target' => $target, ...(array_key_exists('mode', $input) ? ['mode' => $input['mode']] : [])], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+                $operation = app(OperationStore::class)->create('export', $pairing, $this->scope->processId, hash('sha256', $payload), $theme);
+                if (! app(OperationPayloadLifecycle::class)->publish($operation, $pairing, $this->scope->processId, $payload, 'filament-theme-intent.json', 'Read theme value')) {
+                    throw new \RuntimeException('pairing_required');
+                }
 
                 return ['operation_id' => $operation, 'kind' => 'export', 'status' => 'pending', 'target' => $target];
             }

@@ -4,7 +4,7 @@ import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
 
 export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' }
-export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && target.setting === 'topNavigation' }
+export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && (target.setting === 'topNavigation' || target.setting === 'topbar') }
 export function isTokenTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'user-color' | 'user-palette' }> {
   if ((target.kind !== 'user-color' && target.kind !== 'user-palette') || !/^[a-z][a-z0-9-]{0,31}$/.test(target.name)) return false
    const keys: string[] = Object.keys(target)
@@ -26,13 +26,15 @@ export function supportedTargetForAction(action: ThemeRelayIntent['action'], tar
   return target.kind !== 'user-palette'
 }
 function isRelayValue(value: unknown, depth: number = 0): boolean {
-  if (depth > 8 || value === null || typeof value === 'string' || typeof value === 'boolean') return true
+  if (depth > 8) return false
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true
   if (typeof value === 'number') return Number.isFinite(value)
   if (Array.isArray(value)) return value.length <= 64 && value.every((entry: unknown): boolean => isRelayValue(entry, depth + 1))
   return typeof value === 'object' && value !== null && Object.keys(value).length <= 64 && Object.values(value).every((entry: unknown): boolean => isRelayValue(entry, depth + 1))
 }
 export function isDensityValue(value: unknown): value is Density { return value === 'compact' || value === 'default' || value === 'spacious' }
 export function isDensityTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'foundation' }> { return target.kind === 'foundation' && target.path === 'density' && Object.keys(target).length === 2 }
+export function isSharedFoundationPath(path: string): boolean { return path === 'density' || path === 'radius' || path === 'borderWidth' || path === 'shadow' || path.startsWith('typography.') || path.startsWith('spacing.') }
 export function isDensityAction(action: ThemeRelayIntent['action']): boolean { return action === 'read' || action === 'set' || action === 'reset' }
 export function validDensityRelayIntent(action: ThemeRelayIntent['action'], target: ThemeRelayIntent['target'], value: unknown): boolean {
   if (!isDensityTarget(target)) return true

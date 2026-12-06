@@ -24,4 +24,12 @@ final class RelayV5BoundaryTest extends TestCase
             'version' => 1, 'filename' => 'filament-theme.json', 'schemaVersion' => 5, 'json' => '{}',
         ]));
     }
+
+    public function test_export_diagnostic_metadata_is_sibling_data_not_import_json(): void
+    {
+        self::assertTrue(OperationResultValidator::valid('export', [
+            'version' => 1, 'filename' => 'filament-theme.json', 'schemaVersion' => 10, 'json' => '{"schemaVersion":10}',
+            'borderRead' => [['targetId' => 'table.header']],
+        ]));
+    }
 }

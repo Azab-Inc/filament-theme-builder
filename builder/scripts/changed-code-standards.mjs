@@ -43,6 +43,38 @@ export function validateChangedTypeScript(filename, source, baseline = defaultBa
   return current
 }
 
+export function validatePlaywrightLocators(filename, source) {
+  if (!filename.startsWith('e2e/') || !filename.endsWith('.ts')) return []
+  const file = parseSourceFile(filename, source)
+  const violations = []
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'getByLabel') {
+      const label = node.arguments[0]
+      const options = node.arguments[1]
+      if (label && isStaticString(label) && !hasExactOption(options)) {
+        const name = ts.isStringLiteral(label) || ts.isNoSubstitutionTemplateLiteral(label) ? label.text : '<dynamic>'
+        violations.push(`Changed E2E locator requires { exact: true }: getByLabel('${name}') in ${filename}`)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return violations
+}
+
+function isStaticString(node) {
+  return ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
+}
+
+function hasExactOption(node) {
+  if (!node || !ts.isObjectLiteralExpression(node)) return false
+  return node.properties.some((property) => ts.isPropertyAssignment(property) && propertyName(property.name) === 'exact' && property.initializer.kind === ts.SyntaxKind.TrueKeyword)
+}
+
+function propertyName(node) {
+  return ts.isIdentifier(node) || ts.isStringLiteral(node) ? node.text : undefined
+}
+
 export function getChangedPaths(baseRef = process.env.FTB_BASE_REF || 'HEAD^', cwd = repositoryRoot) {
   const branchPaths = safeGitNames(['diff', '--name-only', '--diff-filter=ACMRD', `${resolveBaseRef(baseRef, cwd)}...HEAD`], cwd)
   const worktreePaths = [
@@ -68,6 +100,7 @@ export function runStandardsGuard() {
     } catch (error) {
       violations.push(error instanceof Error ? error.message : String(error))
     }
+    violations.push(...validatePlaywrightLocators(filename, current))
   }
   if (violations.length) throw new Error(`Changed-code standards violations:\n${violations.join('\n')}`)
   console.log(`Checked ${names.length} changed builder TypeScript file(s) with the TypeScript compiler API.`)

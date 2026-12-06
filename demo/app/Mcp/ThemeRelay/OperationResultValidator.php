@@ -30,7 +30,10 @@ final class OperationResultValidator
             return self::hasKeys($result, ['version', 'result']) && $result['version'] === 1 && is_array($result['result']);
         }
 
-        return in_array($kind, ['export', 'padding-read'], true) && self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json'])
+        $exportKeysValid = $kind === 'export' && (self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json']) || self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json', 'borderRead']))
+            && (! array_key_exists('borderRead', $result) || is_array($result['borderRead']));
+
+        return ($exportKeysValid || $kind === 'padding-read' && self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json']))
             && $result['version'] === 1
              && $result['filename'] === 'filament-theme.json' && in_array($result['schemaVersion'], [4, 5, 6, 7, 8, 9, 10], true)
             && is_string($result['json']) && strlen($result['json']) <= RelayLimits::MAX_THEME_BYTES

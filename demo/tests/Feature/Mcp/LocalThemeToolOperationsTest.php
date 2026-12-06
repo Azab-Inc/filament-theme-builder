@@ -104,13 +104,55 @@ final class LocalThemeToolOperationsTest extends LocalThemeToolTestCase
     {
         $this->approved('pair-top-navigation', 'session-top-navigation');
         LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => 'pair-top-navigation', 'action' => 'discover'])
-            ->assertStructuredContent(fn ($json) => $json->where('target_kinds.0', 'semantic')->etc());
+            ->assertStructuredContent(fn ($json) => $json->where('kind', 'export')->where('status', 'pending')->has('operation_id')->etc());
         LocalThemeServer::tool(LocalThemeTokenOperation::class, [
             'pairing_id' => 'pair-top-navigation', 'action' => 'set',
             'target' => ['kind' => 'panel-branding', 'setting' => 'topNavigation'], 'value' => true,
         ])->assertStructuredContent(fn ($json) => $json->where('kind', 'import')->where('status', 'pending')->etc());
-        $id = $this->operationId();
-        self::assertStringContainsString('panel-branding', (string) app(RelayStore::class)->read('payload-'.$id));
+        $payloads = array_map(fn (string $key): ?string => app(RelayStore::class)->read('payload-'.substr($key, strlen('operation-'))), app(RelayStore::class)->keys('operation-'));
+        self::assertContains('{"schemaVersion":1,"kind":"theme-discovery"}', $payloads);
+    }
+
+    public function test_untrusted_target_is_staged_only_for_browser_registry_validation(): void
+    {
+        $this->approved('pair-actionable-validation', 'session-actionable-validation');
+
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, [
+            'pairing_id' => 'pair-actionable-validation',
+            'action' => 'set',
+            'target' => ['kind' => 'palette', 'name' => 'primary'],
+            'value' => '#123456',
+        ])->assertStructuredContent(fn ($json) => $json->where('kind', 'import')->where('status', 'pending')->etc());
+
+        self::assertCount(1, app(RelayStore::class)->keys('operation-'));
+    }
+
+    public function test_malformed_read_target_is_not_treated_as_an_export_request(): void
+    {
+        $this->approved('pair-malformed-read', 'session-malformed-read');
+
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, [
+            'pairing_id' => 'pair-malformed-read',
+            'action' => 'read',
+            'target' => ['kind' => 'palette', 'name' => 'primary'],
+            'mode' => 'dark',
+            'theme_id' => 'theme-1',
+        ])->assertStructuredContent(fn ($json) => $json->where('kind', 'export')->where('status', 'pending')->etc());
+
+        self::assertCount(1, app(RelayStore::class)->keys('operation-'));
+    }
+
+    public function test_valid_read_target_is_staged_for_the_browser_registry(): void
+    {
+        $this->approved('pair-valid-read', 'session-valid-read');
+
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, [
+            'pairing_id' => 'pair-valid-read',
+            'action' => 'read',
+            'target' => ['kind' => 'palette-base', 'name' => 'primary'],
+            'mode' => 'dark',
+            'theme_id' => 'theme-1',
+        ])->assertStructuredContent(fn ($json) => $json->where('kind', 'export')->where('status', 'pending')->where('target.kind', 'palette-base')->etc());
     }
 
     private function approved(string $id, string $session): void
@@ -122,6 +164,8 @@ final class LocalThemeToolOperationsTest extends LocalThemeToolTestCase
 
     private function operationId(): string
     {
-        return substr(app(RelayStore::class)->keys('operation-')[0], strlen('operation-'));
+        $keys = app(RelayStore::class)->keys('operation-');
+
+        return substr($keys[count($keys) - 1], strlen('operation-'));
     }
 }

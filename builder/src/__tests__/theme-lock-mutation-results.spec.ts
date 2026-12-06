@@ -62,4 +62,12 @@ describe('central theme mutation result owner', (): void => {
     const entry: (typeof store.theme.locks.entries)[number] | undefined = store.theme.locks.entries.find(({ identity: candidate }: { identity: string }): boolean => candidate === identity)
     expect(entry?.value).toBe('#123456')
   })
+
+  it('applies an unlocked dark palette shade while a light shade is locked', async (): Promise<void> => {
+    const store: ReturnType<typeof useThemeStore> = useThemeStore()
+    expect((await store.lockValue('foundation.palettes.primary.shades.500:light')).ok).toBe(true)
+    const result: ReturnType<typeof store.applyRelayIntent> = store.applyRelayIntent({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [{ identity: 'foundation.palettes.primary.shades.500:light', value: '#abcdef' }, { identity: 'foundation.palettes.primary.shades.500:dark', value: '#123456' }] } })
+    expect(result.ok).toBe(true)
+    expect(store.lastMutationResult.applied).toContain('foundation.palettes.primary.shades.500:dark')
+  })
 })

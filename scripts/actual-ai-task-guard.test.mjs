@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+
+const { reserveTaskAttempt } = await import('./actual-ai-task-guard.mjs')
+const { default: plugin } = await import('./actual-ai-task-plugin.mjs')
+
+test('OpenCode plugin exposes hooks and blocks reworded dispatches for the same goal', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-task-plugin-'))
+  const oldPath = process.env.FTB_ACTUAL_AI_GUARD_PATH
+  const oldGoal = process.env.FTB_ACTUAL_AI_GOAL
+  const oldScenario = process.env.FTB_ACTUAL_AI_SCENARIO_ID
+  try {
+    process.env.FTB_ACTUAL_AI_GUARD_PATH = join(root, 'budget.json')
+    process.env.FTB_ACTUAL_AI_GOAL = 'FTB-055 actual MCP goal'
+    process.env.FTB_ACTUAL_AI_SCENARIO_ID = 'ftb-055-build-existing-theme'
+    const hooks = await plugin({})
+    assert.equal(typeof hooks['tool.execute.before'], 'function')
+    const invoke = (prompt) => hooks['tool.execute.before']({ tool: 'task' }, { args: { subagent_type: 'luna56', prompt } })
+    await invoke('First wording')
+    await invoke('Second wording')
+  await assert.rejects(invoke('Third wording'), /task_acceptance_budget_exhausted/)
+  } finally {
+    if (oldPath === undefined) delete process.env.FTB_ACTUAL_AI_GUARD_PATH
+    else process.env.FTB_ACTUAL_AI_GUARD_PATH = oldPath
+    if (oldGoal === undefined) delete process.env.FTB_ACTUAL_AI_GOAL
+    else process.env.FTB_ACTUAL_AI_GOAL = oldGoal
+    if (oldScenario === undefined) delete process.env.FTB_ACTUAL_AI_SCENARIO_ID
+    else process.env.FTB_ACTUAL_AI_SCENARIO_ID = oldScenario
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('actual AI task guard allows two attempts then blocks the third', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-guard-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'FTB-055 actual MCP goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'FTB-055 actual MCP goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'FTB-055 actual MCP goal' }).reason, 'task_acceptance_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('actual AI task guard rejects corrupt state and explicit decision is only an explicit unblock', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-guard-corrupt-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    writeFileSync(statePath, '{broken')
+    assert.throws(() => reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'FTB-055 actual MCP goal' }), /actual_ai_task_guard_corrupt/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('stable scenario ids ignore goal wording; only a one-use authorization adds finite allowance', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-stable-goal-'))
+  const statePath = join(root, 'budget.json')
+  try {
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'stable-goal', failure: 'spawn' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'renamed-goal', failure: 'spawn' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'renamed-goal', failure: 'spawn' }).allowed, false)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'renamed-goal', failure: 'spawn', authorizationId: 'auth-1', addedAllowance: 1 }).reason, 'task_explicit_allowance')
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'renamed-goal', failure: 'spawn', authorizationId: 'auth-1', addedAllowance: 1 }).allowed, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('cancelled and corrupt dispatches consume the same bounded reservation and never spawn a third attempt', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-cancelled-'))
+  const statePath = join(root, 'budget.json')
+  try {
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'cancel-goal', failure: 'cancelled' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'cancel-goal', failure: 'cancelled' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'cancel-goal', failure: 'cancelled' }).allowed, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('malformed scoped counters fail closed instead of being normalized into a fresh budget', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-malformed-ledger-'))
+  const statePath = join(root, 'budget.json')
+  try {
+    writeFileSync(statePath, JSON.stringify({ version: 1, entries: { 'scoped:goal': { kind: 'scoped', attempts: -1, failures: { spawn: 0 } } } }))
+    assert.throws(() => reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'goal', failure: 'spawn' }), /actual_ai_task_guard_corrupt/)
+    writeFileSync(statePath, JSON.stringify({ version: 1, entries: { 'scoped:goal': { kind: 'scoped', attempts: 1, failures: { spawn: Number.NaN } } } }))
+    assert.throws(() => reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'goal', failure: 'spawn' }), /actual_ai_task_guard_corrupt/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('renamed goals cannot bypass a migrated exhausted historical alias or unknown scenario ids', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-alias-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    const historicalGoal = 'Use the native Filament Theme Builder MCP tools to create one theme with cyan, dark page, radius, and border-width values; the user reviews each browser proposal before confirmation, then verify persistence and rendering.'
+    writeFileSync(statePath, JSON.stringify({ version: 1, entries: { [`scoped:${historicalGoal}`]: { kind: 'scoped', attempts: 2, failures: { dispatch: 2 } } } }))
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-055-build-existing-theme', goal: 'renamed-goal' }).reason, 'task_acceptance_budget_exhausted')
+    assert.throws(() => reserveTaskAttempt({ statePath, scenarioId: 'renamed-goal', goal: 'renamed-goal' }), /actual_ai_task_scenario_unknown/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

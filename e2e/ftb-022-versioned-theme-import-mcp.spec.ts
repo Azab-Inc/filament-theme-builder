@@ -28,23 +28,27 @@ async function browserStorage(page: import('@playwright/test').Page): Promise<st
 
 async function currentThemeAsLegacySidebarImport(page: import('@playwright/test').Page): Promise<Buffer> {
   const legacyTheme: string = await page.evaluate((): string => {
-    const entry: string | undefined = Object.values(localStorage).find((value: string): boolean => value.includes('"schemaVersion":9'))
+    const activeId: string = localStorage.getItem('ftb-theme-active') ?? ''
+    const entry: string | undefined = localStorage.getItem(`ftb-theme:${activeId}`) ?? localStorage.getItem('ftb-theme') ?? Object.values(localStorage).find((value: string): boolean => value.includes('"schemaVersion":10'))
     if (!entry) throw new Error('Could not find the current theme in browser storage')
     const stored: Record<string, unknown> = JSON.parse(entry)
     const candidates: Array<Record<string, unknown> | undefined> = [stored, stored.theme as Record<string, unknown> | undefined, (stored.theme as Record<string, unknown> | undefined)?.theme as Record<string, unknown> | undefined]
-    const current: Record<string, unknown> | undefined = candidates.find((candidate: Record<string, unknown> | undefined): boolean => candidate?.schemaVersion === 9 && typeof candidate.branding === 'object' && typeof candidate.foundations === 'object')
+    const current: Record<string, unknown> | undefined = candidates.find((candidate: Record<string, unknown> | undefined): boolean => candidate?.schemaVersion === 10 && typeof candidate.branding === 'object' && typeof candidate.foundations === 'object')
     if (!current) throw new Error('Could not find a canonical current theme in browser storage')
     const branding: Record<string, unknown> = { ...(current.branding as Record<string, unknown>), sidebar: 'top-navigation' }
+    delete branding.topbar
     delete branding.topNavigation
     delete branding.explicitSettings
-    return JSON.stringify({ ...current, schemaVersion: 8, branding })
+    const legacy: Record<string, unknown> = { ...current, schemaVersion: 8, branding }
+    delete legacy.locks
+    return JSON.stringify(legacy)
   })
   return Buffer.from(legacyTheme)
 }
 
-test('browser import previews before creating a fresh local theme', async ({ page }) => {
+test('browser import previews before creating a fresh local theme', async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
   await page.goto(builderBaseUrl)
-  await page.getByLabel('Theme tools').click()
+  await page.getByLabel('Theme tools', { exact: true }).click()
   await expect(page.getByRole('button', { name: 'Import theme' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Pair local client/i })).toBeEnabled()
   const activeBefore = await page.locator('[data-active-theme-name]').textContent()
@@ -52,7 +56,7 @@ test('browser import previews before creating a fresh local theme', async ({ pag
   const storageBeforeCancel = await browserStorage(page)
   await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
-  await page.getByLabel('Theme JSON file').setInputFiles('e2e/fixtures/theme-import/v1.json')
+  await page.getByLabel('Theme JSON file', { exact: true }).setInputFiles('e2e/fixtures/theme-import/v1.json')
   const preview: Locator = page.getByRole('dialog', { name: 'Import preview' })
   await expect(preview).toBeVisible()
   await expect(preview).toContainText('v1.json')
@@ -70,7 +74,7 @@ test('browser import previews before creating a fresh local theme', async ({ pag
   const storageBeforeInvalidFile = await browserStorage(page)
   await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
-  await page.getByLabel('Theme JSON file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{') })
+  await page.getByLabel('Theme JSON file', { exact: true }).setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{') })
   const importError = page.getByRole('alert')
   await expect(importError).toBeVisible()
   await expect(importError).toHaveText(/\S+/)
@@ -80,11 +84,46 @@ test('browser import previews before creating a fresh local theme', async ({ pag
 
   await openTools(page)
   await page.getByRole('button', { name: 'Import theme' }).click()
-  await page.getByLabel('Theme JSON file').setInputFiles('e2e/fixtures/theme-import/v1.json')
+  await page.getByLabel('Theme JSON file', { exact: true }).setInputFiles('e2e/fixtures/theme-import/v1.json')
   await expect(page.getByRole('dialog', { name: 'Import preview' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Theme name' }).fill('Imported confirmed')
   await page.getByRole('button', { name: 'Confirm import' }).click()
   await expect(page.locator('[data-active-theme-name]')).toHaveText('Imported confirmed')
+})
+
+test('canonical imports warn about missing provenance and custom generated shades without applying them', async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
+  await page.goto(builderBaseUrl)
+  const activeBefore: string = await page.locator('[data-active-theme-name]').textContent() ?? ''
+  const storageBefore: string = await browserStorage(page)
+  const payload: string = await page.evaluate((): string => {
+    const activeId: string = localStorage.getItem('ftb-theme-active') ?? ''
+    const entry: string | undefined = localStorage.getItem(`ftb-theme:${activeId}`) ?? localStorage.getItem('ftb-theme') ?? Object.values(localStorage).find((value: string): boolean => value.includes('"schemaVersion":10'))
+    if (!entry) throw new Error('Could not find canonical theme')
+    const stored: Record<string, unknown> = JSON.parse(entry)
+    const candidates: Array<Record<string, unknown> | undefined> = [stored, stored.theme as Record<string, unknown> | undefined, (stored.theme as Record<string, unknown> | undefined)?.theme as Record<string, unknown> | undefined]
+    const current: Record<string, unknown> = candidates.find((candidate: Record<string, unknown> | undefined): boolean => candidate?.schemaVersion === 10 && typeof candidate.foundations === 'object') ?? ((): never => { throw new Error('Could not find canonical theme') })()
+    const foundations: Record<string, unknown> = structuredClone(current.foundations) as Record<string, unknown>
+    foundations.radius = 'sm'
+    foundations.explicitPaths = (foundations.explicitPaths as string[]).filter((path: string): boolean => path !== 'radius')
+    const palettes: Record<string, Record<string, unknown>> = foundations.palettes as Record<string, Record<string, unknown>>
+    const primary: Record<string, unknown> = palettes.primary
+    primary.shades = { ...(primary.shades as Record<string, string>), 500: '#010203' }
+    primary.overrides = {}
+    return JSON.stringify({ ...current, foundations })
+  })
+  await page.getByLabel('Theme tools', { exact: true }).click()
+  await page.getByRole('button', { name: 'Import theme' }).click()
+  await page.getByLabel('Theme JSON file', { exact: true }).setInputFiles({ name: 'canonical-warning.json', mimeType: 'application/json', buffer: Buffer.from(payload) })
+  const preview: Locator = page.getByRole('dialog', { name: 'Import preview' })
+  await expect(preview).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Import warnings' })).toContainText('radius')
+  await expect(page.getByRole('region', { name: 'Import warnings' })).toContainText('primary palette shade 500')
+  await expect(page.getByRole('button', { name: 'Confirm import' })).toBeVisible()
+  await expect(page.locator('[data-active-theme-name]')).toHaveText(activeBefore)
+  expect(await browserStorage(page)).toBe(storageBefore)
+  await page.getByRole('button', { name: 'Cancel import' }).click()
+  await expect(preview).toBeHidden()
+  expect(await browserStorage(page)).toBe(storageBefore)
 })
 
 test('legacy top-navigation imports become a usable sidebar when disabled and export the resolved value', async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
@@ -92,16 +131,16 @@ test('legacy top-navigation imports become a usable sidebar when disabled and ex
   const tour: Locator = page.locator('.driver-popover:visible')
   if (await tour.count()) await tour.getByRole('button', { name: 'Skip tour' }).click()
   const legacyImport: Buffer = await currentThemeAsLegacySidebarImport(page)
-  await page.getByLabel('Theme tools').click()
+  await page.getByLabel('Theme tools', { exact: true }).click()
   await page.getByRole('button', { name: 'Import theme' }).click()
-  await page.getByLabel('Theme JSON file').setInputFiles({ name: 'legacy-v8-top-navigation.json', mimeType: 'application/json', buffer: legacyImport })
+  await page.getByLabel('Theme JSON file', { exact: true }).setInputFiles({ name: 'legacy-v8-top-navigation.json', mimeType: 'application/json', buffer: legacyImport })
   const preview: Locator = page.getByRole('dialog', { name: 'Import preview' })
   await expect(preview).toContainText('8 → 9')
   await page.getByRole('textbox', { name: 'Theme name' }).fill('Legacy sidebar import')
   await page.getByRole('button', { name: 'Confirm import' }).click()
 
   await page.getByRole('tab', { name: 'Foundations', exact: true }).click()
-  const topNavigation: Locator = page.getByRole('tabpanel', { name: 'Foundations' }).getByLabel('Top navigation')
+  const topNavigation: Locator = page.getByRole('tabpanel', { name: 'Foundations' }).getByLabel('Top navigation', { exact: true })
   await expect(topNavigation).toHaveValue('enabled')
   await topNavigation.selectOption('disabled')
 
@@ -121,7 +160,7 @@ test('legacy top-navigation imports become a usable sidebar when disabled and ex
   expect(output).toContain('->topNavigation(false)')
 })
 
-test('real ftb:mcp import previews, cancels, rejects stale state, confirms once, and revokes', async ({ page }) => {
+test('real ftb:mcp import previews, cancels, rejects stale state, confirms once, and revokes', async ({ page }: { page: import('@playwright/test').Page }): Promise<void> => {
   test.skip(process.env.COMPOSE_E2E !== '1', 'Real MCP integration requires the Compose demo-php service.')
   test.setTimeout(150_000)
   const client = await startStdioMcpClient(composeLocalThemeCommand)
@@ -131,7 +170,7 @@ test('real ftb:mcp import previews, cancels, rejects stale state, confirms once,
     expect((await client.initialize()).protocolVersion).toBe('2025-11-25')
     expect(await client.listTools()).toEqual(expect.arrayContaining(['local_theme_pair', 'local_theme_import_preview', 'local_theme_operation_status']))
     await page.goto(builderBaseUrl)
-    await page.getByLabel('Theme tools').click()
+    await page.getByLabel('Theme tools', { exact: true }).click()
     const themesBefore = await localThemeCollection(page)
     const storageBefore = await browserStorage(page)
     await page.getByRole('button', { name: 'Pair local client' }).click()
@@ -173,11 +212,15 @@ test('real ftb:mcp import previews, cancels, rejects stale state, confirms once,
       pairing_id: pairingId, raw_json: rawJson, filename: 'filament-theme.json', proposed_name: 'Stale live import',
     }))
     await expect(preview).toBeVisible({ timeout: 20_000 })
-    await page.locator('#toolbar-primary-color').fill('#0f766e')
+    await page.locator('#toolbar-primary-color').evaluate((element: HTMLInputElement, value: string): void => { element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })); element.dispatchEvent(new Event('change', { bubbles: true })) }, '#0f766e')
+    await expect.poll(async (): Promise<string> => page.evaluate((): string => {
+      const activeId: string = localStorage.getItem('ftb-theme-active') ?? ''
+      return localStorage.getItem(`ftb-theme:${activeId}`) ?? ''
+    })).toContain('#0f766e')
     await page.getByRole('button', { name: 'Confirm import' }).click()
-    await expect(page.getByRole('alert')).toContainText(/stale/i)
     await expect.poll(async () => status(await client.call('local_theme_operation_status', { operation_id: stale.operation_id })))
       .toMatchObject({ status: 'rejected', error_category: 'stale_revision' })
+    await expect(page.getByRole('alert')).toContainText(/stale/i)
     expect(await localThemeCollection(page)).toEqual(themesBefore)
     await page.getByRole('button', { name: 'Cancel import' }).click()
 
@@ -209,6 +252,7 @@ test('real ftb:mcp import previews, cancels, rejects stale state, confirms once,
     expect(consumed.status).toBe('approved')
     expect(consumed.result).toBeUndefined()
 
+    await page.getByLabel('Theme tools', { exact: true }).click()
     const disconnectResponse = page.waitForResponse((response) => response.url().endsWith('/local-theme/relay/sessions/disconnect'))
     await page.getByRole('button', { name: 'Disconnect local client' }).click()
     expect((await disconnectResponse).status()).toBe(200)

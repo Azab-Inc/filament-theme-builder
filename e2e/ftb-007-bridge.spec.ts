@@ -180,15 +180,28 @@ for (const [label, corrupt] of assignmentCorruptions) {
     await page.locator('#unique-element-id-toggle').check()
     const id = await page.locator('#unique-element-id').inputValue()
     const statusBefore = await page.locator('[data-inspector-status]').textContent()
-    const result = await page.evaluate(async ({ id, label }) => {
+    const result: { before: unknown; after: unknown; accepted: string[]; updatedEvents: Array<{ timestamp: number; hash: string }>; malformedThemeHash: string; messages: unknown[]; malformedNonce: string; hashedMessages: Array<{ nonce: string; timestamp: number; hash: string }>; localStorageBefore: string | null; localStorageAfter: string | null } = await page.evaluate(async ({ id, label }) => {
       const iframe = document.querySelector<HTMLIFrameElement>('iframe[title="Filament preview"]')!
       const frameWindow = iframe.contentWindow!
       const messages: unknown[] = []
-      const accepted: unknown[] = []
-      window.addEventListener('message', (event) => { if (event.source === frameWindow && event.data?.type === 'ftb:theme:rejected') messages.push(event.data) })
-      frameWindow.addEventListener('ftb:preview-message-accepted', () => accepted.push(true))
+      const incoming: Array<{ nonce: string; timestamp: number; payload: unknown }> = []
+      const accepted: string[] = []
+      const updated: Array<{ timestamp: number; detail: unknown }> = []
+      const hashPayload: (payload: unknown) => Promise<string> = async (payload: unknown): Promise<string> => {
+        const bytes: Uint8Array<ArrayBuffer> = new TextEncoder().encode(JSON.stringify(payload))
+        const digest: ArrayBuffer = await crypto.subtle.digest('SHA-256', bytes)
+        return Array.from(new Uint8Array(digest), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
+      }
+      frameWindow.addEventListener('message', (event: MessageEvent): void => {
+        if (event.source !== window.parent || event.data?.type !== 'ftb:theme:update') return
+        incoming.push({ nonce: String(event.data.nonce), timestamp: performance.timeOrigin + performance.now(), payload: event.data })
+      }, true)
+      window.addEventListener('message', (event) => { if (event.source === frameWindow && event.data?.type === 'ftb:theme:rejected') messages.push(event.data); if (event.source === frameWindow && event.data?.type === 'ftb:preview:ack') accepted.push(String(event.data.nonce)) })
+      frameWindow.addEventListener('ftb:theme:updated', (event: Event): void => { updated.push({ timestamp: performance.timeOrigin + performance.now(), detail: (event as CustomEvent<unknown>).detail }) })
       const source = (frameWindow as Window & { __ftbLastThemeMessage?: unknown }).__ftbLastThemeMessage
       const corrupted = structuredClone(source as object) as { theme: { uniqueElementIds: unknown[] } }
+      const malformedNonce: string = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
+      ;(corrupted as { nonce: string }).nonce = malformedNonce
       const assignments = corrupted.theme.uniqueElementIds
       const assignment = assignments[0] as Record<string, unknown>
       if (label === 'bad ID') assignment.id = '1-bad'
@@ -202,10 +215,14 @@ for (const [label, corrupt] of assignmentCorruptions) {
       frameWindow.postMessage(corrupted, location.origin)
       await new Promise((resolve) => setTimeout(resolve, 100))
       const after = await frameWindow.eval(`(() => ({ style: document.getElementById('ftb-managed-theme')?.textContent ?? '', id: document.querySelectorAll('#${id}').length }))()`)
-      return { before, after, accepted: accepted.length, messages, localStorageBefore, localStorageAfter: localStorage.getItem('ftb-theme') }
+      const hashedMessages: Array<{ nonce: string; timestamp: number; hash: string }> = await Promise.all(incoming.map(async (entry: { nonce: string; timestamp: number; payload: unknown }): Promise<{ nonce: string; timestamp: number; hash: string }> => ({ nonce: entry.nonce, timestamp: entry.timestamp, hash: await hashPayload(entry.payload) })))
+      const updatedEvents: Array<{ timestamp: number; hash: string }> = await Promise.all(updated.map(async (entry: { timestamp: number; detail: unknown }): Promise<{ timestamp: number; hash: string }> => ({ timestamp: entry.timestamp, hash: await hashPayload(entry.detail) })))
+      return { before, after, accepted, updatedEvents, malformedThemeHash: await hashPayload(corrupted.theme), messages, malformedNonce, hashedMessages, localStorageBefore, localStorageAfter: localStorage.getItem('ftb-theme') }
     }, { id, label })
-    expect(result.accepted).toBe(0)
+    expect(result.accepted).not.toContain(result.malformedNonce)
+    expect(result.hashedMessages.some((message: { nonce: string }): boolean => message.nonce === result.malformedNonce), JSON.stringify(result)).toBe(true)
     expect(result.messages).toEqual([])
+    expect(result.updatedEvents.some((event: { hash: string }): boolean => event.hash === result.malformedThemeHash)).toBe(false)
     expect(result.after).toEqual(result.before)
     expect(result.localStorageAfter).toBe(result.localStorageBefore)
     expect(await page.locator('[data-inspector-status]').textContent()).toBe(statusBefore)
@@ -235,7 +252,7 @@ for (const [label, corrupt] of rawOverrideCorruptions) {
       })
     })
     await page.locator('#unique-element-id-toggle').check()
-    const result = await page.evaluate(async ({ label }) => {
+    const result: { before: unknown; after: unknown; accepted: string[]; malformedNonce: string } = await page.evaluate(async ({ label }) => {
       const iframe = document.querySelector<HTMLIFrameElement>('iframe[title="Filament preview"]')!
       const frameWindow = iframe.contentWindow!
       await new Promise((resolve) => setTimeout(resolve, 75))
@@ -246,16 +263,18 @@ for (const [label, corrupt] of rawOverrideCorruptions) {
       if (label === 'null properties') override.properties = null
       if (label === 'null darkProperties') override.darkProperties = null
       corrupted.theme.rawOverrides = [override]
+      const malformedNonce: string = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
+      ;(corrupted as { nonce: string }).nonce = malformedNonce
       const before = await frameWindow.eval(`(() => ({ style: document.getElementById('ftb-managed-theme')?.textContent ?? '', body: getComputedStyle(document.body).color }))()`)
-      let accepted = 0
-      frameWindow.addEventListener('ftb:preview-message-accepted', () => { accepted += 1 })
+      const accepted: string[] = []
+      window.addEventListener('message', (event: MessageEvent): void => { if (event.source === frameWindow && event.data?.type === 'ftb:preview:ack') accepted.push(String(event.data.nonce)) })
       frameWindow.postMessage(corrupted, location.origin)
       await new Promise((resolve) => setTimeout(resolve, 100))
       const after = await frameWindow.eval(`(() => ({ style: document.getElementById('ftb-managed-theme')?.textContent ?? '', body: getComputedStyle(document.body).color }))()`)
-      return { before, after, accepted }
+      return { before, after, accepted, malformedNonce }
     }, { label })
     expect(pageErrors).toEqual([])
-    expect(result.accepted).toBe(0)
+    expect(result.accepted).not.toContain(result.malformedNonce)
     expect(result.after).toEqual(result.before)
     await expect(frame.locator('#ftb-managed-theme')).toBeAttached()
   })
@@ -274,27 +293,37 @@ test('accepts a complete parent-sourced envelope and retries a missing valid rou
     })
   })
   await page.locator('#unique-element-id-toggle').check()
-  const result = await page.evaluate(async () => {
+  const result: { accepted: string[]; skipped: unknown; retried: unknown; firstNonce: string; secondNonce: string } = await page.evaluate(async () => {
     const iframe = document.querySelector<HTMLIFrameElement>('iframe[title="Filament preview"]')!
     const frameWindow = iframe.contentWindow!
+    const accepted: string[] = []
+    window.addEventListener('message', (event: MessageEvent): void => { if (event.source === frameWindow && event.data?.type === 'ftb:preview:ack') accepted.push(String(event.data.nonce)) })
+    const waitForAccepted: (nonce: string) => Promise<void> = async (nonce: string): Promise<void> => {
+      for (let attempt: number = 0; attempt < 50 && !accepted.includes(nonce); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    }
     const source = (frameWindow as Window & { __ftbLastThemeMessage?: unknown }).__ftbLastThemeMessage
     const envelope = structuredClone(source as object) as { theme: { uniqueElementIds: Array<{ id: string; sourceSelector: string; matchIndex: number }> } }
     const id = envelope.theme.uniqueElementIds[0].id
     envelope.theme.uniqueElementIds[0] = { id, sourceSelector: '.fi-late-route', matchIndex: 0 }
-    let accepted = 0
-    frameWindow.addEventListener('ftb:preview-message-accepted', () => { accepted += 1 })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const firstNonce: string = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
+    ;(envelope as { nonce: string }).nonce = firstNonce
     frameWindow.postMessage(envelope, location.origin)
-    await new Promise((resolve) => setTimeout(resolve, 75))
+    await waitForAccepted(firstNonce)
     const skipped = await frameWindow.eval(`document.querySelectorAll('#${id}').length`)
     const late = frameWindow.document.createElement('div')
     late.className = 'fi-late-route'
     frameWindow.document.body.append(late)
-    frameWindow.postMessage(envelope, location.origin)
-    await new Promise((resolve) => setTimeout(resolve, 75))
+    const retry: typeof envelope & { nonce: string } = structuredClone(envelope) as typeof envelope & { nonce: string }
+    const secondNonce: string = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
+    retry.nonce = secondNonce
+    frameWindow.postMessage(retry, location.origin)
+    await waitForAccepted(secondNonce)
     const retried = await frameWindow.eval(`document.querySelectorAll('#${id}').length`)
-    return { accepted, skipped, retried }
+    return { accepted, skipped, retried, firstNonce, secondNonce }
   })
-  expect(result.accepted).toBeGreaterThanOrEqual(2)
+  expect(result.accepted.filter((nonce: string): boolean => nonce === result.firstNonce)).toHaveLength(1)
+  expect(result.accepted.filter((nonce: string): boolean => nonce === result.secondNonce)).toHaveLength(1)
   expect(result.skipped).toBe(0)
   expect(result.retried).toBe(1)
 })

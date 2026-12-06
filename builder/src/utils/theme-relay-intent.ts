@@ -20,12 +20,13 @@ import { validateRawSelector } from '@/utils/raw-override-validation'
 import { validatePaddingMutation } from '@/utils/padding-validation'
 import { cloneTheme } from '@/utils/theme-store-helpers'
 import { resetModeLinkTarget } from '@/utils/reset-mode-link-target'
-import { ensureChanged, isDensityTarget, isModeTarget, isPaletteShade, isPanelBrandingTarget, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
+import { ensureChanged, isDensityTarget, isModeTarget, isPaletteShade, isPanelBrandingTarget, isSharedFoundationPath, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
 import { createThemeLockSync } from '@/utils/theme-locks'
  import { materializeThemeLock, resolveThemeLockSnapshot } from '@/utils/theme-lock-adapters'
 import type { ThemeLockValue } from '@/models/theme-lock-value.model'
 import { buildThemeLockInventory } from '@/utils/theme-lock-inventory'
 import { applyDensityRelayIntent } from '@/utils/theme-relay-density'
+import { modeTargetLockIdentity } from '@/utils/mode-target-lock-identity'
 
 const actions: readonly ThemeRelayIntent['action'][] = ['set', 'reset', 'read', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'lock', 'unlock', 'apply-values']
 
@@ -44,12 +45,13 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
     } else if (target.kind === 'lock') {
       if (!['lock', 'unlock'].includes(parsed.action as string) || !/^.+:.+$/.test(target.identity)) return null
     } else if (target.kind === 'values') {
-       if (parsed.action !== 'apply-values' || !Array.isArray(target.changes) || target.changes.length < 1 || target.changes.length > 256 || target.changes.some((change: unknown): boolean => !isRecord(change) || Object.keys(change).sort().join('|') !== 'identity|value' || typeof change.identity !== 'string' || !/^(?:foundation|theme)\.[A-Za-z0-9_.%~-]+:(?:light|dark|shared)$/.test(change.identity) || !isLockValue(change.value))) return null
+       if (parsed.action !== 'apply-values' || !Array.isArray(target.changes) || target.changes.length < 1 || target.changes.length > 256 || target.changes.some((change: unknown): boolean => !isRecord(change) || Object.keys(change).sort().join('|') !== 'identity|value' || typeof change.identity !== 'string' || !/^(?:foundation|theme)\.[A-Za-z0-9_.%~-]+:(?:light|dark|shared)$/.test(change.identity) || !isLockValue(change.value)) || new Set(target.changes.map((change: { identity: string }): string => change.identity)).size !== target.changes.length) return null
     } else if (!isTokenTarget(target) && !isPanelBrandingTarget(target) && registry && !validModeLinkTarget(target as ModeLinkTarget, registry)) return null
     if (!isTokenTarget(target) && target.kind === 'raw' && !validateRawSelector(target.selector).valid) return null
     if (!supportedTargetForAction(parsed.action as ThemeRelayIntent['action'], target)) return null
-    if (parsed.mode !== undefined && parsed.mode !== 'light' && parsed.mode !== 'dark') return null
-    if ('value' in parsed && !isValue(parsed.value)) return null
+     if (parsed.mode !== undefined && parsed.mode !== 'light' && parsed.mode !== 'dark') return null
+     if (target.kind === 'foundation' && isSharedFoundationPath(target.path) && parsed.mode !== undefined) return null
+     if ('value' in parsed && !isValue(parsed.value) && !(target.kind === 'foundation' && target.path.startsWith('typography.') && isLockValue(parsed.value))) return null
     return { schemaVersion: 1, kind: 'theme-intent', action: parsed.action as ThemeRelayIntent['action'], target, ...(parsed.mode ? { mode: parsed.mode } : {}), ...(parsed.value !== undefined ? { value: parsed.value as ThemeValue } : {}) }
   } catch { return null }
 }
@@ -81,19 +83,22 @@ export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: Theme
     if (target.kind !== 'values') throw new Error('invalid_values_intent')
     const candidate: ThemeStateCurrent = cloneTheme(theme.value)
     for (const change of target.changes) {
+      if (!resolveThemeLockSnapshot(candidate, change.identity, registry) || !validLockValueForIdentity(candidate, registry, change.identity, change.value)) throw new Error('invalid_operation')
+    }
+    for (const change of target.changes) {
       if (candidate.locks.entries.some((entry: ThemeStateCurrent['locks']['entries'][number]): boolean => entry.identity === change.identity)) continue
-      if (!resolveThemeLockSnapshot(candidate, change.identity, registry) || !validLockValueForIdentity(candidate, registry, change.identity, change.value) || !materializeThemeLock(candidate, change.identity, change.value, theme.value)) throw new Error('invalid_operation')
+      if (!materializeThemeLock(candidate, change.identity, change.value, theme.value)) throw new Error('invalid_operation')
     }
     return candidate
   }
   if (isPanelBrandingTarget(target)) {
     if (intent.action === 'read') return cloneTheme(theme.value)
      if (intent.action === 'reset') {
-       theme.value = { ...theme.value, branding: resetPanelBrandingSetting(theme.value.branding, 'topNavigation') }
+        theme.value = { ...theme.value, branding: resetPanelBrandingSetting(theme.value.branding, target.setting) }
        return cloneTheme(theme.value)
      }
      const value: boolean = intent.value as boolean
-    const branding: ReturnType<typeof updatePanelBrandingSetting> = updatePanelBrandingSetting(theme.value.branding, 'topNavigation', value)
+     const branding: ReturnType<typeof updatePanelBrandingSetting> = updatePanelBrandingSetting(theme.value.branding, target.setting, value)
     if (branding) theme.value = { ...theme.value, branding }
     else throw new Error('invalid_panel_branding_intent')
     return cloneTheme(theme.value)
@@ -119,6 +124,8 @@ export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: Theme
   }
   if (!isModeTarget(target) || !validModeLinkTarget(target, registry)) throw new Error('invalid_target')
   const before: string = JSON.stringify(theme.value)
+  const directIdentity: string | null = modeTargetLockIdentity(theme.value, target, mode, registry)
+  if ((intent.action === 'set' || intent.action === 'reset') && directIdentity !== null && theme.value.locks.entries.some((entry: ThemeStateCurrent['locks']['entries'][number]): boolean => entry.identity === directIdentity)) throw new Error('locked')
   if (intent.action === 'link') {
     if (intent.value !== undefined) setTarget(target, intent.value, mode, foundation, palette, raw, override, borders)
     const result: ReturnType<typeof links.linkModeTarget> = links.linkModeTarget(target, mode, 'replace'); if (!result.ok) throw new Error(result.error ?? 'invalid_intent'); ensureChanged(before, theme.value); return cloneTheme(theme.value)
@@ -126,6 +133,7 @@ export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: Theme
   if (intent.action === 'unlink') { links.unlinkMode(modeLinkTargetIdentity(target)); ensureChanged(before, theme.value); return cloneTheme(theme.value) }
   if (intent.action === 'reset') { resetTarget(theme.value, target, mode, foundation, palette, raw, override, borders); ensureChanged(before, theme.value); return cloneTheme(theme.value) }
   if (intent.value === undefined) throw new Error('missing_value')
+  const value: ThemeValue = intent.value
   if (isTokenTarget(target)) {
     if (typeof intent.value !== 'string') throw new Error('invalid_value')
     const shade: typeof PALETTE_SHADES[number] | undefined = 'shade' in target && isPaletteShade(target.shade) ? target.shade : undefined
@@ -133,7 +141,7 @@ export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: Theme
     if (!result.ok) throw new Error(result.error)
     return cloneTheme(theme.value)
   }
-  setTarget(target, intent.value, mode, foundation, palette, raw, override, borders)
+   setTarget(target, value, mode, foundation, palette, raw, override, borders)
   ensureChanged(before, theme.value)
   return cloneTheme(theme.value)
 }
@@ -148,7 +156,7 @@ function setTarget(target: ModeLinkTarget, value: ThemeValue, mode: 'light' | 'd
     const borderValue: ThemeValue = target.property === 'width' && typeof value === 'string' && Number.isFinite(Number(value)) ? Number(value) : value
     return borders.setBorderEdge({ ...target, controlId: 'border', value: borderValue, mode })
   }
-  if (target.kind === 'foundation') return foundation.setFoundation(`${target.path}.${mode}`, value)
+   if (target.kind === 'foundation') return foundation.setFoundation(isSharedFoundationPath(target.path) ? target.path : `${target.path}.${mode}`, value)
   if (target.kind === 'palette-base') return palette.setPaletteBase(target.name, String(value), mode)
   if (target.kind === 'palette-shade') return palette.setPaletteShadeOverride(target.name, target.shade, String(value), mode)
   throw new Error('unsupported_intent_target')
@@ -160,7 +168,7 @@ function resetTarget(state: ThemeStateCurrent, target: ModeLinkTarget, mode: 'li
   if (target.kind === 'raw') raw.resetRawProperty(target.selector, target.property, mode)
   else if (target.kind === 'semantic') override.resetOverride({ ...target, mode })
   else if (target.kind === 'semantic-border') borders.resetBorderEdge({ ...target, controlId: 'border', mode })
-  else if (target.kind === 'foundation') foundation.resetFoundation(`${target.path}.${mode}`)
+   else if (target.kind === 'foundation') foundation.resetFoundation(isSharedFoundationPath(target.path) ? target.path : `${target.path}.${mode}`)
   else if (target.kind === 'palette-base') foundation.resetFoundation(`palettes.${target.name}.${mode === 'dark' ? 'dark.' : ''}base`)
   else if (target.kind === 'palette-shade') palette.resetPaletteShade(target.name, target.shade, mode)
   else throw new Error('unsupported_intent_target')

@@ -12,7 +12,7 @@ final class LocalThemePair extends LocalThemeTool
 {
     protected string $name = 'local_theme_pair';
 
-    protected string $description = 'Check or bind a browser-approved pairing for this MCP process.';
+    protected string $description = 'Start the local workflow by checking and binding the browser-approved pairing for this MCP process. Call first with the user-provided pairing ID; retry boundedly while pending, then continue only after approved.';
 
     public function schema(JsonSchema $schema): array
     {

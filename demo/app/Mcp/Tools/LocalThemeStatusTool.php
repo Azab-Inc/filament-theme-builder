@@ -37,6 +37,9 @@ abstract class LocalThemeStatusTool extends LocalThemeTool
                     $result[$target] = $status[$source];
                 }
             }
+            if (is_array($status['errorDetails'] ?? null)) {
+                $result['error_details'] = $status['errorDetails'];
+            }
             if (is_array($operation['mutationResult'] ?? null)) {
                 $result['mutation_result'] = $operation['mutationResult'];
             }

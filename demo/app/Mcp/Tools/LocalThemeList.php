@@ -13,7 +13,7 @@ final class LocalThemeList extends LocalThemeTool
 {
     protected string $name = 'local_theme_list';
 
-    protected string $description = 'Request local theme metadata from the paired browser.';
+    protected string $description = 'Request local theme metadata from the paired browser. Returns one operation_id; reuse that exact ID with local_theme_operation_status until approved or rejected. Pending is not success; do not create a duplicate request. On approved, continue with the returned theme metadata.';
 
     public function schema(JsonSchema $schema): array
     {

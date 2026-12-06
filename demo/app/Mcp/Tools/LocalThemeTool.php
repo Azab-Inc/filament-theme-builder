@@ -51,8 +51,39 @@ abstract class LocalThemeTool extends Tool
         try {
             return Response::structured($action());
         } catch (Throwable $error) {
-            return Response::structured(['error' => 'pairing_required']);
+            return Response::structured($this->safeError($error));
         }
+    }
+
+    /** @return array<string, mixed> */
+    private function safeError(Throwable $error): array
+    {
+        if (! $error instanceof \InvalidArgumentException) {
+            return ['error' => 'pairing_required'];
+        }
+        $category = $error->getMessage();
+        if (in_array($category, ['pairing_required', 'pairing_expired', 'process_unbound'], true)) {
+            return ['error' => 'pairing_required'];
+        }
+        if ($category === 'invalid_target') {
+            return [
+                'error' => 'invalid_target',
+                'field' => 'target.kind',
+                'expected' => ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding'],
+                'next_step' => 'call local_theme_token_operation with action discover and use an advertised target shape',
+            ];
+        }
+        if ($category === 'missing_value') {
+            return ['error' => 'missing_value', 'field' => 'value', 'next_step' => 'provide a value for the selected target'];
+        }
+        if ($category === 'unsupported_custom_css') {
+            return ['error' => 'unsupported_capability', 'capability' => 'customCss', 'next_step' => 'use a discovered typed target; unrestricted custom CSS is not available through MCP'];
+        }
+        if ($category === 'invalid_action') {
+            return ['error' => 'invalid_action', 'field' => 'action', 'next_step' => 'call local_theme_token_operation with action discover'];
+        }
+
+        return ['error' => 'pairing_required'];
     }
 
     protected function boundedString(mixed $value, int $max, int $min = 1): string

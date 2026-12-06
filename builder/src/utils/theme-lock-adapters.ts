@@ -137,8 +137,9 @@ function materializeFoundation(state: ThemeStateCurrent, path: string, mode: The
     const shade: keyof typeof palette.overrides = Number(shadeMatch[2]) as keyof typeof palette.overrides
     if (mode === 'dark') palette.dark = { ...(palette.dark ?? {}), overrides: { ...(palette.dark?.overrides ?? {}), [shade]: value } }
     else palette.overrides[shade] = value
-    rebuildPalette(palette, mode)
-    return true
+     rebuildPalette(palette, mode)
+     markFoundationExplicit(state, `palettes.${shadeMatch[1]}.${mode === 'dark' ? 'dark.' : ''}overrides.${shade}`)
+     return true
   }
   const baseMatch: RegExpMatchArray | null = /^palettes\.(primary|success|warning|danger|info|gray)\.base$/.exec(path)
   if (baseMatch && (mode === 'light' || mode === 'dark') && typeof value === 'string') {
@@ -146,11 +147,16 @@ function materializeFoundation(state: ThemeStateCurrent, path: string, mode: The
     if (mode === 'dark') palette.dark = { ...(palette.dark ?? {}), base: value }
     else palette.base = value
     rebuildPalette(palette, mode)
-    if (mode === 'light' && baseMatch[1] === 'primary') syncPalette(state, path)
-    return true
-  }
-  return setPath(state.foundations as unknown as Record<string, unknown>, mode === 'shared' ? path : `${path}.${mode}`, value)
+     if (mode === 'light' && baseMatch[1] === 'primary') syncPalette(state, path)
+     markFoundationExplicit(state, `palettes.${baseMatch[1]}.${mode === 'dark' ? 'dark.' : ''}base`)
+     return true
+   }
+  const explicitPath: string = mode === 'shared' ? path : `${path}.${mode}`
+  const materialized: boolean = setPath(state.foundations as unknown as Record<string, unknown>, explicitPath, value)
+   if (materialized && !explicitPath.startsWith('userTokens.')) markFoundationExplicit(state, explicitPath)
+  return materialized
 }
+function markFoundationExplicit(state: ThemeStateCurrent, path: string): void { if (!state.foundations.explicitPaths.includes(path)) state.foundations.explicitPaths = [...state.foundations.explicitPaths, path].sort() }
 function resolveRegisteredColor(value: string, state: ThemeStateCurrent, mode: ThemeMode): string | null | undefined {
   const variable: RegExpMatchArray | null = /^var\(--gray-(50|100|200|300|400|500|600|700|800|900|950)\)$/.exec(value)
   if (variable) return resolvePaletteShade(state.foundations.palettes.gray, Number(variable[1]) as keyof typeof state.foundations.palettes.gray.shades, mode)

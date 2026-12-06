@@ -17,7 +17,7 @@ final class BrowserSessionLifecycle
     /** @return array<string, mixed>|null */
     public function authorize(string $sessionId, string $hash, string $cookieSessionId): ?array
     {
-        if ($sessionId !== $cookieSessionId) {
+        if ($this->authorizationReason($sessionId, $hash, $cookieSessionId) !== null) {
             return null;
         }
         $lock = RelayRecordLock::acquire($this->store, 'session-'.$sessionId);
@@ -34,6 +34,29 @@ final class BrowserSessionLifecycle
         } finally {
             $lock->release();
         }
+    }
+
+    public function authorizationReason(string $sessionId, string $hash, string $cookieSessionId): ?string
+    {
+        if ($sessionId !== $cookieSessionId) {
+            return 'session_mismatch';
+        }
+        $session = $this->reader->read('session-'.$sessionId);
+        if (! is_array($session) || ! is_string($session['processId'] ?? null) || $session['processId'] === '') {
+            return 'process_unbound';
+        }
+        if (! is_string($session['tabKeyHash'] ?? null) || ! hash_equals($session['tabKeyHash'], $hash)) {
+            return 'credential_mismatch';
+        }
+        if (($session['leaseExpiresAt'] ?? 0) <= $this->clock->now()
+            || ($session['lastActivityAt'] ?? 0) + (int) config('local-theme-relay.idle_seconds', 1800) <= $this->clock->now()) {
+            return 'lease_expired';
+        }
+        if (! RelaySessionPolicy::isLive($session, $session['processId'], $this->clock->now())) {
+            return 'process_unbound';
+        }
+
+        return null;
     }
 
     /**
