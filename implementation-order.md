@@ -6,7 +6,7 @@ Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-1
 
 ## User priority #1 — completed locally
 
-**[FTB-183 — Local MCP pairing and natural-language theme edits](./TICKETS.md#ftb-183) / [GitHub #185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) is locally accepted.** Normal Build creation and the single newly authorized existing-theme/locked-response run passed, followed by fresh canonical verification and final Stage C validation. [Evidence and criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Preserve the uncommitted worktree and historical failures; all three current-theme attempts are consumed. Hosted access and Phase 2 gates remain separate.
+**[FTB-183 — Local MCP pairing and natural-language theme edits](./TICKETS.md#ftb-183) / [GitHub #185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) is locally accepted.** Normal Build creation and the single newly authorized existing-theme/locked-response run passed, followed by fresh canonical verification and final Stage C validation. [Evidence and criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Implementation `95142da` and prerequisite `15ba61a` are local, not pushed; preserve unrelated WIP and historical failures. All three current-theme attempts are consumed. Hosted access and Phase 2 gates remain separate.
 
 ## Reconcile existing work
 
@@ -25,7 +25,7 @@ The repository's demo-first gate is evidenced satisfied for FTB-009A/B, FTB-010,
 
 ## 1. Stabilize and finish active work
 
-Local-first MCP usability: [FTB-183](./TICKETS.md#ftb-183) / [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) — Done, local acceptance verified. The approved [editing-quality plan](./docs/superpowers/plans/2026-12-02-ftb-183-mcp-editing-quality.md), ordinary Build journeys and final integrated checkpoint are covered by the [criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Changes remain uncommitted/unpushed. Coordinate FTB-022/055/058; custom CSS belongs to FTB-023 and hosted access remains separate.
+Local-first MCP usability: [FTB-183](./TICKETS.md#ftb-183) / [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185) — Done, local acceptance verified. The approved [editing-quality plan](./docs/superpowers/plans/2026-12-02-ftb-183-mcp-editing-quality.md), ordinary Build journeys and final integrated checkpoint are covered by the [criterion map](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Implementation `95142da` and prerequisite `15ba61a` are committed locally, not pushed. Coordinate FTB-022/055/058; custom CSS belongs to FTB-023 and hosted access remains separate.
 
 User-requested narrow regression: [FTB-181](./TICKETS.md#ftb-181) / [#183](https://github.com/Azab-Inc/filament-theme-builder/issues/183) is Done (local `5a26a76`, not pushed). Density preset spacing synchronization and reset were verified with failing-first unit/Compose browser regressions, type-check, full units and alternate-output production build; original output permission limitations are retained in the ticket. Existing UI changes were preserved; does not alter other ticket gates. [Evidence](./TICKETS.md#ftb-181).
 

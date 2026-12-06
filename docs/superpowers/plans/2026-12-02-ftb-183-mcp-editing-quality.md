@@ -1,6 +1,6 @@
 # FTB-183 — Effective MCP theme editing
 
-**Status:** local implementation and actual-client acceptance complete in the uncommitted worktree. See the [final evidence and criterion map](../../verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Historical proposal wording below records the original preflight, not a new approval requirement.
+**Status:** local implementation and actual-client acceptance saved in `95142da`, with prerequisite `15ba61a`; neither pushed. See the [final evidence and criterion map](../../verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Historical proposal wording below records the original preflight, not a new approval requirement.
 **User priority:** #1, completed locally. Existing unrelated prerequisites and release gates still apply.
 **Owner record:** [FTB-183](../../../TICKETS.md#ftb-183) / [GitHub #185](https://github.com/Azab-Inc/filament-theme-builder/issues/185), Done — local acceptance.
 **Scope:** local builder and normal coding-agent MCP usage. The existing connection repairs remain delivered in the uncommitted worktree. This plan addresses editing quality and verifiable effects; hosted connectivity and Advanced Custom CSS remain separate work.

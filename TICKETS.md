@@ -32,9 +32,9 @@
 <a id="ftb-183"></a>
 ### FTB-183 — Local MCP pairing and natural-language theme edits
 
-**Status:** done — local acceptance verified in the uncommitted `dev` worktree. **GitHub:** [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185). Related: FTB-022, FTB-055 and FTB-058; FTB-048 covers the separate Phase 2 package.
+**Status:** done — local acceptance verified; implementation saved on `dev` in `95142da`, prerequisite `15ba61a`, neither pushed. **GitHub:** [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185). Related: FTB-022, FTB-055 and FTB-058; FTB-048 covers the separate Phase 2 package.
 
-**Final local acceptance:** the one explicitly authorized extra normal Build run passed **1/1 in 2.3m**, with zero retries: `openai/gpt-6.1-sol`, session `ses_db64a094bffe8q76h46wYErCyC`, artifact `.git/ftb-actual-build-agent-Ujzz01/`. Native tools edited the same saved theme, applied dark `#0ea5e9`, reported the light value as locked and preserved `#6366f1`; Playwright verified reload, identity, provenance, unrelated-state isolation and computed colors. Fresh canonical verification passed **123 root contracts, 931 builder units, 301 PHP tests / 2,778 assertions and 55 browser tests**, alongside type-checks/build; four batch tests also passed. Stage C validates the actual run plus current eight-check canonical checkpoint at source identity `2c8ceac2ced8f9779168951faf278e935160e7ca3f12c153e6854c6180b14592`. All three current-theme attempts are consumed, zero remain. [Criterion map and commands](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Supersedes historical pending notes below; changes remain uncommitted and unpushed.
+**Final local acceptance:** the one explicitly authorized extra normal Build run passed **1/1 in 2.3m**, with zero retries: `openai/gpt-6.1-sol`, session `ses_db64a094bffe8q76h46wYErCyC`, artifact `.git/ftb-actual-build-agent-Ujzz01/`. Native tools edited the same saved theme, applied dark `#0ea5e9`, reported the light value as locked and preserved `#6366f1`; Playwright verified reload, identity, provenance, unrelated-state isolation and computed colors. Fresh canonical verification passed **123 root contracts, 931 builder units, 301 PHP tests / 2,778 assertions and 55 browser tests**, alongside type-checks/build; four batch tests also passed. Stage C validates the actual run plus current eight-check canonical checkpoint at source identity `2c8ceac2ced8f9779168951faf278e935160e7ca3f12c153e6854c6180b14592`. All three current-theme attempts are consumed, zero remain. [Criterion map and commands](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective). Supersedes historical pending notes below; implementation is saved locally in `95142da` with prerequisite `15ba61a`, not pushed.
 
 **User priority #1 — completed locally.** The approved [exact-fix plan](./docs/superpowers/plans/2026-12-02-ftb-183-mcp-editing-quality.md) and acceptance above supersede the historical queue/preflight notes below.
 
@@ -2042,6 +2042,8 @@ Give users semantic padding controls that inherit from global default through se
 <a id="ftb-055"></a>
 
 ## FTB-055 — Add Filament panel topbar visibility control
+
+**Saved prerequisite:** the topbar model, migration, validation, runtime/export contract and focused regressions needed by FTB-183 were saved in local commit `15ba61a` with explicit user approval. This is a prerequisite commit, not FTB-055 completion; retain the remaining issue-specific verification gates and unrelated WIP.
 
 **Scope slug:** `filament-topbar-visibility`
 
