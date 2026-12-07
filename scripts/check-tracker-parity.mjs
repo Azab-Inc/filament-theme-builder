@@ -88,15 +88,20 @@ export function checkTrackerParity({ tickets, issues, order, repository = defaul
   for (const [ticket, row] of rows) {
     const rowStatus = row.status
     const localStatus = ticketStatus.get(ticket)
-    const orderEntry = orderStatus.get(ticket)
     const rowCategory = statusCategory(rowStatus)
     const localCategory = localStatus ? statusCategory(localStatus) : undefined
-    const orderCategory = orderEntry ? statusCategory(orderEntry) : undefined
     if (rowCategory && localCategory && rowCategory !== localCategory) {
-      warnings.push(`${ticket} status disagrees: ISSUES.md says "${rowStatus}", TICKETS.md says "${localStatus}"`)
+      errors.push(`${ticket} status disagrees: ISSUES.md says "${rowStatus}", TICKETS.md says "${localStatus}"`)
     }
+  }
+
+  for (const ticket of [...new Set([...ticketStatus.keys(), ...orderStatus.keys()])].sort()) {
+    const localStatus = ticketStatus.get(ticket)
+    const orderEntry = orderStatus.get(ticket)
+    const localCategory = localStatus ? statusCategory(localStatus) : undefined
+    const orderCategory = orderEntry ? statusCategory(orderEntry) : undefined
     if (orderCategory && localCategory && orderCategory !== localCategory) {
-      warnings.push(`${ticket} status disagrees: implementation-order.md says "${orderEntry}", TICKETS.md says "${localStatus}"`)
+      errors.push(`${ticket} status disagrees: implementation-order.md says "${orderEntry}", TICKETS.md says "${localStatus}"`)
     }
   }
 
@@ -116,6 +121,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = checkTrackerFiles()
   for (const warning of result.warnings) console.warn(`warning: ${warning}`)
   for (const error of result.errors) console.error(`error: ${error}`)
-  if (result.ok) console.log(`Tracker references are consistent (${result.warnings.length} status warning(s)).`)
+  if (result.ok) console.log('Tracker references and status representations are consistent.')
   process.exitCode = result.ok ? 0 : 1
 }

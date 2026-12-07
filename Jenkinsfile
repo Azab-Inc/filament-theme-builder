@@ -29,6 +29,7 @@ pipeline {
         stage('Root contract checks') {
             steps {
                 sh 'node scripts/root-contracts.mjs'
+                sh 'npm run check:trackers'
             }
         }
 

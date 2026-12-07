@@ -19,6 +19,8 @@ export const rootContractTestFiles = [
   'builder/scripts/prepare-build-output.test.mjs',
   'scripts/root-contracts.test.mjs',
   'scripts/opencode-mcp-profile.test.mjs',
+  'scripts/runtime-diagnostics.test.mjs',
+  'scripts/branding-preview-payload.test.mjs',
 ]
 export const paidVerificationFiles = ['e2e/ftb-055-actual-ai.spec.ts']
 export const rootContractTestExclusions = { 'scripts/fixtures/root-contract-excluded.test.mjs': 'fixture is used only to verify explicit manifest exclusions' }

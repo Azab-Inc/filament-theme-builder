@@ -66,12 +66,46 @@ test('rejects duplicate ISSUES.md rows', () => {
   assert.match(result.errors.join('\n'), /FTB-055 appears in more than one ISSUES\.md row/)
 })
 
-test('warns when representations disagree on status', () => {
+test('rejects ISSUES.md status disagreement as an error', () => {
   const result = checkTrackerParity({
     tickets,
     issues: issues.replace('Open / In progress', 'Done'),
     order,
   })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.warnings, [])
+  assert.match(result.errors.join('\n'), /FTB-055 status disagrees: ISSUES\.md says "Done"/)
+})
+
+test('rejects implementation-order status disagreement as an error', () => {
+  const result = checkTrackerParity({
+    tickets,
+    issues,
+    order: order.replace('currently **open / in progress**', 'Done'),
+  })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.warnings, [])
+  assert.match(result.errors.join('\n'), /FTB-055 status disagrees: implementation-order\.md says "Done"/)
+})
+
+test('rejects ticket/order status disagreement when the ticket has no ISSUES.md row', () => {
+  const result = checkTrackerParity({
+    tickets,
+    issues,
+    order: `${order}
+4. [FTB-018](https://github.com/Azab-Inc/filament-theme-builder/issues/18) — Open
+`,
+  })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.warnings, [])
+  assert.match(result.errors.join('\n'), /FTB-018 status disagrees: implementation-order\.md says "Open", TICKETS\.md says "Done"/)
+})
+
+test('does not compare statuses when one representation has no status', () => {
+  const ticketsWithoutStatus = '<a id="ftb-018"></a>\n## FTB-018 — Prerequisite\n'
+  const issuesWithoutRows = '| Ticket | Issue | Status | Scope | Dependencies |\n| --- | --- | --- | --- | --- |\n'
+  const orderWithStatus = '1. [FTB-018](https://github.com/Azab-Inc/filament-theme-builder/issues/18) — Open\n'
+  const result = checkTrackerParity({ tickets: ticketsWithoutStatus, issues: issuesWithoutRows, order: orderWithStatus })
   assert.equal(result.ok, true)
-  assert.match(result.warnings.join('\n'), /FTB-055 status disagrees/)
+  assert.deepEqual(result.errors, [])
 })

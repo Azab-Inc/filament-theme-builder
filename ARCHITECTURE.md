@@ -97,4 +97,22 @@ Reviewer acceptance and handoff criteria for this verification path are kept in
 For a formal handoff run `npm run verify:handoff -- --stage A|B|C`. The wrapper
 resolves the shared verifier (default `~/.config/opencode/bin/verify-handoff.mjs`)
 and this repository's checkpoint/checker defaults, then forwards the stage. It
-does not replace the shared verifier; see `docs/verification/handoff.md`.
+does not replace the shared verifier; see `docs/verification/handoff.md` for the
+criterion-to-assertion mapping template and current-versus-historical evidence
+rules.
+
+- **Runtime diagnostics:** `scripts/runtime-diagnostics.mjs` is a read-only host
+  CLI that discovers repository Compose containers from Docker labels and reports
+  services, published endpoints, health, worker flags, and relay enablement
+  without dumping environment values. It must run on the host with Docker access;
+  application images may not include the Docker CLI or a `ps` utility. See
+  [`docs/verification/runtime-diagnostics.md`](./docs/verification/runtime-diagnostics.md).
+- **Branding preview payload:** `scripts/branding-preview-payload.mjs` builds a
+  validated complete `ftb_branding` payload from the builder's authoritative
+  defaults and validation, and reports invalid input separately from default
+  fallback. See
+  [`docs/verification/branding-preview-payload.md`](./docs/verification/branding-preview-payload.md).
+- **Production relay note:** Production relay and MCP parity follow the
+  authoritative production note in
+  [`docs/ai-operability/actual-client-verification.md#production-note`](./docs/ai-operability/actual-client-verification.md#production-note).
+  Do not infer production relay enablement from development defaults.
