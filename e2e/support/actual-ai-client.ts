@@ -270,7 +270,7 @@ export async function savePromptEvidence(browser: Browser, prompt: string, direc
   const page: Page = await browser.newPage({ viewport: { width: 1400, height: 1100 } })
   const displayPrompt: string = prompt.split(' Canonical document:')[0]!
   try {
-    await page.setContent('<main style="padding:40px;font:18px/1.6 monospace;background:#0b1020;color:#e0f2fe"><h1>Luna → Filament Theme Builder MCP</h1><p>Generated summary · not an authentic session capture</p><pre style="white-space:pre-wrap"></pre><p id="result"></p></main>')
+    await page.setContent('<main style="padding:40px;font:18px/1.6 monospace;background:#0b1020;color:#e0f2fe"><h1>Selected model → Filament Theme Builder MCP</h1><p>Generated summary · not an authentic session capture</p><pre style="white-space:pre-wrap"></pre><p id="result"></p></main>')
     await page.locator('pre').textContent()
     await page.locator('pre').evaluate((element: HTMLElement, value: string): void => { element.textContent = value }, displayPrompt)
     await page.locator('#result').evaluate((element: HTMLElement, value: string): void => { element.textContent = value }, `Observed operation: ${operationId} · approved`)

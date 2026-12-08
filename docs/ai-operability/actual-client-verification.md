@@ -11,6 +11,10 @@ that evidence distinct from actual AI-client acceptance.
 
 ## Procedure
 
+Before any step that launches a model, ask through OpenCode's `question` tool
+which model to use and set `FTB_MCP_TEST_MODEL`. Follow
+[MCP test model selection](./mcp-test-model-selection.md); do not assume Luna.
+
 1. Start the development stack and confirm the demo is reachable.
 2. Run `npm run check:mcp`.
 3. Run `npm run check:mcp:profile` to parse the effective OpenCode config, disable
@@ -86,7 +90,7 @@ An isolated stdio or transport result is not ordinary Build-agent evidence.
 Conversely, an ordinary Build result does not prove that the isolated profile
 disabled inherited servers. Keep both claims scoped to their observed path.
 
-## FTB-055 actual Luna run
+## FTB-055 actual model run
 
 This controller-run check launches a fresh OpenCode process with a project-local
 final config merge, disables inherited MCP servers, and installs the repository
@@ -99,6 +103,7 @@ It does not implicitly reset a consumed budget or guard the current API
 conversation.
 
 ```sh
+export FTB_MCP_TEST_MODEL='openai/gpt-5.6-luna'
 FTB_RUN_ACTUAL_AI=1 COMPOSE_E2E=1 COMPOSE_BASE_URL=http://127.0.0.1:4175 \
   npx playwright test e2e/ftb-055-actual-ai.spec.ts --reporter=line
 ```
@@ -108,5 +113,6 @@ browser, confirms the ordinary import dialog, and records bounded, redacted
 transcript tails, recent relay traffic, and screenshots under
 `docs/verification/ftb-055/`. It asserts the exact `Cyberpunk Neon` name,
 persisted canonical state, schema-10 import result, and computed iframe colors.
+The selected model is recorded in evidence; the harness no longer assumes Luna.
 Do not treat the API-session transcript or stdio suite as actual AI-client
 acceptance.

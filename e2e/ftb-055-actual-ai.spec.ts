@@ -7,7 +7,7 @@ import { assertActualAiEndState, launchActualAi, awaitAiPhase, captureSanitizedF
 
 test.skip(process.env.FTB_RUN_ACTUAL_AI !== '1', 'Explicit actual-AI verification only; consumes model quota.')
 
-test('actual Luna creates Cyberpunk Neon through browser-approved canonical import', async ({ browser }: { browser: Browser }): Promise<void> => {
+test('actual selected model creates Cyberpunk Neon through browser-approved canonical import', async ({ browser }: { browser: Browser }): Promise<void> => {
   test.setTimeout(600_000)
   const directory: string = resolve('docs/verification/ftb-055')
   mkdirSync(directory, { recursive: true })
@@ -93,7 +93,7 @@ test('actual Luna creates Cyberpunk Neon through browser-approved canonical impo
     await page.getByLabel('Theme tools', { exact: true }).click()
     await page.screenshot({ path: resolve(directory, 'cyberpunk-theme-result.png') })
     await finishActualAi(ai)
-    writeActualAiEvidence(directory, { scenarioId: 'ftb-055-cyberpunk-neon', operationId: imported.operationId, modelSession: 'redacted-by-summary' })
+    writeActualAiEvidence(directory, { scenarioId: 'ftb-055-cyberpunk-neon', operationId: imported.operationId, selectedModel: process.env.FTB_MCP_TEST_MODEL ?? 'openai/gpt-5.6-luna', modelSession: 'redacted-by-summary' })
     await savePromptEvidence(browser, prompt.replaceAll(pairingId, '[pairing redacted]'), directory, String(imported.operationId))
   } catch (error) {
     try { await captureSanitizedFailure(page, runDirectory, { phase: 'actual-ai', status: ai?.child.exitCode === 0 ? 'assertion-failure' : 'launcher-or-tool-failure', reason: error instanceof Error ? error.message : 'unknown failure', timingMs: Date.now() - startedAt, errors: [error instanceof Error ? error.message : 'unknown failure'], networkEvents, transcriptTail: ai?.output().split('\n'), relayTraffic: networkEvents }) } catch { /* Preserve the original assertion or launcher error. */ }

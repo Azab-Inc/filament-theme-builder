@@ -7,6 +7,15 @@ export const opencodeMcpProfile = {
   expectedTools: ['filament-theme-builder_local_theme_pair', 'filament-theme-builder_local_theme_token_operation'],
 }
 
+const defaultActualAiModel = 'openai/gpt-5.6-luna'
+
+function normalizeActualAiModel(value, fallback = defaultActualAiModel) {
+  const selected = value ?? process.env.FTB_MCP_TEST_MODEL ?? fallback
+  if (selected === undefined) return undefined
+  if (typeof selected !== 'string' || !/^\S+\/\S+$/.test(selected.trim())) throw new Error('actual_ai_model_invalid')
+  return selected.trim()
+}
+
 export const actualAiGoal = 'Create a new theme named Cyberpunk Neon exactly through the native Filament Theme Builder tools, using cyan #22d3ee and dark page #050510; the user reviews the browser proposal and the test handles approval, then prove it persisted and rendered.'
 export const actualAiNormalGoal = 'Use the native Filament Theme Builder MCP tools to create one theme with cyan, dark page, radius, and border-width values; the user reviews each browser proposal before confirmation, then verify persistence and rendering.'
 export const actualAiTools = [
@@ -22,27 +31,31 @@ export const actualAiTools = [
 
 const actualAiToolExposure = Object.fromEntries(actualAiTools.map((tool) => [tool, true]))
 
-export function actualAiNormalConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs` } = {}) {
+export function actualAiNormalConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs`, model } = {}) {
   const mcp = Object.fromEntries(Object.keys(inheritedConfig?.mcp ?? {}).map((name) => [name, { enabled: false }]))
   mcp[opencodeMcpProfile.server] = projectServer
+  const requestedModel = model ?? process.env.FTB_MCP_TEST_MODEL
+  const selectedModel = requestedModel === undefined ? undefined : normalizeActualAiModel(requestedModel)
   return JSON.stringify({
     $schema: 'https://opencode.ai/config.json',
     plugin: [guardPath],
     mcp,
+    agent: selectedModel === undefined ? undefined : { build: { model: selectedModel } },
     experimental: { mcp_timeout: opencodeMcpProfile.requestDeadlineMs },
   })
 }
 
-export function actualAiConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs` } = {}) {
+export function actualAiConfigContent(inheritedConfig, { guardPath = `${process.cwd()}/scripts/actual-ai-task-plugin.mjs`, model } = {}) {
   const mcp = Object.fromEntries(Object.keys(inheritedConfig?.mcp ?? {}).map((name) => [name, { enabled: false }]))
   mcp[opencodeMcpProfile.server] = projectServer
+  const selectedModel = normalizeActualAiModel(model)
   return JSON.stringify({
     $schema: 'https://opencode.ai/config.json',
     plugin: [guardPath],
     agent: {
       luna56: {
         mode: 'all',
-        model: 'openai/gpt-5.6-luna',
+        model: selectedModel,
         permission: { '*': 'allow', task: 'deny', bash: 'deny', edit: 'deny', write: 'deny' },
         tools: { ...actualAiToolExposure },
         prompt: 'Use only the real filament-theme-builder MCP tools for the delegated request. Do not report them as unavailable without attempting the exact callable tools named in the request.',
@@ -50,7 +63,7 @@ export function actualAiConfigContent(inheritedConfig, { guardPath = `${process.
       'actual-ai-orchestrator': {
         mode: 'primary',
         description: 'Bounded FTB-055 actual MCP orchestrator.',
-        model: 'openai/gpt-5.6-luna',
+        model: selectedModel,
         prompt: `You are the primary MCP operator. Goal: ${actualAiGoal}\nUse the real filament-theme-builder MCP tools directly. The user prompt supplies the pairing_id; use it immediately and do not ask the user to repeat it. Reuse each returned operation_id and wait for pending operations to finish; never duplicate an async request or claim success from a pending response. Do not delegate, probe resources, simulate results, or edit files.`,
         permission: { '*': 'deny', task: 'deny', bash: 'deny', read: 'deny', glob: 'deny', grep: 'deny', edit: 'deny', write: 'deny', apply_patch: 'deny', ...Object.fromEntries(actualAiTools.map((tool) => [tool, 'allow'])) },
         tools: { '*': true },

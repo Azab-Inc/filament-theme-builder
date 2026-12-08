@@ -91,7 +91,7 @@ Use only the native filament-theme-builder MCP tools, in this exact order, and n
     const finalTopbarCount: number = await runtime()!.locator('.fi-topbar').count()
     expect(finalTopbarCount).toBe(initialTopbarCount)
 
-    const runEvidence: Record<string, unknown> = { agent: 'build', goal: topbarGoal, approvedOperationIds: approvalResult.approvedOperationIds.map((id: string): string => id.slice(0, 12)), actions, observedValues, initialTopbarCount, finalTopbarCount, modelSession: summarizeActualAiOutput(ai.output()), mutationResults: mutationResults.map((result: Record<string, unknown>): Record<string, unknown> => ({ ok: result.ok, persisted: result.persisted, previewStatus: result.previewStatus, observed: result.observed, applied: result.applied, skipped: result.skipped })) }
+    const runEvidence: Record<string, unknown> = { agent: 'build', goal: topbarGoal, selectedModel: process.env.FTB_MCP_TEST_MODEL ?? 'workspace-default', approvedOperationIds: approvalResult.approvedOperationIds.map((id: string): string => id.slice(0, 12)), actions, observedValues, initialTopbarCount, finalTopbarCount, modelSession: summarizeActualAiOutput(ai.output()), mutationResults: mutationResults.map((result: Record<string, unknown>): Record<string, unknown> => ({ ok: result.ok, persisted: result.persisted, previewStatus: result.previewStatus, observed: result.observed, applied: result.applied, skipped: result.skipped })) }
     writeActualAiEvidence(runDirectory, runEvidence)
   } catch (error: unknown) {
     if (ai) writeFileSync(resolve(runDirectory, 'child-output.redacted.json'), `${JSON.stringify({ transcriptTail: sanitizeTranscriptTail(ai.output()) }, null, 2)}\n`, { mode: 0o600 })

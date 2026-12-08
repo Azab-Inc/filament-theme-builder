@@ -45,7 +45,7 @@ Treat light and dark mode values as independent theme-context values with inheri
 
 Feature sequencing and gate status are maintained in [TICKETS.md](./TICKETS.md) and [implementation-order.md](./implementation-order.md); consult those authoritative records before planning feature work. Preserve TDD and Playwright requirements above for all feature work.
 
-MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence. Validate the project MCP configuration with `npm run check:mcp`; actual AI-client verification follows [docs/ai-operability/actual-client-verification.md](./docs/ai-operability/actual-client-verification.md).
+MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence. Validate the project MCP configuration with `npm run check:mcp`; actual AI-client verification follows [docs/ai-operability/actual-client-verification.md](./docs/ai-operability/actual-client-verification.md). Before running an actual MCP test that launches a model, ask through OpenCode's `question` tool and follow [MCP test model selection](./docs/ai-operability/mcp-test-model-selection.md); do not assume Luna.
 
 For MCP dataflow and reviewer acceptance boundaries, use the project-local [architecture and handoff pointer](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
 
