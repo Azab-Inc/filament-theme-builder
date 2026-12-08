@@ -12,6 +12,22 @@ const signalExitCodes = { SIGINT: 130, SIGTERM: 143, SIGKILL: 137 }
 const safeEnvironmentNames = new Set(['APP_ENV', 'APP_URL', 'CI', 'COMPOSE_BASE_URL', 'COMPOSE_E2E', 'FTB_BASE_REF', 'FTB_LOCAL_MCP_ENABLED', 'HOME', 'NODE_ENV', 'PATH', 'PLAYWRIGHT_BASE_URL', 'STANDARDS_BASE_REF'])
 const maxOutputBytes = 1_048_576
 const scopeVersion = 1
+export const verificationPlanVersion = 1
+export const reuseReason = Object.freeze({
+  browserFreshnessRequired: 'browser_freshness_required',
+  reusable: 'reusable',
+  recordMissing: 'record_missing',
+  previouslyFailed: 'previously_failed',
+  previouslyIncomplete: 'previously_incomplete',
+  scopeVersionChanged: 'scope_version_changed',
+  inputFingerprintMissing: 'input_fingerprint_missing',
+  patchIdentityChanged: 'patch_identity_changed',
+  inputChanged: 'input_changed',
+  commandChanged: 'command_changed',
+  environmentChanged: 'environment_changed',
+  fingerprintChanged: 'fingerprint_changed',
+  artifactMissingOrTampered: 'artifact_missing_or_tampered',
+})
 const orchestrationEnvironmentNames = new Set(['INIT_CWD', 'OLDPWD', 'PWD', 'SHLVL', '_', 'npm_config_user_agent', 'npm_execpath', 'npm_lifecycle_event', 'npm_lifecycle_script', 'npm_node_execpath', 'npm_command'])
 const supervisorSource = `import { createWriteStream, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; const spec = JSON.parse(process.argv[1]); const outputs = { stdout: createWriteStream(spec.stdout), stderr: createWriteStream(spec.stderr) }; const sizes = { stdout: 0, stderr: 0 }; let visible = 0; const child = spawn(spec.command, spec.args, { cwd: spec.cwd, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }); const copy = (name, stream) => { stream.on('data', (chunk) => { const room = spec.limit - sizes[name]; if (room > 0) { outputs[name].write(room >= chunk.length ? chunk : chunk.subarray(0, room)); sizes[name] += Math.min(room, chunk.length); } const visibleRoom = spec.limit - visible; if (visibleRoom > 0) { process[name].write(visibleRoom >= chunk.length ? chunk : chunk.subarray(0, visibleRoom)); visible += Math.min(visibleRoom, chunk.length); } }); }; copy('stdout', child.stdout); copy('stderr', child.stderr); child.on('close', (code, signal) => { outputs.stdout.end(); outputs.stderr.end(); writeFileSync(spec.status, JSON.stringify({ code, signal, sizes })); }); child.on('error', (error) => { writeFileSync(spec.status, JSON.stringify({ code: 1, signal: null, error: String(error.message).slice(0, 200), sizes })); });`
 
@@ -180,8 +196,75 @@ function executeRealCommand(entry, storagePath, index, metadata) {
   return { ...metadata, exit, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
 }
 
+export function reuseDecision(previous, metadata, storagePath, entry) {
+  if (entry.resumeReusable === false) return { reusable: false, reason: reuseReason.browserFreshnessRequired }
+  if (!previous) return { reusable: false, reason: reuseReason.recordMissing }
+  if (previous.exit !== 0) return { reusable: false, reason: reuseReason.previouslyFailed }
+  if (previous.completed === false) return { reusable: false, reason: reuseReason.previouslyIncomplete }
+  if (previous.scopeVersion !== scopeVersion) return { reusable: false, reason: reuseReason.scopeVersionChanged }
+  if (typeof previous.inputFingerprint !== 'string') return { reusable: false, reason: reuseReason.inputFingerprintMissing }
+  if (previous.inputFingerprint !== metadata.inputFingerprint) return { reusable: false, reason: reuseReason.inputChanged }
+  if (previous.argv?.join('\0') !== metadata.argv.join('\0') || previous.cwd !== metadata.cwd) return { reusable: false, reason: reuseReason.commandChanged }
+  if (previous.environmentFingerprint !== metadata.environmentFingerprint) return { reusable: false, reason: reuseReason.environmentChanged }
+  if (previous.fingerprint !== metadata.fingerprint) return { reusable: false, reason: reuseReason.fingerprintChanged }
+  if (!artifactIsValid(previous, storagePath)) return { reusable: false, reason: reuseReason.artifactMissingOrTampered }
+  return { reusable: true, reason: reuseReason.reusable }
+}
+
 function isReusable(previous, metadata, storagePath, entry) {
-  return entry.resumeReusable !== false && previous?.exit === 0 && previous.completed !== false && previous.scopeVersion === scopeVersion && typeof previous.inputFingerprint === 'string' && previous.fingerprint === metadata.fingerprint && previous.argv?.join('\0') === metadata.argv.join('\0') && previous.cwd === metadata.cwd && previous.environmentFingerprint === metadata.environmentFingerprint && artifactIsValid(previous, storagePath)
+  return reuseDecision(previous, metadata, storagePath, entry).reusable
+}
+
+export function changedPaths(cwd, base) {
+  const tracked = gitNames(['diff', '--name-only', '--diff-filter=ACMRD', base], cwd)
+  const untracked = gitNames(['ls-files', '--others', '--exclude-standard'], cwd)
+  const paths = [...new Set([...tracked, ...untracked])].sort()
+  return {
+    included: paths.filter(isRelevantPath),
+    excluded: paths.filter((path) => !isRelevantPath(path)),
+  }
+}
+
+export function explainCheckpoint(options = {}) {
+  const cwd = options.cwd ?? repositoryRoot
+  const storagePath = options.storagePath ?? defaultStoragePath(cwd)
+  const checkpoint = readCheckpoint(storagePath)
+  if (!checkpoint) return { ok: false, checkpointPath: storagePath, exists: false, reason: 'missing_checkpoint', checks: [] }
+  const base = options.base ?? checkpoint.base
+  const currentIdentity = computeWorkingIdentity({ cwd, base })
+  const changed = changedPaths(cwd, base)
+  const commands = options.commands ?? verificationCommands()
+  const checks = commands.map((entry, index) => {
+    const previous = checkpoint.commands?.[index]
+    const scoped = typeof entry.scope === 'string' && entry.scope !== 'global'
+    const metadata = commandMetadata(entry, currentIdentity, { cwd, base })
+    const decision = !scoped && checkpoint.patchIdentity !== currentIdentity
+      ? { reusable: false, reason: reuseReason.patchIdentityChanged }
+      : reuseDecision(previous, metadata, storagePath, entry)
+    return {
+      id: entry.id ?? `check-${index + 1}`,
+      argv: [entry.command, ...entry.args],
+      cwd: entry.cwd,
+      status: decision.reusable ? 'reusable' : 'rerun',
+      reason: decision.reason,
+      exit: previous?.exit,
+      outputArtifact: previous?.outputArtifact,
+    }
+  })
+  const result = checkCheckpoint({ cwd, storagePath, commands })
+  return {
+    ok: result.ok,
+    checkpointPath: storagePath,
+    exists: true,
+    base,
+    patchIdentity: checkpoint.patchIdentity,
+    currentIdentity,
+    stale: checkpoint.patchIdentity !== currentIdentity,
+    complete: result.complete,
+    includedChangedPaths: changed.included,
+    excludedChangedPaths: changed.excluded,
+    checks,
+  }
 }
 
 function writeOutputArtifact(storagePath, index, output, errorOutput = '') {
@@ -208,17 +291,23 @@ function readBoundedOutput(path) {
   return buffer.subarray(0, bytes).toString('utf8')
 }
 
-function artifactIsValid(record, storagePath) {
-  if (!storagePath || typeof record?.outputArtifact !== 'string' || typeof record.outputHash !== 'string') return false
+export function artifactEvidence(storagePath, record) {
+  if (!storagePath || typeof record?.outputArtifact !== 'string' || typeof record.outputHash !== 'string') return { ok: false, reason: 'missing_metadata' }
   const directory = resolve(dirname(storagePath))
   const artifactPath = resolve(directory, record.outputArtifact)
-  if (artifactPath !== directory && !artifactPath.startsWith(`${directory}/`)) return false
+  if (artifactPath !== directory && !artifactPath.startsWith(`${directory}/`)) return { ok: false, reason: 'path_escape' }
   try {
-    if (!existsSync(artifactPath) || lstatSync(artifactPath).isSymbolicLink()) return false
-    if (statSync(artifactPath).size > maxOutputBytes || record.outputBytes > maxOutputBytes) return false
+    if (!existsSync(artifactPath)) return { ok: false, reason: 'missing' }
+    if (lstatSync(artifactPath).isSymbolicLink()) return { ok: false, reason: 'symlink' }
+    if (statSync(artifactPath).size > maxOutputBytes || record.outputBytes > maxOutputBytes) return { ok: false, reason: 'too_large' }
     const content = readFileSync(artifactPath)
-    return content.byteLength === record.outputBytes && hash(content) === record.outputHash
-  } catch { return false }
+    if (content.byteLength !== record.outputBytes) return { ok: false, reason: 'byte_mismatch' }
+    return hash(content) === record.outputHash ? { ok: true, reason: 'valid' } : { ok: false, reason: 'hash_mismatch' }
+  } catch { return { ok: false, reason: 'unreadable' } }
+}
+
+function artifactIsValid(record, storagePath) {
+  return artifactEvidence(storagePath, record).ok
 }
 
 function persistProgress(storagePath, checkpoint) {
@@ -233,15 +322,27 @@ function hash(value) { return createHash('sha256').update(value).digest('hex') }
 
 export function verificationCommands() {
   return [
-    { command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
-    { command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
-    { command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.' },
-    { command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
-    { command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
-    { command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
-    { command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' },
-    { command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, scope: 'browser', resumeReusable: false },
+    { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
+    { id: 'tooling', command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
+    { id: 'units', command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.' },
+    { id: 'builder-types', command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
+    { id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
+    { id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
+    { id: 'php', command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' },
+    { id: 'browser', command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, scope: 'browser', resumeReusable: false },
   ]
+}
+
+export function verificationPlan() {
+  const checks = verificationCommands().map((entry) => ({
+    id: entry.id,
+    argv: [entry.command, ...entry.args],
+    cwd: entry.cwd,
+    scope: entry.scope ?? 'global',
+    resumeReusable: entry.resumeReusable !== false,
+    environmentNames: Object.keys(entry.env ?? {}).sort(),
+  }))
+  return { version: verificationPlanVersion, checks, hash: hash(JSON.stringify({ version: verificationPlanVersion, checks })) }
 }
 
 export function browserCommands() {
@@ -307,6 +408,10 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     const result = checkCheckpoint({ commands: verificationCommands() })
     console.log(JSON.stringify(result, null, 2))
     process.exitCode = result.ok ? 0 : 2
+  } else if (mode === 'plan') {
+    console.log(JSON.stringify(verificationPlan(), null, 2))
+  } else if (mode === 'status' || mode === 'explain') {
+    console.log(JSON.stringify(explainCheckpoint(), null, 2))
   } else if (mode === 'browser') {
     const evidence = runVerification({ patchIdentity: 'browser', commands: browserCommands() })
     process.exitCode = evidence.commands.at(-1)?.exit ?? 0

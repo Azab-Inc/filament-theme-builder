@@ -7,6 +7,8 @@ export const rootContractTestFiles = [
   'scripts/compose-bootstrap.test.mjs',
   'scripts/demo-first-roadmap.test.mjs',
   'scripts/check-tracker-parity.test.mjs',
+  'scripts/check-verification-records.test.mjs',
+  'scripts/handoff-preflight.test.mjs',
   'scripts/check-mcp-tools.test.mjs',
   'scripts/verify-handoff.test.mjs',
   'scripts/changed-code-check.test.mjs',

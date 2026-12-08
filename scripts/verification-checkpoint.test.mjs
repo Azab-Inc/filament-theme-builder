@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultStoragePath, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands } from './verification-checkpoint.mjs'
+import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultStoragePath, explainCheckpoint, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands, verificationPlan } from './verification-checkpoint.mjs'
 
 test('patch identity includes relevant tracked and untracked files but excludes docs and outputs', () => {
   const files = ['builder/src/App.vue', 'scripts/verification-checkpoint.mjs', 'docs/notes.md', 'artifacts/result.json']
@@ -23,6 +23,72 @@ test('patch identity includes relevant tracked and untracked files but excludes 
 
 test('compact CLI summary retains status, count, skipped checks, and checkpoint artifact path', () => {
   assert.deepEqual(compactSummary({ completed: true, stale: false, commands: [{ exit: 0 }], skipped: [0] }, '.git/ftb-verification-checkpoint.json'), { status: 'passed', count: 1, skipped: 1, artifactPath: '.git/ftb-verification-checkpoint.json' })
+})
+
+test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
+  const plan = verificationPlan()
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', 'browser'])
+  assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
+  assert.match(plan.hash, /^[a-f0-9]{64}$/)
+  const previous = process.env.FTB_PLAN_TEST
+  try {
+    process.env.FTB_PLAN_TEST = 'one'
+    const first = verificationPlan()
+    process.env.FTB_PLAN_TEST = 'two'
+    assert.equal(first.hash, verificationPlan().hash)
+  } finally {
+    if (previous === undefined) delete process.env.FTB_PLAN_TEST
+    else process.env.FTB_PLAN_TEST = previous
+  }
+})
+
+test('status is read-only and reports included/excluded paths with explicit reuse reasons', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-status-'))
+  const storagePath = join(root, '.git', 'checkpoint.json')
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root }); execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: root }); execFileSync('git', ['config', 'user.name', 'Test'], { cwd: root })
+    mkdirSync(join(root, 'builder/src'), { recursive: true }); mkdirSync(join(root, 'docs'), { recursive: true })
+    writeFileSync(join(root, 'builder/src/a.ts'), 'builder'); writeFileSync(join(root, 'docs/note.md'), 'docs')
+    execFileSync('git', ['add', '.'], { cwd: root }); execFileSync('git', ['commit', '-qm', 'base'], { cwd: root })
+    writeFileSync(join(root, 'builder/src/a.ts'), 'builder changed'); writeFileSync(join(root, 'docs/note.md'), 'docs changed')
+    const commands = [
+      { id: 'builder-check', command: 'node', args: ['--version'], cwd: '.', scope: 'builder' },
+      { id: 'browser', command: 'node', args: ['--version'], cwd: '.', resumeReusable: false },
+    ]
+    const initial = createCheckpoint({ cwd: root, storagePath })
+    runVerification({ cwd: root, patchIdentity: initial.patchIdentity, base: initial.base, storagePath, commands, runner: () => 0 })
+    const before = readFileSync(storagePath)
+    const mtime = statSync(storagePath).mtimeMs
+    const status = explainCheckpoint({ cwd: root, storagePath, commands })
+    assert.equal(status.ok, true)
+    assert.equal(status.checkpointPath, storagePath)
+    assert.deepEqual(status.includedChangedPaths, ['builder/src/a.ts'])
+    assert.deepEqual(status.excludedChangedPaths, ['docs/note.md'])
+    assert.equal(status.checks[0].reason, 'reusable')
+    assert.equal(status.checks[1].reason, 'browser_freshness_required')
+    assert.deepEqual(readFileSync(storagePath), before)
+    assert.equal(statSync(storagePath).mtimeMs, mtime)
+
+    const checkpoint = JSON.parse(readFileSync(storagePath, 'utf8'))
+    checkpoint.commands[0].exit = 1
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(explainCheckpoint({ cwd: root, storagePath, commands }).checks[0].reason, 'previously_failed')
+
+    checkpoint.commands[0].exit = 0
+    checkpoint.commands[0].environmentFingerprint = 'changed'
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(explainCheckpoint({ cwd: root, storagePath, commands }).checks[0].reason, 'environment_changed')
+
+    checkpoint.commands[0].environmentFingerprint = JSON.parse(before).commands[0].environmentFingerprint
+    checkpoint.commands[0].inputFingerprint = 'changed'
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    assert.equal(explainCheckpoint({ cwd: root, storagePath, commands }).checks[0].reason, 'input_changed')
+
+    checkpoint.commands[0].inputFingerprint = JSON.parse(before).commands[0].inputFingerprint
+    writeFileSync(storagePath, JSON.stringify(checkpoint))
+    unlinkSync(join(dirname(storagePath), checkpoint.commands[0].outputArtifact))
+    assert.equal(explainCheckpoint({ cwd: root, storagePath, commands }).checks[0].reason, 'artifact_missing_or_tampered')
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('checkpoint rejects stale evidence after a meaningful source edit', () => {

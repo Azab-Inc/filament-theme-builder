@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const { checkTrackerParity, ticketAnchors } = await import('./check-tracker-parity.mjs')
+const { checkTrackerParity, ticketAnchors, trackerCheckScope } = await import('./check-tracker-parity.mjs')
 
 const tickets = `
 <a id="ftb-055"></a>
@@ -108,4 +108,9 @@ test('does not compare statuses when one representation has no status', () => {
   const result = checkTrackerParity({ tickets: ticketsWithoutStatus, issues: issuesWithoutRows, order: orderWithStatus })
   assert.equal(result.ok, true)
   assert.deepEqual(result.errors, [])
+})
+
+test('states that tracker checks are local-only', () => {
+  assert.match(trackerCheckScope, /^Local /)
+  assert.match(trackerCheckScope, /remote GitHub and Project state are not verified/)
 })

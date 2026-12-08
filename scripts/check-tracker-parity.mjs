@@ -8,6 +8,7 @@ const defaultFiles = {
   order: 'implementation-order.md',
 }
 const defaultRepository = 'Azab-Inc/filament-theme-builder'
+export const trackerCheckScope = 'Local TICKETS.md, ISSUES.md, and implementation-order.md consistency only; remote GitHub and Project state are not verified.'
 
 export function ticketAnchors(tickets) {
   return new Set([...tickets.matchAll(/<a id="(ftb-\d{3})"><\/a>/gi)].map((match) => match[1].toUpperCase()))
@@ -122,5 +123,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const warning of result.warnings) console.warn(`warning: ${warning}`)
   for (const error of result.errors) console.error(`error: ${error}`)
   if (result.ok) console.log('Tracker references and status representations are consistent.')
+  console.log(trackerCheckScope)
   process.exitCode = result.ok ? 0 : 1
 }

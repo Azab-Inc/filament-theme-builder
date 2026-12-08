@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { formatPreflightIssue, preflightHandoff } from './handoff-preflight.mjs'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const stages = ['A', 'B', 'C']
@@ -68,10 +69,14 @@ export function runHandoff(options) {
   return new Promise((resolveRun) => {
     const child = spawn(process.execPath, handoffArgs(options), { cwd: options.cwd, stdio: 'inherit' })
     child.on('error', (error) => {
-      console.error(`verify:handoff: ${error.message}`)
+      console.error(`verify:handoff: unable to start shared verifier (${error.code ?? 'unknown error'})`)
       resolveRun(2)
     })
-    child.on('exit', (code, signal) => resolveRun(code ?? (signal ? 1 : 0)))
+    child.on('exit', (code, signal) => {
+      const exitCode = code ?? (signal ? 1 : 0)
+      if (exitCode !== 0) console.error(`verify:handoff: shared verifier rejected the handoff (exit ${exitCode}).`)
+      resolveRun(exitCode)
+    })
   })
 }
 
@@ -88,7 +93,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.error('verify:handoff: run `npm run verify:local` to create the local checkpoint, or set the FTB_HANDOFF_* variables.')
         process.exitCode = 2
       } else {
-        process.exitCode = await runHandoff(options)
+        const preflight = preflightHandoff({ checkpointPath: options.checkpoint, checkerPath: options.checker, stage: options.stage, projectRoot: options.cwd })
+        if (!preflight.ok) {
+          for (const issue of preflight.issues) console.error(`verify:handoff: preflight: ${formatPreflightIssue(issue)}`)
+          process.exitCode = 2
+        } else {
+          process.exitCode = await runHandoff(options)
+        }
       }
     }
   } catch (error) {

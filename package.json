@@ -10,7 +10,7 @@
     "lint:changed": "node scripts/changed-code-check.mjs",
     "verify:local": "node scripts/verification-checkpoint.mjs",
     "verify:handoff": "node scripts/verify-handoff.mjs",
-    "check:trackers": "node scripts/check-tracker-parity.mjs",
+    "check:trackers": "node scripts/check-tracker-parity.mjs && node scripts/check-verification-records.mjs",
     "check:mcp": "node scripts/check-mcp-tools.mjs",
     "check:mcp:profile": "node scripts/opencode-mcp-profile.mjs",
     "build": "npm --prefix builder run build && npm --prefix demo run build"
