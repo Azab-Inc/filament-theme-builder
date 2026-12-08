@@ -70,6 +70,15 @@ async function assertLivewirePropagation(page: Page, draft: string): Promise<voi
   expect(new URL(capturedLivewireRequest.url()).searchParams.get('ftb_branding')).toBe(livewireUrl.searchParams.get('ftb_branding'))
 }
 
+async function assertNativeNotification(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Show success notification' }).click()
+  const notification: Locator = page.locator('.fi-no-notification.fi-status-success').filter({ hasText: 'Success notification' }).last()
+  await expect(notification).toBeVisible()
+  await expect(notification).toContainText('A successful local fixture event.')
+  await notification.getByRole('button', { name: /close/i }).click()
+  await expect(notification).toHaveCount(0)
+}
+
 async function openThemeManager(page: Page): Promise<void> {
   const tools: Locator = page.locator('[data-toolbar-menu]').filter({ has: page.locator('button[aria-label="Manage themes"]') })
   if (!(await tools.getByRole('button', { name: 'Manage themes' }).isVisible())) await tools.locator('summary').click()
@@ -207,11 +216,17 @@ test('production topbar visibility preserves the native authenticated profile me
   await page.getByRole('button', { name: /user menu|demo user|user/i }).first().click()
   await expect(page.getByRole('link', { name: 'Profile', exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Topbar' }).getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  const enabledNotifications: URL = new URL('/demo/admin/notifications-showcase', enabledPreview)
+  enabledNotifications.search = enabledPreview.search
+  await page.goto(enabledNotifications.toString())
+  await expect(page.locator('.fi-topbar')).toBeVisible()
+  await assertNativeNotification(page)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await expect(page.locator('.fi-topbar')).toBeVisible()
   await expect(page.getByRole('button', { name: /user menu|demo user|user/i }).first()).toBeVisible()
+  await assertNativeNotification(page)
 
   await page.goto(builderBaseUrl)
   await page.getByRole('tab', { name: 'Branding', exact: true }).click()
@@ -221,6 +236,12 @@ test('production topbar visibility preserves the native authenticated profile me
   const disabledPreview: URL = new URL(disabledDraft)
   const disabledShowcaseUrl: URL = new URL('/demo/admin/showcase', disabledPreview)
   disabledShowcaseUrl.search = disabledPreview.search
+  const disabledNotifications: URL = new URL('/demo/admin/notifications-showcase', disabledPreview)
+  disabledNotifications.search = disabledPreview.search
+  await page.goto(disabledNotifications.toString())
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.locator('.fi-topbar')).toHaveCount(0)
+  await assertNativeNotification(page)
   await page.goto(disabledShowcaseUrl.toString())
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.locator('.fi-topbar')).toHaveCount(0)
@@ -235,6 +256,10 @@ test('production topbar visibility preserves the native authenticated profile me
   await expect(page.locator('.fi-topbar')).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
   await expect(page.getByRole('button', { name: /demo user/i }).first()).toBeVisible()
+  await page.goto(disabledNotifications.toString())
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.fi-topbar')).toHaveCount(0)
+  await assertNativeNotification(page)
 })
 
 test('production same-session builder tabs keep conflicting topbar drafts independent through PHP export, history, reset, and import', async ({ browser }: { browser: Browser }): Promise<void> => {
