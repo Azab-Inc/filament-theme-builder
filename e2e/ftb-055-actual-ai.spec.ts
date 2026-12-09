@@ -36,8 +36,8 @@ test('actual selected model creates Cyberpunk Neon through browser-approved cano
 Use only the native filament-theme-builder MCP tools and follow this exact workflow:
 1. Call local_theme_pair with the pairing ID and wait for approved.
 2. Call local_theme_export for the active theme. Use the returned "json" string as the complete canonical schema-10 document; do not wrap the export envelope.
-3. In that document, change only colors.primary to "#22d3ee" and foundations.surfaces.page.dark to "#050510". Preserve every other field and all foundations.explicitPaths entries; add "surfaces.page.dark" to foundations.explicitPaths. Do not add colors.primary or other top-level mirrors to explicitPaths.
-4. Call local_theme_import_preview with pairing_id, raw_json set to the complete canonical document, filename "filament-theme.json", and proposed_name "Cyberpunk Neon".
+3. In that document, set the top-level colors.primary property exactly to "#22d3ee" and foundations.surfaces.page.dark to "#050510". Do not change only foundations.palettes.primary or the palette UI. Preserve every other field and all foundations.explicitPaths entries; add "surfaces.page.dark" to foundations.explicitPaths. Do not add colors.primary or other top-level mirrors to explicitPaths. Before importing, confirm the raw_json string contains top-level "primary":"#22d3ee" under colors and "dark":"#050510" under foundations.surfaces.page.
+4. Call local_theme_import_preview with pairing_id, raw_json set to the complete canonical document, filename "filament-theme.json", and proposed_name "Cyberpunk Neon". Do not import the unmodified export.
 5. Poll local_theme_import_status with the exact operation_id. If rejected, use the returned validation error to correct the document and submit one corrected preview; never resubmit the same invalid document.
 6. After approval, verify the active theme name, persisted schema-10 values, and rendered dark page. Report only observed results. The user reviews the browser proposal; this test handles browser approval. Do not edit files, run shell commands, or delegate.`
     expect(prompt).toContain(`Pairing ID: ${pairingId}.`)
