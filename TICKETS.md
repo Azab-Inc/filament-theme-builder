@@ -1050,8 +1050,7 @@ Support appearance-related panel settings that are not purely CSS, including app
 
 ## FTB-019 — Add responsive preview and before/after comparison
 
-**Status:** ready-for-agent  
-**Blocked by:** [FTB-003](#ftb-003), [FTB-002](#ftb-002)
+**Status:** done (2026-12-09); [GitHub #19](https://github.com/Azab-Inc/filament-theme-builder/issues/19). Implementation `c784b21`; resize selector fix `92ad389`. Blockers FTB-003/002 are done.
 
 ### What to build
 
@@ -1059,13 +1058,15 @@ Give the user desktop, tablet, and mobile viewport presets, arbitrary draggable 
 
 ### Acceptance criteria
 
-- [ ] Desktop, tablet, and mobile presets are available.
-- [ ] The preview width can be dragged to arbitrary supported widths.
-- [ ] Current width is visible to the user.
-- [ ] Before/after mode compares untouched Filament with the current theme.
-- [ ] Split position can be dragged.
-- [ ] Inspector behavior remains understandable in custom-theme view.
-- [ ] Responsive state persists for the current editing session.
+- [x] Desktop, tablet, and mobile presets are available.
+- [x] The preview width can be dragged to arbitrary supported widths.
+- [x] Current width is visible to the user.
+- [x] Before/after mode compares untouched Filament with the current theme.
+- [x] Split position can be dragged.
+- [x] Inspector behavior remains understandable in custom-theme view.
+- [x] Responsive state persists for the current editing session.
+
+**Completion evidence (2026-12-09):** focused units 2 files / 5 tests; responsive/resize browser 10/10; toolbar/mobile browser 11/11; canonical checkpoint 8/8 with 170 builder files / 935 tests, 182 tooling tests, 301 PHP tests / 2,778 assertions and 55 browser tests; Stage C handoff valid. A transient `ftb-183-pair-approval-diagnostics` CSRF race failed once and passed individually and on the resumed browser run. [Criterion map and commands](./docs/verification/ftb-019.md).
 
 ---
 
