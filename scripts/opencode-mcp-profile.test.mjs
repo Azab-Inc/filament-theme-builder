@@ -26,9 +26,9 @@ test('actual AI profile is fresh, primary, delegated, and guarded without enabli
 })
 
 test('actual AI profile applies an explicit model to every agent', () => {
-  const config = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs', model: 'opencode/claude-haiku-5-5' }))
-  assert.equal(config.agent['actual-ai-orchestrator'].model, 'opencode/claude-haiku-5-5')
-  assert.equal(config.agent.luna56.model, 'opencode/claude-haiku-5-5')
+  const config = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs', model: 'opencode-go/qwen3.8-flash' }))
+  assert.equal(config.agent['actual-ai-orchestrator'].model, 'opencode-go/qwen3.8-flash')
+  assert.equal(config.agent.luna56.model, 'opencode-go/qwen3.8-flash')
 })
 
 test('actual AI profile defaults to Luna and honors FTB_MCP_TEST_MODEL', () => {
@@ -36,11 +36,11 @@ test('actual AI profile defaults to Luna and honors FTB_MCP_TEST_MODEL', () => {
   try {
     delete process.env.FTB_MCP_TEST_MODEL
     const defaultConfig = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs' }))
-    assert.equal(defaultConfig.agent['actual-ai-orchestrator'].model, 'openai/gpt-5.6-luna')
-    process.env.FTB_MCP_TEST_MODEL = 'opencode/deepseek-v4.1-flash-free'
+    assert.equal(defaultConfig.agent['actual-ai-orchestrator'].model, 'opencode-go/gpt-5.6-luna')
+    process.env.FTB_MCP_TEST_MODEL = 'opencode-go/deepseek-v4.1-flash'
     const selected = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs' }))
-    assert.equal(selected.agent['actual-ai-orchestrator'].model, 'opencode/deepseek-v4.1-flash-free')
-    assert.equal(selected.agent.luna56.model, 'opencode/deepseek-v4.1-flash-free')
+    assert.equal(selected.agent['actual-ai-orchestrator'].model, 'opencode-go/deepseek-v4.1-flash')
+    assert.equal(selected.agent.luna56.model, 'opencode-go/deepseek-v4.1-flash')
   } finally {
     if (previous === undefined) delete process.env.FTB_MCP_TEST_MODEL
     else process.env.FTB_MCP_TEST_MODEL = previous
@@ -50,8 +50,8 @@ test('actual AI profile defaults to Luna and honors FTB_MCP_TEST_MODEL', () => {
 test('normal Build profile applies a selected model without forcing one by default', () => {
   const defaultConfig = JSON.parse(actualAiNormalConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs' }))
   assert.equal(defaultConfig.agent, undefined)
-  const selected = JSON.parse(actualAiNormalConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs', model: 'opencode/qwen3.8-flash' }))
-  assert.equal(selected.agent.build.model, 'opencode/qwen3.8-flash')
+  const selected = JSON.parse(actualAiNormalConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs', model: 'opencode-go/glm-5.3-flash' }))
+  assert.equal(selected.agent.build.model, 'opencode-go/glm-5.3-flash')
 })
 
 test('actual AI profile rejects a blank selected model before launch', () => {

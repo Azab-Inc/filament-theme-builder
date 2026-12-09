@@ -7,7 +7,7 @@ export const opencodeMcpProfile = {
   expectedTools: ['filament-theme-builder_local_theme_pair', 'filament-theme-builder_local_theme_token_operation'],
 }
 
-const defaultActualAiModel = 'openai/gpt-5.6-luna'
+const defaultActualAiModel = 'opencode-go/gpt-5.6-luna'
 
 function normalizeActualAiModel(value, fallback = defaultActualAiModel) {
   const selected = value ?? process.env.FTB_MCP_TEST_MODEL ?? fallback

@@ -103,7 +103,7 @@ It does not implicitly reset a consumed budget or guard the current API
 conversation.
 
 ```sh
-export FTB_MCP_TEST_MODEL='openai/gpt-5.6-luna'
+export FTB_MCP_TEST_MODEL='opencode-go/gpt-5.6-luna'
 FTB_RUN_ACTUAL_AI=1 COMPOSE_E2E=1 COMPOSE_BASE_URL=http://127.0.0.1:4175 \
   npx playwright test e2e/ftb-055-actual-ai.spec.ts --reporter=line
 ```

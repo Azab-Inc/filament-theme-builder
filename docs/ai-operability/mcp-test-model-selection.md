@@ -12,30 +12,32 @@ spawn a model. It does not apply to configuration-only checks such as
 
 ## Required question
 
-Ask one question with these four options. Mark Luna 5.6 as the baseline and keep
-the lower-cost alternatives below it.
+Ask one question with these four OpenCode Go options. Mark Luna 5.6 as the
+baseline and keep the lower-cost alternatives below it. Do not offer OpenAI or
+paid OpenCode Zen models.
 
-1. **Luna 5.6 (baseline)** — `openai/gpt-5.6-luna`. Current OAuth/Plus default;
-   zero incremental token cost on that path. 400K context.
-2. **DeepSeek V4.1 Flash Free (lowest cost)** — `opencode/deepseek-v4.1-flash-free`.
-   $0; 200K context and 32K maximum output. Quota fallback may continue on
-   OpenCode Go, which can incur Go pricing.
-3. **Claude Haiku 5.5 (low-cost tool use)** — `opencode/claude-haiku-5-5`.
-   $0.10 input / $0.50 output per 1M tokens; 1M context.
-4. **Qwen3.8 Flash (low-cost long context)** — `opencode/qwen3.8-flash`.
+1. **Luna 5.6 (OpenCode Go baseline)** — `opencode-go/gpt-5.6-luna`.
+   $0.20 input / $1.20 output per 1M tokens; 1M context.
+2. **DeepSeek V4.1 Flash 1017 (current)** — `opencode-go/deepseek-v4.1-flash`.
+   $0.15 input / $0.60 output per 1M tokens; 1M context.
+3. **Qwen3.8 Flash (low-cost)** — `opencode-go/qwen3.8-flash`.
    $0.15 input / $0.47 output per 1M tokens; 1M context.
+4. **GLM-5.3 Flash (low-cost)** — `opencode-go/glm-5.3-flash`.
+   $0.15 input / $0.50 output per 1M tokens; 1M context.
 
-Prices come from `opencode models --verbose` on 2026-12-08. Recheck before a
-quota-sensitive run. If Luna is provided through OpenCode Zen instead of OAuth,
-the equivalent model is `opencode/gpt-5.6-luna` at $0.20 input / $1.20 output
-per 1M tokens.
+If a zero-token-cost run is preferred, use the OpenCode Zen free model
+`opencode/deepseek-v4.1-flash-free` ($0; 200K context and 32K maximum output).
+Quota fallback may continue on OpenCode Go, which can incur Go pricing.
+
+Prices come from `opencode models --verbose` on 2026-12-09. Recheck before a
+quota-sensitive run.
 
 ## After selection
 
 Export the selected model for the test process:
 
 ```sh
-export FTB_MCP_TEST_MODEL='opencode/deepseek-v4.1-flash-free'
+export FTB_MCP_TEST_MODEL='opencode-go/deepseek-v4.1-flash'
 ```
 
 The isolated MCP profile applies it to the orchestrator and delegated agent. The
