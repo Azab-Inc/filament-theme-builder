@@ -16,7 +16,7 @@ function normalizeActualAiModel(value, fallback = defaultActualAiModel) {
   return selected.trim()
 }
 
-export const actualAiGoal = 'Create a new theme named Cyberpunk Neon through the native Filament Theme Builder MCP tools using the paired browser canonical document; set the top-level colors.primary property exactly to #22d3ee and foundations.surfaces.page.dark to #050510, preserve all other schema-10 fields and explicitPaths, add surfaces.page.dark to explicitPaths, verify the raw_json contains those values, submit the complete document with local_theme_import_preview using proposed_name Cyberpunk Neon, wait for browser approval, and prove persistence and rendering.'
+export const actualAiGoal = 'Create a new theme named Cyberpunk Neon through the native Filament Theme Builder MCP tools using the paired browser canonical document; set foundations.palettes.primary.base and top-level colors.primary to #22d3ee because the mirror is derived from the palette base, set foundations.surfaces.page.dark to #050510, preserve all other schema-10 fields and explicitPaths, add palettes.primary.base and surfaces.page.dark to explicitPaths, verify the raw_json contains those values, submit the complete document with local_theme_import_preview using proposed_name Cyberpunk Neon, wait for browser approval, and prove persistence and rendering.'
 export const actualAiNormalGoal = 'Use the native Filament Theme Builder MCP tools to create one theme with cyan, dark page, radius, and border-width values; the user reviews each browser proposal before confirmation, then verify persistence and rendering.'
 export const actualAiTools = [
   'filament-theme-builder_local_theme_pair',
