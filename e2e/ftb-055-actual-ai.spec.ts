@@ -31,7 +31,15 @@ test('actual selected model creates Cyberpunk Neon through browser-approved cano
     })
     expect(pairingId).toMatch(/^[a-f0-9]{64}$/)
     expect(JSON.parse(canonical).schemaVersion).toBe(10)
-    const prompt: string = `Create a new cyberpunk-inspired theme named Cyberpunk Neon exactly with the native Filament Theme Builder tools, using cyan #22d3ee and dark page #050510. Pairing ID: ${pairingId}. The user reviews the browser proposal; this test handles browser approval. Preserve unrelated values, prove the theme persisted and rendered, wait for async results, and report only observed success.`
+    const prompt: string = `Pairing ID: ${pairingId}.
+
+Use only the native filament-theme-builder MCP tools and follow this exact workflow:
+1. Call local_theme_pair with the pairing ID and wait for approved.
+2. Call local_theme_export for the active theme. Use the returned "json" string as the complete canonical schema-10 document; do not wrap the export envelope.
+3. In that document, change only colors.primary to "#22d3ee" and foundations.surfaces.page.dark to "#050510". Preserve every other field and all foundations.explicitPaths entries; add "surfaces.page.dark" to foundations.explicitPaths. Do not add colors.primary or other top-level mirrors to explicitPaths.
+4. Call local_theme_import_preview with pairing_id, raw_json set to the complete canonical document, filename "filament-theme.json", and proposed_name "Cyberpunk Neon".
+5. Poll local_theme_import_status with the exact operation_id. If rejected, use the returned validation error to correct the document and submit one corrected preview; never resubmit the same invalid document.
+6. After approval, verify the active theme name, persisted schema-10 values, and rendered dark page. Report only observed results. The user reviews the browser proposal; this test handles browser approval. Do not edit files, run shell commands, or delegate.`
     expect(prompt).toContain(`Pairing ID: ${pairingId}.`)
      ai = launchActualAi(prompt, runDirectory, await readActualAiPreflight(page, pairingId), undefined, { scenarioId: 'ftb-055-cyberpunk-neon', criterion: 'create-theme-and-render' })
     const pendingPair: Record<string, unknown> = await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'pending')
