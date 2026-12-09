@@ -1,16 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi, type Mock } from 'vitest'
+import { mount, type DOMWrapper } from '@vue/test-utils'
 
 import PreviewFrame from '@/components/PreviewFrame.vue'
 
 describe('PreviewFrame', () => {
   it('preserves the editor-before-preview DOM structure and iframe contract', async () => {
-    const setIframe = vi.fn()
-    const onPreviewLoad = vi.fn()
-    const onPreviewError = vi.fn()
-    const wrapper = mount(PreviewFrame, {
+    sessionStorage.clear()
+    const setIframe: Mock = vi.fn()
+    const onPreviewLoad: Mock = vi.fn()
+    const onPreviewError: Mock = vi.fn()
+    const wrapper: ReturnType<typeof mount> = mount(PreviewFrame, {
       props: {
         iframeSrc: '/demo/admin?theme=preview',
+        stockIframeSrc: '/demo/admin',
         setIframe,
         onPreviewLoad,
         onPreviewError,
@@ -20,9 +22,9 @@ describe('PreviewFrame', () => {
       },
     })
 
-    const workspace = wrapper.get('[data-editor-workspace]')
-    const iframe = wrapper.get('iframe')
-    expect(Array.from(workspace.element.children).map((element) => element.tagName)).toEqual(['SECTION', 'BUTTON', 'IFRAME'])
+    const workspace: Omit<DOMWrapper<Element>, 'exists'> = wrapper.get('[data-editor-workspace]')
+    const iframe: Omit<DOMWrapper<HTMLIFrameElement>, 'exists'> = wrapper.get('iframe')
+    expect(Array.from(workspace.element.children).map((element) => element.tagName)).toEqual(['SECTION', 'BUTTON', 'SECTION'])
     expect(wrapper.get('[role="separator"]').attributes()).toMatchObject({
       'aria-label': 'Resize editor and preview',
       'aria-orientation': 'vertical',
@@ -31,7 +33,7 @@ describe('PreviewFrame', () => {
     expect(iframe.attributes()).toMatchObject({
       src: '/demo/admin?theme=preview',
       title: 'Filament preview',
-      class: 'preview-shell__frame',
+      class: 'preview-shell__frame preview-shell__frame--current',
     })
     expect(iframe.attributes('data-editor-iframe')).toBeDefined()
     expect(setIframe.mock.calls[0]?.[0]).toBe(iframe.element)

@@ -1,0 +1,15 @@
+
+Running 11 tests using 1 worker
+
+[1/11] e2e/editor-toolbar-simplification.spec.ts:4:5 › toolbar keeps one primary action, a compact color trigger, and grouped exports
+[2/11] e2e/editor-toolbar-simplification.spec.ts:21:5 › mobile header stays compact and does not overflow
+[3/11] e2e/editor-toolbar.spec.ts:3:5 › keeps toolbar actions grouped behind clear menus
+[4/11] e2e/editor-toolbar.spec.ts:19:5 › keeps the export menu visible on narrow screens
+[5/11] e2e/editor-toolbar.spec.ts:31:5 › toolbar disclosures dismiss on Escape and outside pointer input and remain exclusive
+[6/11] e2e/editor-toolbar.spec.ts:49:5 › editor tabs use one tab stop and orientation-aware arrow navigation
+[7/11] e2e/editor-toolbar.spec.ts:61:5 › color source tabs have a single tab stop and respond to arrow keys
+[8/11] e2e/editor-toolbar.spec.ts:74:5 › editor tabs keep one matching visible panel and no horizontal overflow at desktop, 2x-width proxy, and mobile
+[9/11] e2e/editor-toolbar.spec.ts:97:5 › Inspector evidence points to its selected visible tabpanel
+[10/11] e2e/editor-toolbar.spec.ts:113:5 › visible editor fields are named and have an accessible label in each production section
+[11/11] e2e/editor-toolbar.spec.ts:130:5 › color popover search and invalid custom value keep field labels and error association
+  11 passed (34.0s)

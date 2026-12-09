@@ -73,7 +73,13 @@ provide('theme-color-values', computed(() => {
       @delete="shell.theme.deleteTheme"
       @take-tour="tour.replay"
     />
-    <PreviewFrame :iframe-src="shell.preview.iframeSrc" :set-iframe="shell.setPreviewIframe" :on-preview-load="handlePreviewLoad" :on-preview-error="handlePreviewError">
+    <PreviewFrame
+      :iframe-src="shell.preview.iframeSrc"
+      :stock-iframe-src="shell.preview.stockIframeSrc"
+      :set-iframe="shell.setPreviewIframe"
+      :on-preview-load="handlePreviewLoad"
+      :on-preview-error="handlePreviewError"
+    >
       <EditorWorkspace :shell="model" />
     </PreviewFrame>
   </main>

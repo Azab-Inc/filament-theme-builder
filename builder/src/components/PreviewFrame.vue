@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import type { PreviewFrameProps } from '@/models/preview-frame.model'
 import { useEditorResizer } from '@/composables/use-editor-resizer'
+import PreviewViewport from '@/components/PreviewViewport.vue'
 
 const props = defineProps<PreviewFrameProps>()
 const workspace = ref<HTMLElement | null>(null)
@@ -31,14 +32,12 @@ function setIframeRef(element: Element | ComponentPublicInstance | null): void {
       @pointerdown="resize.startDragging"
       @keydown="resize.onKeydown"
     ><span aria-hidden="true" /></button>
-    <iframe
-      :ref="setIframeRef"
-      :src="iframeSrc"
-      title="Filament preview"
-      data-editor-iframe
-      class="preview-shell__frame"
-      @load="onPreviewLoad"
-      @error="onPreviewError"
+    <PreviewViewport
+      :iframe-src="iframeSrc"
+      :stock-iframe-src="stockIframeSrc"
+      :set-iframe="setIframeRef"
+      :on-preview-load="onPreviewLoad"
+      :on-preview-error="onPreviewError"
     />
   </div>
 </template>

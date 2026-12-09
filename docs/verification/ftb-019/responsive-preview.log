@@ -1,0 +1,14 @@
+
+Running 10 tests using 1 worker
+
+[1/10] e2e/ftb-019-responsive-preview.spec.ts:21:7 › FTB-019 responsive preview and comparison › offers desktop, tablet, and mobile presets with a visible current width
+[2/10] e2e/ftb-019-responsive-preview.spec.ts:36:7 › FTB-019 responsive preview and comparison › drags the preview to an arbitrary supported width and updates the readout
+[3/10] e2e/ftb-019-responsive-preview.spec.ts:55:7 › FTB-019 responsive preview and comparison › compares untouched stock Filament with the current theme across a draggable split
+[4/10] e2e/ftb-019-responsive-preview.spec.ts:85:7 › FTB-019 responsive preview and comparison › keeps Inspector targeting only the current themed iframe
+[5/10] e2e/ftb-019-responsive-preview.spec.ts:106:7 › FTB-019 responsive preview and comparison › restores responsive preview state after a session reload
+[6/10] e2e/ftb-065-editor-resize.spec.ts:13:9 › FTB-065 editor and preview divider › resizes both panes at desktop width
+[7/10] e2e/ftb-065-editor-resize.spec.ts:13:9 › FTB-065 editor and preview divider › resizes both panes at intermediate width
+[8/10] e2e/ftb-065-editor-resize.spec.ts:13:9 › FTB-065 editor and preview divider › resizes both panes at narrow width
+[9/10] e2e/ftb-065-editor-resize.spec.ts:64:7 › FTB-065 editor and preview divider › supports keyboard resizing and keeps state through both navigation layouts
+[10/10] e2e/ftb-065-editor-resize.spec.ts:108:7 › FTB-065 editor and preview divider › captures real touch movement across the iframe without losing either pane
+  10 passed (39.0s)

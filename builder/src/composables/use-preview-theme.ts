@@ -7,7 +7,7 @@ import { projectBorderEdges } from '@/utils/border-edge-projection'
 import { publishPreviewAck } from '@/utils/preview-ack-channel'
 
 const registry = createThemeRegistry()
-type PreviewThemeEffects = { iframeSrc: Ref<string>; runtimeLoading: Ref<boolean>; postTheme: () => void; refreshRuntimePreview: () => void; onPreviewLoad: () => void }
+type PreviewThemeEffects = { iframeSrc: Ref<string>; stockIframeSrc: Ref<string>; runtimeLoading: Ref<boolean>; postTheme: () => void; refreshRuntimePreview: () => void; onPreviewLoad: () => void }
 
 export function usePreviewTheme({
   theme,
@@ -20,6 +20,7 @@ export function usePreviewTheme({
   onPreviewStatus,
 }: UsePreviewThemeOptions): PreviewThemeEffects {
   const iframeSrc = ref(previewUrl)
+  const stockIframeSrc: Ref<string> = ref(previewUrl)
   const runtimeLoading = ref(false)
   const targetOrigin = new URL(previewUrl, window.location.href).origin
   let pendingNonce: string | null = null
@@ -114,6 +115,7 @@ export function usePreviewTheme({
 
   return {
     iframeSrc,
+    stockIframeSrc,
     runtimeLoading,
     postTheme,
     refreshRuntimePreview,
