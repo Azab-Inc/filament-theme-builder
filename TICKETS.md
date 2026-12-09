@@ -2049,6 +2049,8 @@ Give users semantic padding controls that inherit from global default through se
 
 **Status:** done — local acceptance verified; implementation contract saved on `dev` in prerequisite `15ba61a`, scoped tests/evidence in `2d8529f`, and notification-preservation closeout in `a303d3e`; none pushed. **GitHub:** [#55](https://github.com/Azab-Inc/filament-theme-builder/issues/55) Closed / Project #30 Done. Notification preservation, actual AI-client topbar acceptance and the controller-selected Stage C handoff passed; production relay/MCP parity is not applicable by configuration and per-request Octane attribution is not required.
 
+**2026-12-09 actual AI-client import acceptance:** guarded canonical import passed with `opencode-go/gpt-5.6-luna`: `Cyberpunk Neon`, schema 10, primary `#22d3ee`, dark page `#050510`, reload persistence and computed dark background `rgb(5, 5, 16)`. Evidence: [evidence.json](docs/verification/ftb-055/evidence.json), confirmation/result screenshots and generated summary. Test/model plumbing commits `a19acba`, `cad7180`, `c645dc7`, `58c0d43`, `d2c4c63`; evidence record `fc400a5` (local, not pushed). Issue #55 remains Closed / Project #30 Done.
+
 **Current acceptance evidence:** [FTB-055 current acceptance](docs/verification/ftb-055.md)
 
 **Historical evidence:** [FTB-055 history](docs/verification/ftb-055-history.md)
