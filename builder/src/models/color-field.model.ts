@@ -21,6 +21,7 @@ export type ColorFieldProps = {
   externalError?: boolean
   resetKey?: string | number
   nativePrimary?: boolean
+  compactTrigger?: boolean
   property?: RawVisualProperty
   userTokenOptions?: readonly string[]
   modeLink?: ModeLinkBinding

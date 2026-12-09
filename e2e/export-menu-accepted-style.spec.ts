@@ -10,7 +10,7 @@ for (const width of [1280, 420]) {
       await page.getByLabel('Export actions', { exact: true }).click()
       const menu = page.locator('details').filter({ has: page.getByLabel('Export actions', { exact: true }) })
       const actions = menu.getByRole('button')
-      await expect(actions).toHaveCount(6)
+      await expect(actions).toHaveCount(7)
       await expect(actions.first()).toBeVisible()
       await expect(actions.first()).toHaveCSS('padding-top', '8px')
       await expect(actions.first()).toHaveCSS('padding-left', '12px')

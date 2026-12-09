@@ -85,6 +85,7 @@ function replayTour(event: MouseEvent): void {
           :context-key="activeThemeId"
           native-label="Primary color"
           :native-primary="true"
+          :compact-trigger="true"
           @input="updatePrimaryColor"
         />
         <div class="toolbar-mode">
@@ -125,50 +126,24 @@ function replayTour(event: MouseEvent): void {
           </div>
           <ThemePairingControl
             :on-import-payload="receiveRelayImport" /></ToolbarMenu
-        ><ToolbarMenu label="Export" ariaLabel="Export actions"
-          ><button
-            type="button"
-            aria-label="Export theme JSON"
-            @click="emit('exportCanonicalJson')"
-          >
-            Export JSON</button
-          ><button
-            type="button"
-            aria-label="Copy vanilla CSS"
-            @click="emit('copyVanillaThemeCss')"
-          >
-            Copy CSS</button
-          ><button
-            type="button"
-            aria-label="Download vanilla CSS"
-            @click="emit('exportVanillaThemeCss')"
-          >
-            Download CSS</button
-          ><button
-            type="button"
-            aria-label="Export PanelProvider icon config"
-            @click="emit('exportIconPhp')"
-          >
-            Export icon PHP</button
-          ><button
-            type="button"
-            aria-label="Export panel branding JSON"
-            @click="emit('exportBrandingJson')"
-          >
-            Export branding JSON</button
-           ><button
-             type="button"
-             aria-label="Copy PanelProvider branding config"
-             @click="emit('copyBrandingPhp')"
-           >
-             Copy branding PHP</button
-           ><button
-             type="button"
-             aria-label="Export PanelProvider branding config"
-            @click="emit('exportBrandingPhp')"
-          >
-            Export branding PHP
-          </button></ToolbarMenu
+        ><ToolbarMenu label="Export" ariaLabel="Export actions">
+          <div class="toolbar-menu__group" role="group" aria-label="Theme exports">
+            <p class="toolbar-menu__group-label">Theme</p>
+            <button type="button" aria-label="Export theme JSON" @click="emit('exportCanonicalJson')">Export theme JSON</button>
+            <button type="button" aria-label="Copy vanilla CSS" @click="emit('copyVanillaThemeCss')">Copy theme CSS</button>
+            <button type="button" aria-label="Download vanilla CSS" @click="emit('exportVanillaThemeCss')">Download theme CSS</button>
+          </div>
+          <div class="toolbar-menu__group" role="group" aria-label="Icon exports">
+            <p class="toolbar-menu__group-label">Icons</p>
+            <button type="button" aria-label="Export PanelProvider icon config" @click="emit('exportIconPhp')">Export icon PHP</button>
+          </div>
+          <div class="toolbar-menu__group" role="group" aria-label="Branding exports">
+            <p class="toolbar-menu__group-label">Branding</p>
+            <button type="button" aria-label="Export panel branding JSON" @click="emit('exportBrandingJson')">Export branding JSON</button>
+            <button type="button" aria-label="Copy PanelProvider branding config" @click="emit('copyBrandingPhp')">Copy branding PHP</button>
+            <button type="button" aria-label="Export PanelProvider branding config" @click="emit('exportBrandingPhp')">Download branding PHP</button>
+          </div>
+        </ToolbarMenu
         ><button
           type="button"
           class="toolbar-primary-action"
@@ -191,6 +166,7 @@ function replayTour(event: MouseEvent): void {
     {{ exportStatus }}
   </p>
   <p
+    class="sr-only"
     role="status"
     aria-label="Inspector status"
     aria-live="polite"

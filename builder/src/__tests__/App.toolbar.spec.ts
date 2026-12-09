@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { createPinia } from 'pinia'
 
-import { mount } from '@vue/test-utils'
+import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import EditorToolbar from '../components/EditorToolbar.vue'
 
-describe('App toolbar', () => {
-  it('keeps the editor toolbar public hooks and forwards export and recovery actions', async () => {
-    const wrapper = mount(EditorToolbar, {
+describe('App toolbar', (): void => {
+  it('keeps the editor toolbar public hooks and forwards export and recovery actions', async (): Promise<void> => {
+    const wrapper: VueWrapper = mount(EditorToolbar, {
       global: { plugins: [createPinia()] },
       props: {
         primaryColor: '#6366f1',
@@ -22,12 +22,13 @@ describe('App toolbar', () => {
       },
     })
 
-    for (const name of [
+    const actionNames: string[] = [
       'Save theme', 'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
       'Export PanelProvider icon config', 'Export panel branding JSON', 'Copy PanelProvider branding config',
       'Export PanelProvider branding config', 'Undo', 'Redo', 'Inspector',
       'Restore legacy customization', 'Download archived legacy JSON',
-    ]) {
+    ]
+    for (const name of actionNames) {
       expect(wrapper.get(`[aria-label="${name}"]`)).toBeTruthy()
     }
     expect(wrapper.get('[data-editor-header-controls]')).toBeTruthy()
@@ -59,6 +60,37 @@ describe('App toolbar', () => {
       await wrapper.get(`[aria-label="${accessibleName}"]`).trigger('click')
       expect(wrapper.emitted(action)).toHaveLength(1)
     }
+
+    wrapper.unmount()
+  })
+
+  it('simplifies the toolbar hierarchy and groups export actions', (): void => {
+    const wrapper: VueWrapper = mount(EditorToolbar, {
+      global: { plugins: [createPinia()] },
+      props: {
+        primaryColor: '#6366f1',
+        canUndo: true,
+        canRedo: true,
+        inspectorEnabled: false,
+        inspectorStatus: 'Inspector disabled',
+        exportStatus: '',
+        runtimeLoading: false,
+        legacyRecoveryAvailable: false,
+        legacyRecoveryError: null,
+        activeMode: 'light',
+      },
+    })
+
+    expect(wrapper.findAll('.toolbar-primary-action')).toHaveLength(1)
+    expect(wrapper.get('[data-inspector-status]').classes()).toContain('sr-only')
+    expect(wrapper.findAll('.toolbar-menu__group-label').map((label: DOMWrapper<Element>): string => label.text())).toEqual([
+      'Theme',
+      'Icons',
+      'Branding',
+    ])
+    const trigger: ReturnType<VueWrapper['get']> = wrapper.get('[aria-label="Choose Primary color from Tailwind palette"]')
+    expect(trigger.classes()).toContain('color-field__trigger--compact')
+    expect(trigger.text()).toBe('')
 
     wrapper.unmount()
   })

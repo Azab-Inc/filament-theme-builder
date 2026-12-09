@@ -21,15 +21,39 @@
 
 @media (max-width: 767px) {
   .preview-shell__header {
-  @apply [grid-template-columns:minmax(0,_1fr)] [padding-inline:0.5rem];
+  @apply [grid-template-columns:minmax(0,_1fr)] [padding:0.35rem_0.5rem] [row-gap:0.35rem];
 }
 
   .preview-shell__header-copy {
   @apply min-w-0;
 }
 
-  .preview-shell__header-controls {
-  @apply flex-nowrap max-w-full;
+  .preview-shell .preview-shell__header-controls.toolbar-strip {
+  @apply [gap:0.4rem] [padding:0];
+}
+
+  .preview-shell .toolbar-strip .toolbar-cluster {
+  @apply flex-nowrap [gap:0.2rem];
+}
+
+  .preview-shell .toolbar-strip > .toolbar-edit {
+  @apply [flex:0_0_auto] [padding:0] border-0 bg-transparent;
+}
+
+  .preview-shell .toolbar-align-compact .toolbar-mode {
+  @apply [padding-left:0.4rem];
+}
+
+  .preview-shell .toolbar-align-compact .color-field__text {
+  @apply hidden;
+}
+
+  .preview-shell .toolbar-strip .toolbar-mode-segments button {
+  @apply [font-size:0] [padding:0.25rem];
+}
+
+  .preview-shell .toolbar-history button > span {
+  @apply hidden;
 }
 
   .editor-workspace {

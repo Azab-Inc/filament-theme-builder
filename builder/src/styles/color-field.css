@@ -31,6 +31,9 @@
 .color-field__trigger {
   @apply [flex:0_0_auto] [padding:.45rem_.6rem] [font-size:.8125rem];
 }
+.color-field__trigger--compact {
+  @apply inline-flex items-center justify-center [width:2rem] [height:2rem] [padding:0];
+}
 .color-field__native:focus-visible, .color-field__text:focus-visible, .color-field__trigger:focus-visible, .color-popover button:focus-visible, .color-popover input:focus-visible {
   @apply [outline:var(--color-builder-shell-editor-navigation-toggle-input-focus-visib-focus)] [outline-offset:2px];
 }
