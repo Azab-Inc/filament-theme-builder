@@ -10,6 +10,9 @@
 
 **Local natural-language MCP workflow:** [FTB-183](./TICKETS.md#ftb-183) / [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185). A visitor pairs the local builder with a configured coding agent and requests theme changes in natural language; the agent discovers capabilities, guides approval and proposes validated changes for browser confirmation. The confirmed result renders and persists. Local-first acceptance is saved in `95142da` with prerequisite `15ba61a`, not pushed; hosted access requires later design and verification.
 
+<a id="primary-theme-choice"></a>
+**Primary picker Theme choices:** [FTB-186](./TICKETS.md#ftb-186) / [#188](https://github.com/Azab-Inc/filament-theme-builder/issues/188) restores Theme swatches as resolved hex values while preserving mode isolation. Implemented in `33dee1c`; canonical checkpoint and Stage C handoff pass. [Verification](./docs/verification/ftb-186.md).
+
 The approved [MCP editing-quality plan](./docs/superpowers/plans/2026-12-02-ftb-183-mcp-editing-quality.md) is implemented through the existing token-operation interface: registry-backed discovery/read, bounded validation details, canonical typed proposals, provenance, reported lock skips and correlated preview acknowledgements. [Acceptance evidence](./docs/verification/ftb-183.md#current-acceptance-checkpoint-after-the-retrospective) includes normal Build creation and a passing `openai/gpt-6.1-sol` existing-theme/locked-response journey, independently checked by Playwright. Custom CSS and hosted access are not supplied by this slice.
 
 The `testing-mcp-10.md` `topbar` preview-validation defect and direct palette-lock identity mismatch are repaired in the worktree with focused regressions. Saved-state results remain distinct from preview application and visual observation. FTB-183 local acceptance and final Stage C handoff passed; no deployment or broader package acceptance is implied.
