@@ -10,6 +10,12 @@
 
 **Local natural-language MCP workflow:** [FTB-183](./TICKETS.md#ftb-183) / [#185](https://github.com/Azab-Inc/filament-theme-builder/issues/185). A visitor pairs the local builder with a configured coding agent and requests theme changes in natural language; the agent discovers capabilities, guides approval and proposes validated changes for browser confirmation. The confirmed result renders and persists. Local-first acceptance is saved in `95142da` with prerequisite `15ba61a`, not pushed; hosted access requires later design and verification.
 
+<a id="scrollbar-theming"></a>
+**Scrollbar theming:** [FTB-184](./TICKETS.md#ftb-184) / [#186](https://github.com/Azab-Inc/filament-theme-builder/issues/186) specifies global Filament scrollbar thumb/track colors and supported dimensions, radius and borders, with unique Inspector CSS-ID overrides, independent light/dark values, preview, export and MCP parity. Preserve accessible scrolling and document browser/OS limitations. Not implemented.
+
+<a id="pairing-turnstile"></a>
+**Production pairing bot protection:** [FTB-185](./TICKETS.md#ftb-185) / [#187](https://github.com/Azab-Inc/filament-theme-builder/issues/187) requires server-validated Cloudflare Turnstile before issuing production pairing IDs, fail-closed errors, and a development-only exemption without weakening existing pairing security. Not implemented.
+
 <a id="primary-theme-choice"></a>
 **Primary picker Theme choices:** [FTB-186](./TICKETS.md#ftb-186) / [#188](https://github.com/Azab-Inc/filament-theme-builder/issues/188) restores Theme swatches as resolved hex values while preserving mode isolation. Implemented in `33dee1c`; canonical checkpoint and Stage C handoff pass. [Verification](./docs/verification/ftb-186.md).
 

@@ -29,19 +29,27 @@
 
 ## Dependency map
 
-<a id="ftb-186"></a>
-### FTB-186 — Restore Theme choices in the primary color picker
+<a id="ftb-184"></a>
+### FTB-184 — Customize Filament scrollbars globally and per element
 
-**Status:** done (2026-12-09); [GitHub #188](https://github.com/Azab-Inc/filament-theme-builder/issues/188). Related FTB-057. Scoped implementation `33dee1c`.
+**Status:** ready-for-agent / Backlog; [GitHub #186](https://github.com/Azab-Inc/filament-theme-builder/issues/186). Coordinate FTB-008, FTB-022, FTB-024/025, FTB-058 and FTB-182; retain demo-first and deployment isolation gates.
 
-- [x] Restore Theme swatches in the toolbar primary picker, applying their resolved six-digit color instead of a potentially circular reference; preserve Custom/Tailwind and mode isolation.
-- [x] Failing-first Playwright regression passed after the fix; builder build, unit suite, and focused popover units passed. Affected browser group: 17 passed; a preview-route failure passed on individual rerun.
-- [x] Complete formal handoff verification: canonical `npm run verify:local` passed 8/8 (11 linted files, 182 tooling tests, 169 builder files / 931 tests, type-checks/build, 301 PHP tests / 2,778 assertions, 55 browser tests); `npm run verify:local -- check` completed at identity `f28f10f470dc194fa3ae7d26ba59547af97fabb1ba116adaba63cc7974cd7c57`; `npm run verify:handoff -- --stage C` returned valid with 8 checks. The checker uses the bounded direct `node scripts/verification-checkpoint.mjs check` current-state argv because the nested npm form saw a different lifecycle environment.
-- [x] Commit only scoped verified changes in `33dee1c`; pre-existing unrelated toolbar work and shared-file edits remain preserved and uncommitted.
+- [ ] Provide global thumb and track colors, supported width/height, corner radius and borders for Filament page, sidebar and horizontal/vertical element scrollbars; document browser/OS limitations and preserve accessible native scrolling.
+- [ ] Allow the existing Inspector unique CSS ID workflow to override a specific scrollable element without changing other scrollbars; inherit global defaults.
+- [ ] Preserve independent light/dark inheritance and explicit overrides, immediate preview, reset, undo/redo, persistence, import and portable CSS export.
+- [ ] Expose appropriate MCP discovery/read/preview/confirmed mutation/reset with equivalent validation and authorization; verify an actual AI-client workflow.
+- [ ] Write failing-first unit and real browser tests covering orientations, global/individual precedence, both modes, unaffected elements, accessibility and fallback.
 
-**Completion evidence (2026-12-09):** focused Playwright 1/1, focused units 4 files / 13 tests, and 8/8 in-scope color-picker tests pass. A pre-existing `empty inherited native picker` failure reproduces with only `ColorField.vue` reverted to `HEAD`; it remains outside FTB-186 scope and is recorded in the verification log. [Criterion map and commands](./docs/verification/ftb-186.md).
+<a id="ftb-185"></a>
+### FTB-185 — Protect production pairing IDs with Cloudflare Turnstile
 
-**Historical session evidence:** tested at base `95afcfa` with the uncommitted fix and other pre-existing worktree changes. From repository root, `COMPOSE_E2E=1 npx playwright test e2e/primary-theme-color.spec.ts --workers=1` failed before the fix awaiting the Theme tab, then passed (1 test). From `builder/`, `npm run build` passed and `npm run test:unit -- --run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` passed (168 files / 907 tests); an earlier full run timed out at 300 seconds with individual failures. From root, `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts e2e/color-picker-acceptance-boundaries.spec.ts e2e/editor-toolbar.spec.ts --workers=1` had 17 passes and one preview-route failure; `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts -g 'semantic fields accept' --workers=1` passed individually.
+**Status:** ready-for-agent / Backlog; [GitHub #187](https://github.com/Azab-Inc/filament-theme-builder/issues/187). Coordinate FTB-183 and hosted access design.
+
+- [ ] Validate Turnstile server-side before issuing each new production pairing ID; bind challenge context and reject invalid, expired or reused tokens. Client-only checks are insufficient.
+- [ ] Fail closed in production on missing credentials, verification failure or provider outage, with actionable retry guidance. Development requires no challenge; development bypasses must not disable production protection.
+- [ ] Preserve browser approval, process/tab binding, expiry, authorization, privacy, existing rate limits and normal MCP client workflows. Do not expose secrets or tokens in logs, responses or chat.
+- [ ] Document configuration, provider costs, privacy and recovery; obtain approval before adding dependencies. Turnstile is not a substitute for layered DDoS protections.
+- [ ] Write failing-first server/security and browser coverage for success, failure, replay, outage, configuration, environment isolation and bypass attempts; verify production-like provider integration and actual MCP-client pairing.
 
 <a id="ftb-186"></a>
 ### FTB-186 — Restore Theme choices in the primary color picker

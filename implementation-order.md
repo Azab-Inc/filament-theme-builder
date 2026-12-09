@@ -10,8 +10,7 @@ Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-1
 
 ## Reconcile existing work
 
-[FTB-186](./TICKETS.md#ftb-186) / [#188](https://github.com/Azab-Inc/filament-theme-builder/issues/188) is Done in `33dee1c`; the canonical 8-check checkpoint and Stage C handoff pass, and unrelated toolbar work remains preserved.
-
+New backlog: [FTB-184](./TICKETS.md#ftb-184) / [#186](https://github.com/Azab-Inc/filament-theme-builder/issues/186) covers global and individual Filament scrollbar styling; [FTB-185](./TICKETS.md#ftb-185) / [#187](https://github.com/Azab-Inc/filament-theme-builder/issues/187) covers production Turnstile pairing protection. Coordinate their stated dependencies and existing gates; neither displaces the #1 priority above. [FTB-186](./TICKETS.md#ftb-186) / [#188](https://github.com/Azab-Inc/filament-theme-builder/issues/188) is Done in `33dee1c`; the canonical 8-check checkpoint and Stage C handoff pass, and unrelated toolbar work remains preserved.
 
 Panel configuration planning: [FTB-087](./TICKETS.md#ftb-087) / [#89](https://github.com/Azab-Inc/filament-theme-builder/issues/89) requires a complete inventory and child issues before sequencing implementation. [FTB-088](./TICKETS.md#ftb-088) / [#90](https://github.com/Azab-Inc/filament-theme-builder/issues/90) covers top navigation, [FTB-089–102](./TICKETS.md#ftb-089) navigation/layout, [FTB-103–127](./TICKETS.md#ftb-103) runtime/authentication, [FTB-128–157](./TICKETS.md#ftb-128) tenancy/search/styling, and [FTB-158–180](./TICKETS.md#ftb-158) menus/notifications/auth routes/registrations; coordinate FTB-018/055. See [initial research](./docs/research/2026-11-18-panel-properties.md).
 
