@@ -1,0 +1,5 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/primary-theme-color.spec.ts:5:5 › primary color chooser offers theme swatches without changing the other mode
+  1 passed (7.6s)

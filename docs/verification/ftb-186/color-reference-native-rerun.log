@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/color-reference-picker.spec.ts:70:5 › empty inherited native picker is usable without applying on open or cancel
+  1) e2e/color-reference-picker.spec.ts:70:5 › empty inherited native picker is usable without applying on open or cancel
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('iframe[title="Filament preview"]').contentFrame().locator('.fi-sidebar-item-label').first()
+    Expected: "rgb(34, 51, 68)"
+    Received: "oklch(0.555 0.163 48.998)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" locator('iframe[title="Filament preview"]').contentFrame().locator('.fi-sidebar-item-label').first() with timeout 5000ms
+      - waiting for locator('iframe[title="Filament preview"]').contentFrame().locator('.fi-sidebar-item-label').first()
+        13 × locator resolved to <span x-show="$store.sidebar.isOpen" x-transition:enter="fi-transition-enter" x-transition:enter-end="fi-transition-enter-end" x-transition:enter-start="fi-transition-enter-start" class="fi-sidebar-item-label ftb-inspector-selected">…</span>
+           - unexpected value "oklch(0.555 0.163 48.998)"
+
+
+      90 |   await dialog.getByRole('tab', { name: 'Custom', exact: true }).click()
+      91 |   await native.fill('#223344')
+    > 92 |   await expect(label).toHaveCSS('color', 'rgb(34, 51, 68)')
+         |                       ^
+      93 |   await page.getByRole('button', { name: 'Undo', exact: true }).click()
+      94 |   await expect(page.getByLabel('Raw color', { exact: true })).toHaveValue('')
+      95 | })
+        at /home/swagoverlord/repos/filament-theme-builder/e2e/color-reference-picker.spec.ts:92:23
+
+    Error Context: test-results/color-reference-picker-emp-8e6f8--applying-on-open-or-cancel/error-context.md
+
+
+  1 failed
+    e2e/color-reference-picker.spec.ts:70:5 › empty inherited native picker is usable without applying on open or cancel
