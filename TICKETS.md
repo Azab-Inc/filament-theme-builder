@@ -43,6 +43,20 @@
 
 **Historical session evidence:** tested at base `95afcfa` with the uncommitted fix and other pre-existing worktree changes. From repository root, `COMPOSE_E2E=1 npx playwright test e2e/primary-theme-color.spec.ts --workers=1` failed before the fix awaiting the Theme tab, then passed (1 test). From `builder/`, `npm run build` passed and `npm run test:unit -- --run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` passed (168 files / 907 tests); an earlier full run timed out at 300 seconds with individual failures. From root, `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts e2e/color-picker-acceptance-boundaries.spec.ts e2e/editor-toolbar.spec.ts --workers=1` had 17 passes and one preview-route failure; `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts -g 'semantic fields accept' --workers=1` passed individually.
 
+<a id="ftb-186"></a>
+### FTB-186 — Restore Theme choices in the primary color picker
+
+**Status:** done (2026-12-09); [GitHub #188](https://github.com/Azab-Inc/filament-theme-builder/issues/188). Related FTB-057. Scoped implementation `33dee1c`.
+
+- [x] Restore Theme swatches in the toolbar primary picker, applying their resolved six-digit color instead of a potentially circular reference; preserve Custom/Tailwind and mode isolation.
+- [x] Failing-first Playwright regression passed after the fix; builder build, unit suite, and focused popover units passed. Affected browser group: 17 passed; a preview-route failure passed on individual rerun.
+- [x] Complete formal handoff verification: canonical `npm run verify:local` passed 8/8 (11 linted files, 182 tooling tests, 169 builder files / 931 tests, type-checks/build, 301 PHP tests / 2,778 assertions, 55 browser tests); `npm run verify:local -- check` completed at identity `f28f10f470dc194fa3ae7d26ba59547af97fabb1ba116adaba63cc7974cd7c57`; `npm run verify:handoff -- --stage C` returned valid with 8 checks. The checker uses the bounded direct `node scripts/verification-checkpoint.mjs check` current-state argv because the nested npm form saw a different lifecycle environment.
+- [x] Commit only scoped verified changes in `33dee1c`; pre-existing unrelated toolbar work and shared-file edits remain preserved and uncommitted.
+
+**Completion evidence (2026-12-09):** focused Playwright 1/1, focused units 4 files / 13 tests, and the full 9/9 color-picker suite pass. The initial native raw-color failure was a wedged Compose network (HTTP 502/I/O timeouts); recreating the dev stack restored it without a code change. [Criterion map and commands](./docs/verification/ftb-186.md).
+
+**Historical session evidence:** tested at base `95afcfa` with the uncommitted fix and other pre-existing worktree changes. From repository root, `COMPOSE_E2E=1 npx playwright test e2e/primary-theme-color.spec.ts --workers=1` failed before the fix awaiting the Theme tab, then passed (1 test). From `builder/`, `npm run build` passed and `npm run test:unit -- --run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` passed (168 files / 907 tests); an earlier full run timed out at 300 seconds with individual failures. From root, `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts e2e/color-picker-acceptance-boundaries.spec.ts e2e/editor-toolbar.spec.ts --workers=1` had 17 passes and one preview-route failure; `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts -g 'semantic fields accept' --workers=1` passed individually.
+
 <a id="ftb-183"></a>
 ### FTB-183 — Local MCP pairing and natural-language theme edits
 

@@ -1,0 +1,13 @@
+
+Running 9 tests using 1 worker
+
+[1/9] e2e/color-picker-acceptance-boundaries.spec.ts:7:7 › color picker boundaries and recovery › supports custom alpha, invalid draft recovery, and native compatibility
+[2/9] e2e/color-picker-acceptance-boundaries.spec.ts:29:7 › color picker boundaries and recovery › preserves references through dismissals and recovers empty searches
+[3/9] e2e/color-picker-acceptance-boundaries.spec.ts:53:7 › color picker boundaries and recovery › keeps token focus and closes on outside click without a write
+[4/9] e2e/color-picker-acceptance-boundaries.spec.ts:62:7 › color picker boundaries and recovery › closes an open chooser when the actual mode context changes
+[5/9] e2e/color-picker-acceptance-boundaries.spec.ts:70:7 › color picker boundaries and recovery › keeps the chooser bounded on mobile and keyboard-selectable
+[6/9] e2e/color-reference-picker.spec.ts:13:5 › theme dropdown and popover use friendly names, live mode colors and swatches
+[7/9] e2e/color-reference-picker.spec.ts:43:5 › semantic fields accept the same bounded built-in palette references
+[8/9] e2e/color-reference-picker.spec.ts:56:5 › an untouched palette shade applies the exact color advertised by its swatch
+[9/9] e2e/color-reference-picker.spec.ts:70:5 › empty inherited native picker is usable without applying on open or cancel
+  9 passed (43.4s)
