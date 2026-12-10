@@ -83,6 +83,15 @@
 - [x] `git status` clean; no application code, dependencies, or configuration changed.
 - [x] No commit was required for untracked-file removal.
 
+<a id="ftb-189"></a>
+### FTB-189 — Document Compose dev-network recovery
+
+**Status:** done (2026-12-10); [GitHub #191](https://github.com/Azab-Inc/filament-theme-builder/issues/191). Retroactive record for the completed environment investigation.
+
+- [x] Identified the WSL2/Docker bridge reset after WSL boot/suspend; `restart`/`start` does not repair it, while `down`/`up` recreates the network.
+- [x] Added [the recovery runbook](./docs/troubleshooting/compose-network.md); documentation commit `87848db`.
+- [x] Verified the Filament stack on 4175 (`root=200`, `login=200`); port 8080 is a different Angular project.
+
 <a id="ftb-183"></a>
 ### FTB-183 — Local MCP pairing and natural-language theme edits
 
