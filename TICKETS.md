@@ -65,6 +65,24 @@
 
 **Historical session evidence:** tested at base `95afcfa` with the uncommitted fix and other pre-existing worktree changes. From repository root, `COMPOSE_E2E=1 npx playwright test e2e/primary-theme-color.spec.ts --workers=1` failed before the fix awaiting the Theme tab, then passed (1 test). From `builder/`, `npm run build` passed and `npm run test:unit -- --run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` passed (168 files / 907 tests); an earlier full run timed out at 300 seconds with individual failures. From root, `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts e2e/color-picker-acceptance-boundaries.spec.ts e2e/editor-toolbar.spec.ts --workers=1` had 17 passes and one preview-route failure; `COMPOSE_E2E=1 npx playwright test e2e/color-reference-picker.spec.ts -g 'semantic fields accept' --workers=1` passed individually.
 
+<a id="ftb-187"></a>
+### FTB-187 — Simplify the builder editor toolbar and export menu
+
+**Status:** done (2026-12-09); [GitHub #189](https://github.com/Azab-Inc/filament-theme-builder/issues/189). Retroactive record for completed unlinked work. Implementation `ec86679`.
+
+- [x] Compact primary color trigger with palette icon; grouped Export menu (Theme/Icons/Branding); compact mobile header and hidden Inspector status; Inspector tooltip and toolbar icon/type cleanup.
+- [x] Focused units 16/16 (4 files); browser 14/14 (editor-toolbar 9, toolbar simplification 2, export menu 2, CSS-unit probe 1); builder/e2e type-checks and `lint:changed` pass.
+- [x] Scoped commit `ec86679`; no separate spec existed.
+
+<a id="ftb-188"></a>
+### FTB-188 — Remove repository scratch artifacts
+
+**Status:** done (2026-12-09); [GitHub #190](https://github.com/Azab-Inc/filament-theme-builder/issues/190). Retroactive record for completed unlinked work.
+
+- [x] Removed 16 `builder-*.png` screenshots (~3.3 MB), `builder-snapshot.yml`, `deepseek-error.md`, `session-ses_ddd3.md`, `testing-mcp-6/9/10/attempt.md`, and the `e2e/css-unit-normalization.spec.ts` debug probe.
+- [x] `git status` clean; no application code, dependencies, or configuration changed.
+- [x] No commit was required for untracked-file removal.
+
 <a id="ftb-183"></a>
 ### FTB-183 — Local MCP pairing and natural-language theme edits
 
