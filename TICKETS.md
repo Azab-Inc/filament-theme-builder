@@ -2172,7 +2172,7 @@ The inventory and acceptance model are complete; see the [verification evidence]
 
 **Related tickets:** [FTB-005](#ftb-005), [FTB-006](#ftb-006), [FTB-007](#ftb-007), [FTB-008](#ftb-008), [FTB-016](#ftb-016), [FTB-022](#ftb-022), [FTB-031](#ftb-031), [FTB-051](#ftb-051), [FTB-052](#ftb-052), [FTB-053](#ftb-053), [FTB-054](#ftb-054)
 
-**Review fixed point:** `cb4490a854d1df12e78cfc24f22f5052268cd6af` (implementation baseline at acceptance; implementation commit follows the verified scoped change).
+**Review fixed point:** `cb4490a854d1df12e78cfc24f22f5052268cd6af` (implementation baseline at acceptance; implementation commit `7682f40`; completion record `2cae8c9`).
 
 ### What to build
 
@@ -2199,12 +2199,12 @@ Use the existing shared color field/picker and Tailwind choices from FTB-051 whe
 - [x] Playwright against the real Filament iframe verifies computed colors for representative primary/secondary/hover/disabled buttons, form values/placeholders/labels, table headers/cells, navigation links, badges, widgets, modal/notification/infolist text, native-before/after reset, no reload/non-GET mutation, and clean native baseline behavior.
 - [x] MCP discovery, preview confirmation, authorization, apply revalidation, and AI-client verification pass. No third-party dependency, prototype, unrelated app/style/test change, parent-ticket edit, or gate relaxation is introduced.
 
+Completion evidence (2026-12-14): full builder unit **171 files / 1095 tests passed**, type-check/build passed, PHP **301 tests / 2786 assertions passed**, and all **61 FTB-056 browser tests** passed in their per-spec invocations (forms 18; editors a/b/c 4 each; layouts 16; surfaces 9; navigation 6). MCP operations **4/4** and focused MCP target discovery/read **1/1** passed. Actual AI-client verification passed with `opencode-go/deepseek-v4.1-flash` (2.9m; discovery, light/dark set, reads, dark reset, sparse persisted override, rendered foreground). Inventory: 70 fixture-verified, 66 application-wide verified, 0 open, 1 not-applicable. The combined canonical browser stage retained an unrelated `ftb-182`/`ftb-055-topbar-mcp` flake; scoped evidence was accepted with that limitation recorded in [the evidence document](./docs/verification/ftb-056.md). Implementation commit: `7682f40`.
+
 ---
 
 <a id="ftb-057"></a>
 
-
-Completion evidence (2026-12-14): full builder unit **171 files / 1095 tests passed**, type-check/build passed, PHP **301 tests / 2786 assertions passed**, and all **61 FTB-056 browser tests** passed in their per-spec invocations (forms 18; editors a/b/c 4 each; layouts 16; surfaces 9; navigation 6). MCP operations **4/4** and focused MCP target discovery/read **1/1** passed. Actual AI-client verification passed with `opencode-go/deepseek-v4.1-flash` (2.9m; discovery, light/dark set, reads, dark reset, sparse persisted override, rendered foreground). Inventory: 70 fixture-verified, 66 application-wide verified, 0 open, 1 not-applicable. The combined canonical browser stage retained an unrelated `ftb-182`/`ftb-055-topbar-mcp` flake; scoped evidence was accepted with that limitation recorded in [the evidence document](./docs/verification/ftb-056.md). Implementation commit: `7682f40`.
 
 ## FTB-057 — Complete theme palette references and native picker follow-up
 
