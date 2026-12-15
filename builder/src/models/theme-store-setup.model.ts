@@ -12,6 +12,7 @@ import type { useThemeModeLinkActions } from '@/composables/use-theme-mode-link-
 import type { useThemeBorderActions } from '@/composables/use-theme-border-actions'
 import type { useThemeUniqueElementActions } from '@/composables/use-theme-unique-element-actions'
 import type { useThemeLocks } from '@/composables/use-theme-locks'
+import type { useThemePresetActions } from '@/composables/use-theme-preset-actions'
 import type { useThemeRelayIntentApplication } from '@/composables/use-theme-relay-intent-application'
 
 export type ThemeStoreSetup = ThemeStoreLifecycle
@@ -28,4 +29,5 @@ export type ThemeStoreSetup = ThemeStoreLifecycle
   & ReturnType<typeof useThemeBorderActions>
   & ReturnType<typeof useThemeUniqueElementActions>
   & ReturnType<typeof useThemeLocks>
+  & ReturnType<typeof useThemePresetActions>
   & ReturnType<typeof useThemeRelayIntentApplication>

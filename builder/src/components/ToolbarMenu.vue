@@ -3,8 +3,8 @@ import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 defineProps<{ label: string; ariaLabel: string }>()
 const menu: Ref<HTMLDetailsElement | null> = ref<HTMLDetailsElement | null>(null)
 function dismissOutside(event: PointerEvent): void {
-  const modal: HTMLDialogElement | null = document.querySelector<HTMLDialogElement>('[data-toolbar-menu-modal]')
-  if (modal?.open) return
+  const modals: NodeListOf<HTMLDialogElement> = document.querySelectorAll<HTMLDialogElement>('[data-toolbar-menu-modal]')
+  if (Array.from(modals).some((modal: HTMLDialogElement): boolean => modal.open)) return
   const target: Node | null = event.target as Node | null
   if (target && !menu.value?.contains(target)) menu.value?.removeAttribute('open')
   if (target) document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item: HTMLDetailsElement): void => {
@@ -19,7 +19,7 @@ function dismissEscape(event: KeyboardEvent): void {
 }
 function closeAfterAction(event: MouseEvent): void {
   const target: Element | null = event.target as Element | null
-  if (!target?.closest('button') || target.closest('[data-local-theme-manager], [aria-label="Local client pairing"]')) return
+  if (!target?.closest('button') || target.closest('[data-local-theme-manager], [data-theme-preset-manager], [aria-label="Local client pairing"]')) return
   menu.value?.removeAttribute('open')
 }
 function keepMenusExclusive(): void {

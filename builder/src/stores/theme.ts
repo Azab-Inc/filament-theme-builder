@@ -16,6 +16,7 @@ import { useThemeRelayIntentApplication } from '@/composables/use-theme-relay-in
 import { useThemeBorderActions } from '@/composables/use-theme-border-actions'
 import { useThemeUniqueElementActions } from '@/composables/use-theme-unique-element-actions'
 import { useThemeLocks } from '@/composables/use-theme-locks'
+import { useThemePresetActions } from '@/composables/use-theme-preset-actions'
 
 const storageKey: string = 'ftb-theme'
 const recoveryStorageKey: string = 'ftb-theme-legacy-recovery'
@@ -50,6 +51,7 @@ const setupThemeStore: () => ThemeStoreSetup = (): ThemeStoreSetup => {
     ...useThemeRelayIntentApplication(context, registry),
     ...useThemeProjection(context),
     ...lockActions,
+    ...useThemePresetActions(context),
   }
 }
 

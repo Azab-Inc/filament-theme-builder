@@ -7,7 +7,7 @@ for (const width of [1280, 420]) {
     await page.goto(builderBaseUrl)
     await page.getByLabel('Theme tools', { exact: true }).click()
     const menu = page.locator('[data-toolbar-menu][open]')
-    for (const label of ['Take a tour', 'Manage themes', 'Import theme', 'Pair local client']) {
+    for (const label of ['Take a tour', 'Theme presets', 'Manage themes', 'Import theme', 'Pair local client']) {
       const action = menu.getByRole('button', { name: label, exact: true })
       await expect(action).toBeVisible()
       await expect(action).toHaveCSS('padding-left', '12px')
