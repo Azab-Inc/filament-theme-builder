@@ -15,6 +15,11 @@ const primaryButton: RegistryEntry = {
       defaultValue: '#6366f1',
       globalValue: 'primary',
     },
+    {
+      id: 'color',
+      valueType: 'color',
+      constraints: { pattern: /^#[\da-f]{6}$/i },
+    },
   ],
   variants: ['primary', 'secondary'],
   states: ['default', ...SUPPORTED_PSEUDO_STATES.slice(0, 1)],
@@ -59,9 +64,32 @@ const productNameInput: RegistryEntry = {
       valueType: 'color',
       constraints: { pattern: /^#[\da-f]{6}$/i },
     },
+    {
+      id: 'color',
+      valueType: 'color',
+      constraints: { pattern: /^#[\da-f]{6}$/i },
+    },
   ],
   variants: ['default'],
   states: [SUPPORTED_PSEUDO_STATES[1]],
+  filamentCompatibility: SUPPORTED_FILAMENT_COMPATIBILITY,
+}
+
+const productNameLabel: RegistryEntry = {
+  id: 'form.product-name-label',
+  label: 'Product name field label',
+  family: 'form',
+  selectors: ['.fi-fo-field-label[for="form.product_name"]'],
+  requiredTargetId: 'form.product_name',
+  controls: [
+    {
+      id: 'color',
+      valueType: 'color',
+      constraints: { pattern: /^#[\da-f]{6}$/i },
+    },
+  ],
+  variants: ['default'],
+  states: [],
   filamentCompatibility: SUPPORTED_FILAMENT_COMPATIBILITY,
 }
 
@@ -70,4 +98,5 @@ export const coreRegistryEntries: readonly RegistryEntry[] = [
   secondaryButton,
   legacyPrimary,
   productNameInput,
+  productNameLabel,
 ]

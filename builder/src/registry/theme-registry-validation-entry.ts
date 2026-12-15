@@ -1,6 +1,7 @@
 import type { RegistryEntry } from '@/models/theme-registry.model'
 import { validateControl, validateUniqueKeys } from '@/registry/theme-registry-validation-controls'
 import { validatePaddingTarget } from '@/registry/padding-registry-validation'
+import { isSafeRegistrySelector } from '@/registry/registry-selector-validation'
 
 export function validateEntry(
   entry: RegistryEntry,
@@ -16,7 +17,7 @@ export function validateEntry(
   if (
     !Array.isArray(entry.selectors) ||
     entry.selectors.length === 0 ||
-    entry.selectors.some((selector) => !isSelector(selector))
+     entry.selectors.some((selector) => !isSafeRegistrySelector(selector))
   )
     throw new Error(`Invalid selectors for ${entry.id}`)
   if (!Array.isArray(entry.controls)) throw new Error(`Controls must be an array for ${entry.id}`)
@@ -31,14 +32,6 @@ export function validateEntry(
   )
   entry.controls.forEach((control) => validateControl(control, entry.id))
   entry.paddingTargets?.forEach((target) => validatePaddingTarget(target, paddingIds))
-}
-
-function isSelector(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value === value.trim() &&
-    /^(?:\.fi-[A-Za-z0-9_-]+)(?:(?:\s+)?\.fi-[A-Za-z0-9_-]+)*$/.test(value)
-  )
 }
 
 function nonEmptyString(value: unknown): value is string {

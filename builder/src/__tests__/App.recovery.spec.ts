@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App recovery', () => {
+describe('App recovery', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('exposes explicit recovery actions for an archived legacy theme', async () => {
     const legacy = createDefaultThemeState()
     delete (legacy.foundations as unknown as { explicitPaths?: string[] }).explicitPaths

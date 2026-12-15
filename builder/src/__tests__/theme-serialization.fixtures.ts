@@ -31,7 +31,7 @@ export const themeWithGlobalAndVariant: ThemeState = {
 export const expandedTheme: ThemeState = {
   schemaVersion: 2,
   colors: { primary: '#6366f1' },
-  overrides: [globalOverride, variantOverride, {
+  overrides: [globalOverride, { targetId: 'button.primary', controlId: 'color', scope: 'global', value: '#0f766e' }, variantOverride, {
     targetId: 'button.primary', controlId: 'label', scope: 'global', value: 'Configured button',
   }],
 }

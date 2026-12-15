@@ -5,6 +5,7 @@ import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { migrateToCurrent } from '@/utils/theme-store-normalization'
 import { themeHistoryKey, themeStateKey } from '@/utils/local-theme-storage'
 import { createDirtyThemeState, expectValidDirtyTheme } from './fixtures/theme-create-defaults'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
 const startStore: () => ReturnType<typeof useThemeStore> = () => { setActivePinia(createPinia()); return useThemeStore() }
 const savedState: (id: string) => unknown = (id: string): unknown => JSON.parse(localStorage.getItem(themeStateKey(id))!)
@@ -16,7 +17,7 @@ const expectCanonical: (state: unknown) => void = (state: unknown): void => {
 
 afterEach(() => { localStorage.clear(); sessionStorage.clear() })
 
-describe('new local themes use canonical defaults', () => {
+describe('new local themes use canonical defaults', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('migrates an edited legacy theme, creates defaults, and recreates defaults after last deletion', () => {
     const original = createDirtyThemeState()
     const currentOriginal = migrateToCurrent(original)

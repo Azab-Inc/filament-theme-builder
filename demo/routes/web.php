@@ -7,6 +7,9 @@ use App\Http\Controllers\LocalThemeRelay\OperationResultController;
 use App\Http\Controllers\LocalThemeRelay\PairingController;
 use App\Http\Controllers\LocalThemeRelay\SessionController;
 use App\Http\Middleware\ValidateLocalThemeRelay;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('local-theme/relay')->middleware(ValidateLocalThemeRelay::class)->group(function (): void {
@@ -24,3 +27,18 @@ Route::prefix('local-theme/relay')->middleware(ValidateLocalThemeRelay::class)->
     Route::post('operations/{id}/result', [OperationResultController::class, 'publish']);
     Route::get('operations/{id}/result', [OperationResultController::class, 'status']);
 });
+
+if (app()->environment('local', 'testing')) {
+    Route::get('demo/__ftb-test-login', function (Request $request) {
+        abort_unless($request->query('test_login') === 'local' || $request->header('X-FTB-Test-Login') === 'local', 404);
+
+        $target = $request->query('redirect', '/demo/admin');
+        abort_unless(is_string($target) && str_starts_with($target, '/demo/admin'), 400);
+
+        $user = User::query()->where('email', 'user')->firstOrFail();
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect($target);
+    });
+}

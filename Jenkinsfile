@@ -29,7 +29,7 @@ pipeline {
         stage('Root contract checks') {
             steps {
                 sh 'node scripts/root-contracts.mjs'
-                sh 'npm run check:trackers'
+                sh 'FTB_BASE_REF="origin/${CHANGE_TARGET:-dev}" npm run check:trackers'
             }
         }
 

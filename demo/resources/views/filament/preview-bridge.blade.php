@@ -121,15 +121,155 @@
         const fontAllowlist = new Map([['Inter', 'Inter'], ['Roboto', 'Roboto']]);
         const supportedPseudoStates = ['hover', 'focus'];
         const controlDefinitions = new Map([
-            ['button.primary\u0000background', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
-            ['button.secondary\u0000background', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
-            ['form.product-name\u0000background', { type: 'color', component: 'form', variants: ['default'], states: ['focus'] }],
+             ['button.primary\u0000background', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
+             ['button.secondary\u0000background', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
+             ['button.primary\u0000color', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
+             ['button.secondary\u0000color', { type: 'color', component: 'button', variants: ['primary', 'secondary'], states: ['default', 'hover'] }],
+             ['form.product-name\u0000background', { type: 'color', component: 'form', variants: ['default'], states: ['focus'] }],
+             ['form.product-name\u0000color', { type: 'color', component: 'form', variants: ['default'], states: ['focus'] }],
+              ['form.product-name-label\u0000color', { type: 'color', component: 'form', variants: ['default'], states: [] }],
+              ['form.product-reference\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.contact-phone-placeholder\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.select\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.radio\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.date\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.file-upload\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.key-value\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.builder\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.checkbox-list\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.code-editor\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.checkbox\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.markdown-editor\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.rich-editor\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                 ['form.control.one-time-code\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                 ['form.control.modal-table-select\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                 ['form.control.slider\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.control.tags-input\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.control.color-picker\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                 ['form.layout.repeater\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                 ['form.layout.tabs\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.layout.text\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.layout.unordered-list\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.layout.wizard\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                  ['form.section\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.control.text\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.field\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.actions\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.callout\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.empty-state\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.fieldset\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.form\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.fused-group\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+                ['form.layout.grid\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.textarea\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.toggle-buttons\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.control.toggle\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+               ['form.field.help\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+              ['form.validation.error\u0000color', { type: 'color', component: 'form', variants: [], states: [] }],
+              ['modal.content\u0000color', { type: 'color', component: 'modal', variants: [], states: ['open'] }],
+              ['modal.footer\u0000color', { type: 'color', component: 'modal', variants: [], states: ['open'] }],
+              ['modal.heading\u0000color', { type: 'color', component: 'modal', variants: [], states: ['open'] }],
+              ['action.button\u0000color', { type: 'color', component: 'action', variants: [], states: [] }],
+              ['notification.item\u0000color', { type: 'color', component: 'notification', variants: ['success', 'danger', 'warning', 'info'], states: ['persistent', 'transient'] }],
+              ['notification.success.item\u0000color', { type: 'color', component: 'notification', variants: [], states: [] }],
+               ['dashboard.table\u0000color', { type: 'color', component: 'dashboard', variants: [], states: ['default'] }],
+               ['dashboard.stats\u0000color', { type: 'color', component: 'dashboard', variants: [], states: ['default'] }],
+              ['dashboard.chart\u0000color', { type: 'color', component: 'dashboard', variants: [], states: ['default'] }],
+             ['infolist.entry.text\u0000color', { type: 'color', component: 'infolist', variants: [], states: [] }],
+             ['infolist.entry.key-value\u0000color', { type: 'color', component: 'infolist', variants: [], states: [] }],
+              ['infolist.entry.repeatable\u0000color', { type: 'color', component: 'infolist', variants: [], states: [] }],
+              ['infolist.layout.flex\u0000color', { type: 'color', component: 'infolist', variants: [], states: [] }],
+             ['table.header\u0000color', { type: 'color', component: 'table', variants: [], states: ['default'] }],
+             ['table.header-cell\u0000color', { type: 'color', component: 'table', variants: [], states: ['default'] }],
+             ['table.cell.text\u0000color', { type: 'color', component: 'table', variants: [], states: ['default'] }],
+             ['table.cell.image\u0000color', { type: 'color', component: 'table', variants: [], states: ['default'] }],
+              ['navigation.sidebar-badge\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default'] }],
+                 ['navigation.sidebar-label\u0000color', { type: 'color', component: 'navigation', variants: [], states: [] }],
+                 ['navigation.sidebar.group-label\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default', 'collapsed'] }],
+                 ['navigation.global-search\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['open'] }],
+                 ['navigation.global-search.result-heading\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['open'] }],
+                 ['navigation.global-search.result-details\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['open'] }],
+                 ['navigation.global-search.result-detail-label\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['open'] }],
+                 ['navigation.global-search.result-detail-value\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['open'] }],
+                ['navigation.login\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default', 'validation'] }],
+                 ['navigation.profile-menu\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default', 'open'] }],
+                 ['navigation.topbar.navigation-text\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default'] }],
             ['global.primary\u0000primary', { type: 'color', component: undefined, variants: [], states: [] }],
         ]);
         const semanticOverrideMappings = new Map([
-            ['button.primary\u0000background', { selector: '.fi-btn.fi-color-primary', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
-            ['button.secondary\u0000background', { selector: '.fi-btn.fi-outlined', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
-            ['form.product-name\u0000background', { selector: '.fi-fo-text-input .fi-input', globalSelector: '.fi-input', componentSelector: '.fi-fo-text-input .fi-input', property: 'background-color' }],
+             ['button.primary\u0000background', { selector: '.fi-btn.fi-color-primary', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
+             ['button.secondary\u0000background', { selector: '.fi-btn.fi-outlined', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
+             ['button.primary\u0000color', { selector: '.fi-btn.fi-color-primary', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'color' }],
+             ['button.secondary\u0000color', { selector: '.fi-btn.fi-outlined', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'color' }],
+             ['form.product-name\u0000background', { selector: '.fi-fo-text-input .fi-input', globalSelector: '.fi-input', componentSelector: '.fi-fo-text-input .fi-input', property: 'background-color' }],
+             ['form.product-name\u0000color', { selector: '.fi-fo-text-input .fi-input', globalSelector: '.fi-input', componentSelector: '.fi-fo-text-input .fi-input', property: 'color' }],
+              ['form.product-name-label\u0000color', { selector: '.fi-fo-field-label[for="form.product_name"]', componentSelector: '.fi-fo-field-label[for="form.product_name"]', property: 'color' }],
+              ['form.product-reference\u0000color', { selector: '.fi-ftb-product-reference', property: 'color' }],
+              ['form.contact-phone-placeholder\u0000color', { selector: '.fi-ftb-contact-phone::placeholder', property: 'color' }],
+                ['form.control.select\u0000color', { selector: '.fi-fo-select.fi-fo-select-native .fi-select-input', property: 'color' }],
+                ['form.control.radio\u0000color', { selector: '.fi-fo-radio', property: 'color' }],
+                ['form.control.date\u0000color', { selector: '.fi-fo-date-time-picker', property: 'color' }],
+                ['form.control.file-upload\u0000color', { selector: '.fi-fo-file-upload', property: 'color' }],
+                 ['form.control.key-value\u0000color', { selector: '.fi-fo-key-value', property: 'color' }],
+                 ['form.control.builder\u0000color', { selector: '.fi-fo-builder .fi-fo-builder-item-header-label, .fi-fo-builder .fi-fo-field-label-content', property: 'color' }],
+                 ['form.control.checkbox-list\u0000color', { selector: '.fi-fo-checkbox-list-option-label, .fi-fo-checkbox-list-option-description', property: 'color' }],
+                 ['form.control.code-editor\u0000color', { selector: '.fi-fo-code-editor .cm-content', property: 'color' }],
+                 ['form.control.checkbox\u0000color', { selector: '.fi-checkbox-input + .fi-fo-field-label-content', property: 'color' }],
+                 ['form.control.markdown-editor\u0000color', { selector: '.fi-fo-markdown-editor .CodeMirror-code', property: 'color' }],
+                 ['form.control.rich-editor\u0000color', { selector: '.fi-fo-rich-editor-content', property: 'color' }],
+                  ['form.control.one-time-code\u0000color', { selector: '.fi-one-time-code-input-digit', property: 'color' }],
+                  ['form.control.modal-table-select\u0000color', { selector: '.fi-fo-modal-table-select-placeholder', property: 'color' }],
+                  ['form.control.slider\u0000color', { selector: '.fi-fo-slider .noUi-value, .fi-fo-slider .noUi-tooltip', property: 'color' }],
+                   ['form.control.tags-input\u0000color', { selector: '.fi-fo-tags-input .fi-badge-label', property: 'color' }],
+                   ['form.control.color-picker\u0000color', { selector: '.fi-fo-color-picker .fi-input', property: 'color' }],
+                  ['form.layout.repeater\u0000color', { selector: '.fi-fo-repeater-item-header-label', property: 'color' }],
+                   ['form.layout.tabs\u0000color', { selector: '.fi-tabs-item-label', property: 'color' }],
+                   ['form.layout.text\u0000color', { selector: '.fi-sc-text:not(.fi-fo-field-content-col .fi-sc-text)', property: 'color' }],
+                   ['form.layout.unordered-list\u0000color', { selector: '.fi-sc-unordered-list > li > .fi-sc-text', property: 'color' }],
+                   ['form.layout.wizard\u0000color', { selector: '.fi-sc-wizard-header-step-label, .fi-sc-wizard-header-step-description', property: 'color' }],
+                   ['form.section\u0000color', { selector: '.fi-section-header-heading, .fi-section-header-description', property: 'color' }],
+                 ['form.control.text\u0000color', { selector: '.fi-fo-text-input .fi-input:not([id="form.product_name"])', property: 'color' }],
+                ['form.field\u0000color', { selector: '.fi-fo-field', property: 'color' }],
+                ['form.layout.actions\u0000color', { selector: '.fi-sc-actions', property: 'color' }],
+                ['form.layout.callout\u0000color', { selector: '.fi-callout', property: 'color' }],
+                ['form.layout.empty-state\u0000color', { selector: '.fi-empty-state', property: 'color' }],
+                ['form.layout.fieldset\u0000color', { selector: '.fi-fieldset', property: 'color' }],
+                ['form.layout.form\u0000color', { selector: '.fi-sc.fi-grid', property: 'color' }],
+                ['form.layout.fused-group\u0000color', { selector: '.fi-sc-fused-group', property: 'color' }],
+                ['form.layout.grid\u0000color', { selector: 'div > .fi-grid.fi-sc', property: 'color' }],
+                ['form.control.textarea\u0000color', { selector: '.fi-fo-textarea', property: 'color' }],
+                ['form.control.toggle-buttons\u0000color', { selector: '.fi-fo-toggle-buttons', property: 'color' }],
+                ['form.control.toggle\u0000color', { selector: '.fi-fo-toggle', property: 'color' }],
+              ['form.field.help\u0000color', { selector: '.fi-fo-field-content-col .fi-sc-text', property: 'color' }],
+              ['form.validation.error\u0000color', { selector: '.fi-fo-field-wrp-error-message', property: 'color' }],
+              ['modal.content\u0000color', { selector: '.fi-modal-content', property: 'color' }],
+              ['modal.footer\u0000color', { selector: '.fi-modal-footer > :not(.fi-modal-footer-actions)', property: 'color' }],
+              ['modal.heading\u0000color', { selector: '.fi-modal-heading', property: 'color' }],
+              ['action.button\u0000color', { selector: '.fi-btn, .fi-dropdown-list-item', property: 'color' }],
+              ['table.header\u0000color', { selector: '.fi-ta-header', property: 'color' }],
+              ['table.header-cell\u0000color', { selector: '.fi-ta-header-cell', property: 'color' }],
+             ['table.cell.text\u0000color', { selector: '.fi-ta-text', property: 'color' }],
+             ['table.cell.image\u0000color', { selector: '.fi-ta-image-limited-remaining-text', property: 'color' }],
+              ['navigation.sidebar-badge\u0000color', { selector: '.fi-sidebar-item-badge-ctn', property: 'color' }],
+                ['navigation.sidebar-label\u0000color', { selector: '.fi-sidebar-item-label', property: 'color' }],
+                ['navigation.sidebar.group-label\u0000color', { selector: '.fi-sidebar-group-label', property: 'color' }],
+               ['navigation.global-search\u0000color', { selector: '.fi-global-search-field .fi-input', property: 'color' }],
+                ['navigation.global-search.result-heading\u0000color', { selector: '.fi-global-search-result-heading', property: 'color' }],
+                ['navigation.global-search.result-details\u0000color', { selector: '.fi-global-search-result-details', property: 'color' }],
+                ['navigation.global-search.result-detail-label\u0000color', { selector: '.fi-global-search-result-detail-label', property: 'color' }],
+                ['navigation.global-search.result-detail-value\u0000color', { selector: '.fi-global-search-result-detail-value', property: 'color' }],
+               ['navigation.login\u0000color', { selector: '.fi-simple-header-heading, .fi-simple-header-subheading', property: 'color' }],
+                ['navigation.profile-menu\u0000color', { selector: '.fi-user-menu-trigger-text, .fi-user-menu .fi-dropdown-list-item-label', property: 'color' }],
+                ['navigation.topbar.navigation-text\u0000color', { selector: '.fi-topbar-item-label', property: 'color' }],
+              ['notification.item\u0000color', { selector: '.fi-no-notification .fi-no-notification-text', property: 'color' }],
+              ['notification.success.item\u0000color', { selector: '.fi-no-notification.fi-status-success .fi-no-notification-text', property: 'color' }],
+               ['dashboard.table\u0000color', { selector: '.fi-wi-table .fi-ta-text', property: 'color' }],
+               ['dashboard.stats\u0000color', { selector: '.fi-wi-stats-overview-stat-value', property: 'color' }],
+              ['dashboard.chart\u0000color', { selector: '.fi-wi-chart-text-color', property: 'color' }],
+             ['infolist.entry.text\u0000color', { selector: '.fi-in-text', property: 'color' }],
+             ['infolist.entry.key-value\u0000color', { selector: '.fi-in-key-value th, .fi-in-key-value td', property: 'color' }],
+             ['infolist.entry.repeatable\u0000color', { selector: '.fi-in-repeatable .fi-in-text, .fi-in-table-repeatable .fi-in-text', property: 'color' }],
+             ['infolist.layout.flex\u0000color', { selector: '.fi-sc-flex > .fi-growable:not(:has(.fi-in-text)) > span', property: 'color' }],
             ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
         ]);
         const overrideIdentities = new Set(controlDefinitions.keys());
@@ -423,6 +563,8 @@
         const shadowValues = { none: 'none', sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)', md: '0 4px 6px -1px rgb(0 0 0 / 0.1)', lg: '0 10px 15px -3px rgb(0 0 0 / 0.1)', xl: '0 20px 25px -5px rgb(0 0 0 / 0.1)' };
         const cssValue = (value) => typeof value === 'number' ? `${value}px` : value;
           let bridgeAssignedTargets = [];
+         let lastAcceptedTheme = null;
+         let uniqueIdReapplyInProgress = false;
          const hasApplicationOwnedIdCollision = (id, target) => [...document.querySelectorAll(`[id="${CSS.escape(id)}"]`)].some((node) => node !== target && node.getAttribute('data-ftb-unique-id') !== 'true');
          const applyUniqueElementIds = (assignments) => {
               bridgeAssignedTargets.forEach((node) => { if (node.getAttribute('data-ftb-unique-id') === 'true') { node.removeAttribute('id'); node.removeAttribute('data-ftb-unique-id'); } });
@@ -433,8 +575,34 @@
                   target.id = assignment.id; target.setAttribute('data-ftb-unique-id', 'true'); bridgeAssignedTargets.push(target);
              });
          };
+         const ensureUniqueIdsAfterMorph = () => {
+             if (!lastAcceptedTheme || uniqueIdReapplyInProgress) return;
+             const assignments = lastAcceptedTheme.theme?.uniqueElementIds ?? [];
+             if (assignments.length === 0) return;
+             const collision = assignments.some((assignment) => {
+                 const target = document.querySelectorAll(assignment.sourceSelector)[assignment.matchIndex];
+                 return target !== undefined && hasApplicationOwnedIdCollision(assignment.id, target);
+             });
+             if (collision) {
+                 uniqueIdReapplyInProgress = true;
+                 applyUniqueElementIds([]);
+                 uniqueIdReapplyInProgress = false;
+                 return;
+             }
+             const missing = assignments.some((assignment) => {
+                 const target = document.querySelectorAll(assignment.sourceSelector)[assignment.matchIndex];
+                 return !target || target.id !== assignment.id || target.getAttribute('data-ftb-unique-id') !== 'true';
+             });
+             if (!missing) return;
+             uniqueIdReapplyInProgress = true;
+             applyUniqueElementIds(assignments);
+             uniqueIdReapplyInProgress = false;
+         };
+         new MutationObserver(ensureUniqueIdsAfterMorph).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+         setInterval(ensureUniqueIdsAfterMorph, 500);
          const updateTheme = (message) => {
             if (!isAcceptedTheme(message)) return false;
+              lastAcceptedTheme = message;
               const root = document.documentElement;
               applyUniqueElementIds(message.theme.uniqueElementIds ?? []);
              root.classList.toggle('dark', message.projection.mode === 'dark');
@@ -546,10 +714,18 @@
                 }
             });
             const style = document.getElementById(styleId) ?? document.createElement('style');
-            style.id = styleId;
-            style.textContent = rules.join('\n');
-            document.head.append(style);
-             window.dispatchEvent(new CustomEvent('ftb:theme:updated', { detail: message.theme }));
+             style.id = styleId;
+             style.textContent = rules.join('\n');
+             document.head.append(style);
+             document.querySelectorAll('.fi-wi-chart-canvas-ctn[x-data], .fi-wi-chart-canvas-ctn [x-data]').forEach((root) => {
+                 try {
+                     const chartComponent = window.Alpine?.$data(root);
+                     if (chartComponent && typeof chartComponent.updateChartTheme === 'function') chartComponent.updateChartTheme();
+                 } catch {
+                     // A chart can be between Alpine initialization and Chart.js construction.
+                 }
+             });
+              window.dispatchEvent(new CustomEvent('ftb:theme:updated', { detail: message.theme }));
              return true;
          };
          const uniqueAssignmentCollision = (assignments) => assignments.some((assignment) => {

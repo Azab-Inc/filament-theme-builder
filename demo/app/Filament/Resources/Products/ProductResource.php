@@ -19,6 +19,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 use UnitEnum;
 
 class ProductResource extends Resource
@@ -44,6 +46,17 @@ class ProductResource extends Resource
     public static function getNavigationBadgeColor(): string|array|null
     {
         return 'success';
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        $product = $record instanceof Product ? $record : throw new InvalidArgumentException('Product resource received an invalid global-search record.');
+
+        return [
+            'SKU' => (string) $product->sku,
+            'Status' => (string) $product->status,
+        ];
     }
 
     public static function form(Schema $schema): Schema

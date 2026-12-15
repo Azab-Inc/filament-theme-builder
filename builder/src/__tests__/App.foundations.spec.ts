@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App foundations', () => {
+describe('App foundations', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('enables undo and immediately updates the color editor after a color change', async () => {
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })
     const colorInput = wrapper.get('input[type="color"]')

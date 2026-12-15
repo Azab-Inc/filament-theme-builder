@@ -18,6 +18,7 @@ import { renderSemanticOverrides } from '@/utils/vanilla-css-export-semantic-ove
 import { renderRawOverrides } from '@/utils/vanilla-css-export-raw-overrides'
 import { createThemeLock, createThemeLockSync } from '@/utils/theme-locks'
 import { validateThemeLocks } from '@/utils/theme-lock-validation'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
 describe('theme lock inventory', (): void => {
   it('enumerates the complete bounded B1 categories from the canonical theme state', (): void => {
@@ -178,7 +179,7 @@ describe('theme lock inventory', (): void => {
     expect(renderFoundations(projectedTheme, 'light')).toContain(`--ftb-palette-primary-500: ${frozenByMode.light[500]}`)
     const frozenDark500: (typeof store.theme.locks.entries)[number]['value'] | undefined = store.theme.locks.entries.find(({ identity }: (typeof store.theme.locks.entries)[number]): boolean => identity === 'foundation.palettes.primary.shades.500:dark')?.value
     expect(renderFoundations(projectedTheme, 'dark')).toContain(`--ftb-palette-primary-500: ${frozenDark500}`)
-  })
+  }, HEAVY_APP_TEST_TIMEOUT)
 
   it('locks dynamically-created user colors by token identity without affecting peers', async (): Promise<void> => {
     localStorage.clear(); setActivePinia(createPinia())

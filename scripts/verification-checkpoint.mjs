@@ -1,12 +1,14 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { rootContractTestFiles, unitTestTimeoutMs } from './root-contracts.mjs'
 import { reserveRepairAttempt, resetRepairBudget } from './repair-budget.mjs'
+import { changedE2eSpecFiles, isE2eSpec } from './changed-e2e-specs.mjs'
 
 const repositoryRoot = process.cwd()
 const checkpointFilename = 'ftb-verification-checkpoint.json'
+const changedCheckpointFilename = 'ftb-verification-checkpoint-changed.json'
 const fullUnitTimeoutMs = unitTestTimeoutMs
 const signalExitCodes = { SIGINT: 130, SIGTERM: 143, SIGKILL: 137 }
 const safeEnvironmentNames = new Set(['APP_ENV', 'APP_URL', 'CI', 'COMPOSE_BASE_URL', 'COMPOSE_E2E', 'FTB_BASE_REF', 'FTB_LOCAL_MCP_ENABLED', 'HOME', 'NODE_ENV', 'PATH', 'PLAYWRIGHT_BASE_URL', 'STANDARDS_BASE_REF'])
@@ -271,7 +273,7 @@ function writeOutputArtifact(storagePath, index, output, errorOutput = '') {
   if (!storagePath) return undefined
   const directory = dirname(storagePath)
   mkdirSync(directory, { recursive: true })
-  const artifactName = `verification-output-${index}.log`
+  const artifactName = basename(storagePath) === changedCheckpointFilename ? `ftb-verification-changed-output-${index}.log` : `verification-output-${index}.log`
   const stdout = Buffer.from(String(output ?? ''))
   const stderr = Buffer.from(String(errorOutput ?? ''))
   const separator = stdout.length > 0 && stderr.length > 0 ? Buffer.from('\n') : Buffer.alloc(0)
@@ -320,7 +322,7 @@ function persistProgress(storagePath, checkpoint) {
 
 function hash(value) { return createHash('sha256').update(value).digest('hex') }
 
-export function verificationCommands() {
+function fullVerificationCommands() {
   return [
     { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
     { id: 'tooling', command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
@@ -329,7 +331,39 @@ export function verificationCommands() {
     { id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
     { id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
     { id: 'php', command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' },
-    { id: 'browser', command: 'node', args: ['scripts/verification-checkpoint.mjs', 'browser'], cwd: '.', env: { COMPOSE_E2E: '1' }, scope: 'browser', resumeReusable: false },
+    ...browserCommands().map((entry, index) => ({
+      ...entry,
+      id: `browser-${index + 1}`,
+      scope: 'browser',
+      resumeReusable: true,
+    })),
+  ]
+}
+
+function isChangedSharedPath(path) {
+  return path === 'package.json' || path === 'package-lock.json' || path === 'playwright.config.ts' || path === 'Jenkinsfile' || path === 'Dockerfile' || path === 'Dockerfile.dev' || path.startsWith('tsconfig') || path.startsWith('compose.') || path.startsWith('docker/') || path.startsWith('scripts/')
+}
+
+export function verificationCommands({ changed = false, changedSpecs = null, changedPaths: changedFiles = null } = {}) {
+  if (!changed) return fullVerificationCommands()
+  const paths = changedFiles ?? changedPaths(repositoryRoot, process.env.FTB_BASE_REF || 'HEAD').included
+  const specs = changedSpecs ?? changedE2eSpecFiles({ baseRef: process.env.FTB_BASE_REF, cwd: repositoryRoot })
+  const builderAffected = paths.some((path) => path.startsWith('builder/') || isChangedSharedPath(path))
+  const e2eAffected = paths.some((path) => path.startsWith('e2e/'))
+  const demoAffected = paths.some((path) => path.startsWith('demo/'))
+  const builderOwnAffected = paths.some((path) => path.startsWith('builder/'))
+  const [lint, tooling] = fullVerificationCommands()
+  return [
+    lint,
+    tooling,
+    ...(builderAffected ? [
+      { id: 'units-changed', command: 'npm', args: ['--prefix', 'builder', 'run', 'test:unit', '--', '--run', '--changed'], cwd: '.', scope: 'builder' },
+      { id: 'builder-types', command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
+    ] : []),
+    ...(e2eAffected ? [{ id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' }] : []),
+    ...(builderOwnAffected ? [{ id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' }] : []),
+    ...(demoAffected ? [{ id: 'php', command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' }] : []),
+    ...browserCommands({ changedSpecs: specs }),
   ]
 }
 
@@ -345,14 +379,26 @@ export function verificationPlan() {
   return { version: verificationPlanVersion, checks, hash: hash(JSON.stringify({ version: verificationPlanVersion, checks })) }
 }
 
-export function browserCommands() {
+export function browserCommands({ changedSpecs = null } = {}) {
   const env = { COMPOSE_E2E: '1' }
+  if (changedSpecs !== null) {
+    const specs = [...new Set(changedSpecs.filter(isE2eSpec))].sort()
+    return specs.length === 0 ? [] : [{ command: 'npx', args: ['playwright', 'test', ...specs, '--reporter=line'], cwd: '.', env, resumeReusable: false }]
+  }
   return [
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-a.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-b.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-c.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-forms.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-layouts.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-navigation.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-surfaces.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-target-mcp.spec.ts', 'e2e/ftb-056-text-target-mcp-operations.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
 }
 
@@ -385,6 +431,11 @@ export function defaultStoragePath(cwd = repositoryRoot) {
   return resolve(cwd, gitPath)
 }
 
+export function defaultChangedStoragePath(cwd = repositoryRoot) {
+  const gitPath = execFileSync('git', ['rev-parse', '--git-path', changedCheckpointFilename], { cwd, encoding: 'utf8' }).trim()
+  return resolve(cwd, gitPath)
+}
+
 export function compactSummary(evidence, storagePath) {
   return {
     status: evidence.completed ? 'passed' : evidence.stale ? 'stale' : 'failed',
@@ -400,7 +451,21 @@ function gitNames(args, cwd = repositoryRoot) {
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const mode = process.argv[2] ?? 'run'
-  if (mode === 'identity') {
+  const changedRequested = process.argv.includes('--changed')
+  if (changedRequested) {
+    const storagePath = defaultChangedStoragePath(repositoryRoot)
+    const base = process.env.FTB_BASE_REF || gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
+    const initial = { base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }
+    const changedFiles = changedPaths(repositoryRoot, base).included
+    const changedSpecs = changedE2eSpecFiles({ baseRef: process.env.FTB_BASE_REF, cwd: repositoryRoot })
+    const commands = verificationCommands({ changed: true, changedSpecs, changedPaths: changedFiles })
+    const decisionArgument = process.argv.find((argument) => argument.startsWith('--repair-decision='))
+    const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base: initial.base }), commands, storagePath, resume: process.argv.includes('--resume'), base: initial.base, repairDecision: decisionArgument?.slice('--repair-decision='.length) ?? '' })
+    const final = { ...initial, ...evidence }
+    if (process.argv.includes('--json')) console.log(JSON.stringify(final, null, 2))
+    else console.log(JSON.stringify(compactSummary(evidence, storagePath)))
+    process.exitCode = evidence.stale ? 2 : evidence.commands.at(-1)?.exit ?? 0
+  } else if (mode === 'identity') {
     const existing = readCheckpoint(defaultStoragePath())
     const base = existing?.base ?? gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
     console.log(JSON.stringify({ base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }, null, 2))

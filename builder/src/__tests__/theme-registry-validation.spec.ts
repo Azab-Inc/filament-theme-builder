@@ -12,11 +12,23 @@ describe('theme registry validation', () => {
   })
 
   it('rejects empty, malformed, unsafe, and invalid numeric default metadata', () => {
-    for (const selector of ['', ' ', '. ', '[', '.fi-btn > .fi-icon', 'javascript:alert(1)']) {
+    for (const selector of ['', ' ', '. ', '[', '.fi-btn > *', '.fi-btn ~ .fi-icon', '.fi-btn, .fi-icon', '.fi-btn[for="form.product_name"] .fi-icon', '.fi-btn[for="form.product_name\\"]', '.fi-btn[data-target="form.product_name"]', 'javascript:alert(1)']) {
       expect(() => validateRegistry([{ ...buttonEntry, selectors: [selector] }])).toThrow(/selectors/i)
     }
     expect(() => validateRegistry([{ ...buttonEntry, controls: [{ ...backgroundControl, defaultValue: 1 as never }] }])).toThrow(/default/i)
     expect(() => validateRegistry([{ ...buttonEntry, controls: [{ ...backgroundControl, valueType: 'number', defaultValue: Number.NaN }] }])).toThrow(/default/i)
+  })
+
+  it('accepts one bounded native child-combinator selector without opening arbitrary CSS grammar', (): void => {
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['div > .fi-grid.fi-sc'] }]) }).not.toThrow()
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['.fi-checkbox-input + .fi-fo-field-label-content'] }]) }).not.toThrow()
+  })
+
+  it('accepts a field-bound form label selector without allowing arbitrary attribute grammar', (): void => {
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['.fi-fo-field-label[for="form.product_name"]'] }]) }).not.toThrow()
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['.fi-ftb-contact-phone::placeholder'] }]) }).not.toThrow()
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['.fi-fo-field-label[data-target="form.product_name"]'] }]) }).toThrow(/selectors/i)
+    expect((): void => { validateRegistry([{ ...buttonEntry, selectors: ['.fi-ftb-contact-phone::before'] }]) }).toThrow(/selectors/i)
   })
 
   it('rejects registries whose candidates declare conflicting compatibility baselines', () => {

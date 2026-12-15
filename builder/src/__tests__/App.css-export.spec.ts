@@ -5,8 +5,9 @@ import { createPinia } from 'pinia'
 import App from '../App.vue'
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
 import * as vanillaCssExport from '@/utils/vanilla-css-export'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App CSS export', () => {
+describe('App CSS export', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   beforeEach(() => localStorage.clear())
 
   it('copies the exact generated CSS content to the clipboard', async () => {

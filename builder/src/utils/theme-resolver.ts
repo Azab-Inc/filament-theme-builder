@@ -12,11 +12,11 @@ export function resolveThemeValue(state: ThemeState, registry: FilamentRegistry,
 
   const validation = validateThemeState(state, registry)
   if (!validation.valid) return { status: 'invalid-state', targetId: validRequest.targetId, controlId: validRequest.controlId, error: validation.invalidOverrides[0]?.error ?? 'Invalid theme state' }
-  const overrides = state.schemaVersion === 2 && Array.isArray(state.overrides) ? state.overrides : []
-  const validOverrides = overrides.filter((override) => validateThemeOverride(override, registry).valid)
+  const overrides: ThemeOverride[] = 'overrides' in state && Array.isArray(state.overrides) ? state.overrides : []
+  const validOverrides: ThemeOverride[] = overrides.filter((override: ThemeOverride): boolean => validateThemeOverride(override, registry).valid)
 
   for (const scope of ['state', 'variant', 'component', 'global'] as const) {
-    const override = validOverrides.find((candidate) => isApplicable(candidate, validRequest, scope))
+    const override: ThemeOverride | undefined = validOverrides.find((candidate: ThemeOverride): boolean => isApplicable(candidate, validRequest, scope))
       if (override) {
         const mode = validRequest.mode ?? 'light'
         const value = mode === 'dark' ? (override.darkValue ?? override.value) : override.value

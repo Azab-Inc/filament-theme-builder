@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Showcase\Tables;
 
 use App\Models\Inventory;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -30,6 +31,13 @@ class InventoryTableFixture extends TableWidget
             ->heading('Inventory table fixture')
             ->description('Seeded inventory demonstrates relationship, numeric, icon, and summary columns.')
             ->columns([
+                ImageColumn::make('product.image_url')
+                    ->label('Product images')
+                    ->state(fn (Inventory $record): array => array_values(array_filter(array_fill(0, 4, $record->product?->image_url))))
+                    ->alt(fn (Inventory $record): string => filled($record->product?->image_url) ? $record->product->name : 'No image')
+                    ->limit(2)
+                    ->limitedRemainingText()
+                    ->square(),
                 TextColumn::make('product.name')->label('Product')->placeholder('No product')->searchable()->sortable(),
                 TextColumn::make('variant.name')->label('Variant')->placeholder('No variant')->searchable(),
                 TextColumn::make('quantity')->label('Units')->numeric()->sortable()->summarize(Sum::make('sum')->label('Total units')),

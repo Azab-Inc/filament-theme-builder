@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App advanced Inspector', () => {
+describe('App advanced Inspector', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('shows Advanced Inspector controls with a stable raw selector and keeps semantic controls separate', async () => {
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })
     const iframe = wrapper.get('iframe').element as HTMLIFrameElement

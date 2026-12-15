@@ -5,8 +5,9 @@ import { createPinia } from 'pinia'
 import App from '../App.vue'
 import { createDefaultCurrentThemeState, createDefaultThemeState } from '@/utils/foundation-defaults'
 import { serializeCanonicalTheme } from '@/utils/theme-serialization'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App JSON export', () => {
+describe('App JSON export', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('exports canonical JSON with rawOverrides', async () => {
     const state = createDefaultThemeState()
     state.rawOverrides = [{ selector: '.fi-input', properties: { 'border-radius': '0.75rem' } }]

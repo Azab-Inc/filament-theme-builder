@@ -1,4 +1,4 @@
-import type { RegistryEntry } from '@/models/theme-registry.model'
+import type { RegistryControl, RegistryEntry } from '@/models/theme-registry.model'
 import { SUPPORTED_FILAMENT_COMPATIBILITY } from '@/registry/theme-registry-catalog-constants'
 
 export function showcaseEntry(
@@ -8,13 +8,14 @@ export function showcaseEntry(
   selectors: readonly string[],
   variants: readonly string[],
   states: readonly string[],
+  controls: readonly RegistryControl[] = [],
 ): RegistryEntry {
   return {
     id,
     label,
     family,
     selectors,
-    controls: [],
+    controls,
     variants,
     states,
     filamentCompatibility: SUPPORTED_FILAMENT_COMPATIBILITY,

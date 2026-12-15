@@ -31,7 +31,7 @@ describe('theme export serialization', () => {
     const result = serializeTheme(expandedTheme, expandedRegistry, primaryScope, 'fully-explicit')
     expect(result).toEqual(expect.objectContaining({ valid: true, mode: 'fully-explicit' }))
     if (!result.valid) throw new Error(result.error)
-    expect(result.state.overrides).toHaveLength(16)
+    expect(result.state.overrides).toHaveLength(24)
     expect(result.state.overrides).toContainEqual(expect.objectContaining({ controlId: 'background', scope: 'global', value: '#334155' }))
     expect(result.state.overrides).toContainEqual(expect.objectContaining({ controlId: 'background', scope: 'component', value: '#334155' }))
     expect(result.state.overrides).toContainEqual(expect.objectContaining({ controlId: 'background', scope: 'variant', variantId: 'secondary', value: '#334155' }))
@@ -44,7 +44,7 @@ describe('theme export serialization', () => {
   it('validates migration edges against the caller registry', () => {
     expect(validateThemeState(expandedTheme, expandedRegistry).valid).toBe(true)
     expect(() => toVersionTwo(expandedTheme, registry)).toThrow(/unknown control.*label/i)
-    expect(toVersionTwo(expandedTheme, expandedRegistry).overrides).toHaveLength(3)
+    expect(toVersionTwo(expandedTheme, expandedRegistry).overrides).toHaveLength(4)
   })
 
   it('rejects invalid or unresolved export values instead of emitting them', () => {

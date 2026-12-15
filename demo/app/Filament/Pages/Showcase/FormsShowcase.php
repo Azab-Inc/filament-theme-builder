@@ -47,6 +47,10 @@ class FormsShowcase extends Page
             'product_description' => 'A considered notebook for field notes and small observations.',
             'product_long_text' => 'A long deterministic fixture paragraph keeps the showcase readable while exercising long-form text treatment without relying on persisted content.',
             'product_compare_price' => '28.00',
+            'product_tags' => ['demo', 'featured'],
+            'product_variants' => [
+                ['name' => 'Natural', 'sku' => 'NOTEBOOK-NATURAL'],
+            ],
             'product_notes' => null,
             'product_metadata' => [
                 'material' => 'paper',
@@ -63,8 +67,11 @@ class FormsShowcase extends Page
             'postal_code' => 'BN1 1AA',
             'contact_email' => 'hello@example.test',
             'contact_phone' => '+44 20 7946 0958',
+            'contact_tags' => ['customer', 'priority'],
             'order_status' => 'pending',
             'order_status_note' => 'Awaiting payment confirmation.',
+            'product_accent_color' => '#2563eb',
+            'product_secondary_color' => '#16a34a',
         ]);
     }
 

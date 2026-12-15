@@ -51,6 +51,21 @@ describe('inspector protocol', () => {
     expect(isInspectorEvent({ type: 'ftb:inspector:clear', protocolVersion: INSPECTOR_PROTOCOL_VERSION })).toBe(true)
   })
 
+  it('accepts the bounded native child selector while rejecting adjacent and wildcard combinators', (): void => {
+    expect(isInspectorEvent({
+      type: 'ftb:inspector:hover',
+      protocolVersion: INSPECTOR_PROTOCOL_VERSION,
+      target: evidence({ candidateSelectors: ['div > .fi-grid.fi-sc'], targetSelector: 'div > .fi-grid.fi-sc', classNames: ['fi-grid', 'fi-sc'] }),
+    })).toBe(true)
+    for (const selector of ['span > .fi-grid.fi-sc', '.fi-sc-component + .fi-grid.fi-sc', 'div > *']) {
+      expect(isInspectorEvent({
+        type: 'ftb:inspector:hover',
+        protocolVersion: INSPECTOR_PROTOCOL_VERSION,
+        target: evidence({ candidateSelectors: [selector], targetSelector: selector }),
+      })).toBe(false)
+    }
+  })
+
   it('requires the selected selector to be one of the reported candidates', () => {
     expect(isInspectorEvent({
       type: 'ftb:inspector:select',
@@ -114,11 +129,11 @@ describe('inspector protocol', () => {
   })
 
   it('resolves selector-only matches without inventing an editor destination', () => {
-    expect(resolveInspectorTarget(registry, evidence({ candidateSelectors: ['.fi-section'], classNames: ['fi-section'] }))).toMatchObject({
+    expect(resolveInspectorTarget(registry, evidence({ candidateSelectors: ['.fi-section-header-heading'], classNames: ['fi-section-header-heading'] }))).toMatchObject({
       status: 'selector-only',
       entry: { id: 'form.section' },
     })
-    expect(resolveInspectorTarget(registry, evidence({ candidateSelectors: ['.fi-section'], classNames: ['fi-section'] }))).not.toHaveProperty('editorTarget')
+    expect(resolveInspectorTarget(registry, evidence({ candidateSelectors: ['.fi-section-header-heading'], classNames: ['fi-section-header-heading'] }))).not.toHaveProperty('editorTarget')
   })
 
   it('does not fall back to an ancestor semantic selector when the selected child is unmapped', () => {

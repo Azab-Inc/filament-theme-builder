@@ -14,6 +14,31 @@
             <x-slot name="heading">DeleteProductConfirmationModal and OrderStatusModal</x-slot>
             <p class="text-sm text-gray-600 dark:text-gray-300">The native confirmation and form actions expose representative sizes, headers, descriptions, forms, footers, destructive confirmation, and Livewire loading semantics.</p>
         </x-filament::section>
+        <x-filament::section aria-label="Modal footer slot fixtures">
+            <x-slot name="heading">Modal footer slot text</x-slot>
+            <div class="flex flex-wrap gap-2">
+                <x-filament::modal id="footer-slot-primary">
+                    <x-slot name="trigger">
+                        <x-filament::button>Open primary footer</x-filament::button>
+                    </x-slot>
+                    <x-slot name="heading">Primary footer modal</x-slot>
+                    <p>Primary modal body content.</p>
+                    <x-slot name="footer">
+                        <span>Primary footer slot text</span>
+                    </x-slot>
+                </x-filament::modal>
+                <x-filament::modal id="footer-slot-secondary">
+                    <x-slot name="trigger">
+                        <x-filament::button color="gray">Open secondary footer</x-filament::button>
+                    </x-slot>
+                    <x-slot name="heading">Secondary footer modal</x-slot>
+                    <p>Secondary modal body content.</p>
+                    <x-slot name="footer">
+                        <span>Secondary footer slot text</span>
+                    </x-slot>
+                </x-filament::modal>
+            </div>
+        </x-filament::section>
         <x-filament::section heading="Typography fixtures">
             <p>Body typography is rendered by this native page.</p>
             <p class="fi-section-header-description" data-foundation-muted>Muted text fixture</p>

@@ -73,9 +73,11 @@ class TablesShowcase extends Page implements HasTable
             ->columns([
                 ImageColumn::make('product.image_url')
                     ->label('Product image')
-                    ->state(fn (ShowcaseTableProduct $record): ?string => $record->product?->image_url)
+                    ->state(fn (ShowcaseTableProduct $record): array => array_values(array_filter(array_fill(0, 4, $record->product?->image_url))))
                     ->alt(fn (ShowcaseTableProduct $record): string => filled($record->product?->image_url) ? $record->product->name : 'No image')
                     ->defaultImageUrl(fn (): string => 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48"%3E%3Crect width="48" height="48" fill="%23f3f4f6"/%3E%3C/svg%3E')
+                    ->limit(2)
+                    ->limitedRemainingText()
                     ->square(),
                 TextColumn::make('product.name')
                     ->label('Product')

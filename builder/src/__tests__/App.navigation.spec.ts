@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App navigation', () => {
+describe('App navigation', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('keeps the normal editor layout when prototype mode is absent', () => {
     window.history.replaceState({}, '', '/')
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })

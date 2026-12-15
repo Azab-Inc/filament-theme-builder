@@ -1,0 +1,30 @@
+{
+  "pairings": 3,
+  "actions": [
+    "discover",
+    "set",
+    "set",
+    "read",
+    "read",
+    "read",
+    "read",
+    "read",
+    "reset"
+  ],
+  "selectedModel": "opencode-go/deepseek-v4.1-flash",
+  "persistedOverride": {
+    "controlId": "color",
+    "scope": "global",
+    "targetId": "form.control.text",
+    "value": "#be123c"
+  },
+  "modelSession": {
+    "sessionIds": [
+      "ses_d8addf5fcffeNOywDI55CuTtRt",
+      "ses_d8add4e5bffeC4Jpw4r17I0GdW"
+    ],
+    "models": [
+      "deepseek-v4.1-flash"
+    ]
+  }
+}

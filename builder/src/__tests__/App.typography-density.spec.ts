@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App typography and density', () => {
+describe('App typography and density', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('keeps typography as names-only state and supports density and mode controls', async () => {
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })
 

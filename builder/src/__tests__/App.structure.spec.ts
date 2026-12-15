@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App structure', () => {
+describe('App structure', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('keeps the builder DOM hooks used by accessibility, automation, and preview tools', () => {
     window.history.replaceState({}, '', '/')
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })

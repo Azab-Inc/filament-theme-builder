@@ -21,6 +21,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class InfolistsShowcase extends Page
@@ -74,6 +75,7 @@ class InfolistsShowcase extends Page
                                 TextEntry::make('name')->label('Customer')->weight('bold'),
                                 TextEntry::make('email')->label('Email')->icon('heroicon-m-envelope'),
                                 TextEntry::make('phone')->label('Phone')->placeholder('No phone number'),
+                                new HtmlString('<span>Customer flex raw text</span>'),
                             ]),
                         ]),
                         KeyValueEntry::make('preferences')
@@ -177,6 +179,7 @@ class InfolistsShowcase extends Page
                                 ->state(['Finish' => 'Natural finish', 'Collection' => 'Demo collection'])
                                 ->keyLabel('Attribute')
                                 ->valueLabel('Value'),
+                            new HtmlString('<span>Product flex raw text</span>'),
                         ]),
                     ])
                     ->columns(1),

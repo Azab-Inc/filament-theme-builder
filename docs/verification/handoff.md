@@ -11,6 +11,7 @@ and forwards the stage plus checkpoint and checker to the shared script.
 | --- | --- |
 | Shared verifier | `~/.config/opencode/bin/verify-handoff.mjs` |
 | Handoff checkpoint | `.git/ftb-verification-checkpoint.json` |
+| Changed local checkpoint | `.git/ftb-verification-checkpoint-changed.json` |
 | Controller required checks | `.git/ftb-controller-required-checks.json` |
 
 Override with `--checkpoint`, `--checker`, `FTB_VERIFY_HANDOFF`,
@@ -24,6 +25,13 @@ npm run verify:handoff -- --stage A
 npm run verify:handoff -- --stage B
 npm run verify:handoff -- --stage C
 ```
+
+For a fast scoped local gate run `npm run verify:changed`. It always runs lint
+and tooling, adds builder type-check and changed-unit tests for builder or
+shared changes, e2e type-check for e2e changes, only the changed Playwright
+specs, PHP tests for demo changes, and a builder build for builder changes. It
+does not run the full unit suite or full browser list and writes the separate
+changed checkpoint above. It is not a handoff checkpoint.
 
 Stages follow the shared execution policy: focused checks (A), affected
 integration and provider checks (B), and one justified broad plus browser check

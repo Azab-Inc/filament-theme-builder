@@ -18,6 +18,65 @@ describe('canonical relay token intents', () => {
     expect(new Set(targets.map((entry: Record<string, unknown>): string => String((entry.target as Record<string, unknown>).scope)))).toEqual(new Set(['global', 'component', 'variant', 'state']))
     for (const entry of targets) expect(entry).toMatchObject({ type: expect.any(String), modes: ['light', 'dark'], actions: ['read', 'preview', 'set', 'reset'] })
   })
+  it.each([
+    ['modal.content', '.fi-modal-content'],
+    ['modal.heading', '.fi-modal-heading'],
+    ['notification.item', '.fi-no-notification .fi-no-notification-text'],
+    ['notification.success.item', '.fi-no-notification.fi-status-success .fi-no-notification-text'],
+    ['dashboard.stats', '.fi-wi-stats-overview-stat-value'],
+    ['dashboard.chart', '.fi-wi-chart-text-color'],
+    ['infolist.entry.text', '.fi-in-text'],
+    ['form.product-reference', '.fi-ftb-product-reference'],
+    ['form.contact-phone-placeholder', '.fi-ftb-contact-phone::placeholder'],
+    ['form.control.date', '.fi-ftb-product-launch-date'],
+    ['form.control.file-upload', '.fi-ftb-product-image-upload'],
+    ['form.control.key-value', '.fi-ftb-product-attributes'],
+    ['form.control.text', '.fi-fo-text-input .fi-input'],
+     ['form.field', '.fi-fo-field'],
+    ['form.layout.actions', '.fi-ftb-form-actions'],
+    ['form.layout.callout', '.fi-ftb-product-callout'],
+    ['form.control.select', '.fi-fo-select.fi-fo-select-native .fi-select-input'],
+    ['form.control.textarea', '.fi-fo-textarea'],
+    ['form.control.toggle-buttons', '.fi-fo-toggle-buttons'],
+    ['form.field.help', '.fi-ftb-contact-phone-help'],
+    ['form.validation.error', '.fi-fo-field-wrp-error-message'],
+    ['navigation.sidebar-label', '.fi-sidebar-item-label'],
+    ['navigation.global-search', '.fi-global-search-field .fi-input'],
+  ])('discovers the verified MCP text target %s without changing its registry selector contract', (targetId: string, _selector: string): void => {
+    const discovery: Record<string, unknown> = buildThemeRelayDiscovery(createThemeRegistry())
+    const targets: Array<Record<string, unknown>> = discovery.semantic_targets as Array<Record<string, unknown>>
+    const matches: Array<Record<string, unknown>> = targets.filter((entry: Record<string, unknown>): boolean => {
+      const target: Record<string, unknown> = entry.target as Record<string, unknown>
+      return target.targetId === targetId && target.controlId === 'color' && target.scope === 'global'
+    })
+
+    expect(matches).toHaveLength(1)
+    expect(matches[0]).toMatchObject({ target: { kind: 'semantic', targetId, controlId: 'color', scope: 'global' }, type: 'color', modes: ['light', 'dark'], actions: ['read', 'preview', 'set', 'reset'] })
+  })
+
+  it('uses shared MCP read, preview, reset, and lock operations with independent dark text values', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const initial: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    const target: ModeLinkTarget = { kind: 'semantic', targetId: 'modal.content', controlId: 'color', scope: 'global' }
+    const read: (state: ReturnType<typeof createDefaultCurrentThemeState>, mode: 'light' | 'dark') => ReturnType<typeof readThemeRelayTarget> = (state: ReturnType<typeof createDefaultCurrentThemeState>, mode: 'light' | 'dark'): ReturnType<typeof readThemeRelayTarget> => readThemeRelayTarget(state, { schemaVersion: 1, kind: 'theme-intent', action: 'read', target, mode }, registry, 'theme-mcp', 1)
+    const lightSet: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target, mode: 'light', value: '#be123c' }), registry)!
+    const darkSet: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'set', target, mode: 'dark', value: '#2563eb' }), registry)!
+    const darkReset: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'reset', target, mode: 'dark' }), registry)!
+    const light: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(initial, lightSet, registry)
+    const split: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(light, darkSet, registry)
+
+    expect(read(split, 'light')).toMatchObject({ effective: '#be123c', provenance: 'explicit' })
+    expect(read(split, 'dark')).toMatchObject({ effective: '#2563eb', provenance: 'explicit' })
+
+    const reset: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(split, darkReset, registry)
+    expect(read(reset, 'dark')).toMatchObject({ effective: '#be123c', provenance: 'explicit' })
+
+    const identity: string | null = modeTargetLockIdentity(reset, target, 'light', registry)
+    expect(identity).not.toBeNull()
+    const locked: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'lock', target: { kind: 'lock', identity } }), registry)!
+    const lockedState: ReturnType<typeof applyThemeRelayIntent> = applyThemeRelayIntent(reset, locked, registry)
+    expect((): void => { applyThemeRelayIntent(lockedState, lightSet, registry) }).toThrow('locked')
+  })
   it('accepts a validated palette read and rejects malformed or untrusted read targets', (): void => {
     const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
     const valid: ReturnType<typeof parseThemeRelayIntent> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'read', target: { kind: 'palette-base', name: 'primary' }, mode: 'dark' }), registry)

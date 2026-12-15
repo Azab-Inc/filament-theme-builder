@@ -8,6 +8,16 @@ export function isEditableInspectorTarget(entry: RegistryEntry): boolean {
   return editableTargetIds.has(entry.id) && entry.controls.length > 0
 }
 
+export function findPreferredRegistryEntry(
+  registry: FilamentRegistry,
+  selector: string,
+  targetId: string | undefined,
+): RegistryEntry | undefined {
+  const candidates: RegistryEntry[] = registry.entries.filter((entry: RegistryEntry): boolean => entry.selectors.includes(selector))
+  return candidates.find((entry: RegistryEntry): boolean => entry.requiredTargetId === targetId)
+    ?? candidates.find((entry: RegistryEntry): boolean => entry.requiredTargetId === undefined)
+}
+
 function identifiesSameTarget(entry: RegistryEntry, evidence: InspectorTargetEvidence): boolean {
   return entry.requiredTargetId === undefined || entry.requiredTargetId === evidence.targetId
 }
@@ -29,7 +39,7 @@ export function findSameTargetRegistryMatches(registry: FilamentRegistry, eviden
   }
   for (const selector of evidence.candidateSelectors) {
     if (selector === evidence.targetSelector || !identifiesTarget(selector)) continue
-    const entry = registry.entries.find((candidate) => candidate.selectors.includes(selector) && identifiesSameTarget(candidate, evidence))
+    const entry: RegistryEntry | undefined = findPreferredRegistryEntry(registry, selector, evidence.targetId)
     if (entry) addMatch({ selector, entry })
   }
   return matches

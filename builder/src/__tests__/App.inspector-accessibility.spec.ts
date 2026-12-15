@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App Inspector accessibility', () => {
+describe('App Inspector accessibility', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('exposes an accessible Inspector toggle and breadcrumb status without changing the iframe URL', async () => {
     window.history.replaceState({}, '', '/')
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })

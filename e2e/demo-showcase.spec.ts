@@ -1,4 +1,4 @@
-import { expect, test, type Page, type StorageState } from '@playwright/test'
+import { expect, test, type Locator, type Page, type StorageState } from '@playwright/test'
 import { composeBaseUrl, demoBaseUrl } from './urls'
 const uploadBoundaryTestsEnabled = process.env.DEMO_UPLOAD_TEST_LIMITS === '1'
 
@@ -22,6 +22,11 @@ test.beforeAll(async ({ browser }) => {
 async function useAuthenticatedSession(page: Page): Promise<void> {
   await page.context().addCookies(authState.cookies)
   await page.goto(`${demoBaseUrl}/demo/admin`)
+  if (page.url().includes('/login')) {
+    await page.getByLabel(/username/i).fill('user')
+    await page.getByRole('textbox', { name: /password/i }).fill('password')
+    await page.getByRole('button', { name: /sign in/i }).click()
+  }
   await expect(page).toHaveURL(`${demoBaseUrl}/demo/admin`)
 }
 
@@ -216,7 +221,7 @@ test.describe('demo showcase panel identity and navigation', () => {
 
   test('order fulfillment action requires confirmation and reports the safe result', async ({ page }) => {
     await page.goto(`${demoBaseUrl}/demo/admin/orders/1/edit`)
-    await page.getByLabel('Status').selectOption('paid')
+    await page.getByLabel('Status', { exact: true }).selectOption('paid')
     await page.getByRole('button', { name: /save changes/i }).click()
     await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible()
     await page.getByRole('link', { name: 'View', exact: true }).click()
@@ -233,7 +238,7 @@ test.describe('demo showcase panel identity and navigation', () => {
     await action.click()
 
     await expect(page.getByRole('heading', { name: 'Mark order as fulfilled' })).toBeVisible()
-    await expect(page.getByLabel('Fulfillment')).toHaveValue('shipped')
+    await expect(page.getByLabel('Fulfillment', { exact: true })).toHaveValue('shipped')
     await expect(page.getByRole('button', { name: /cancel/i })).toBeVisible()
     await expect(page.getByRole('button', { name: /confirm fulfillment/i })).toBeVisible()
 
@@ -280,19 +285,19 @@ test.describe('forms and schemas showcase', () => {
     await expect(page.getByText('OrderStatusForm', { exact: true })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Product wizard' })).toBeVisible()
     await expect(page.getByRole('tablist', { name: 'Product tabs' })).toBeVisible()
-    await expect(page.getByLabel('Product name')).toHaveValue('Considered Field Notebook')
-    await expect(page.getByLabel('Product category')).toHaveValue('stationery')
-    await expect(page.getByLabel('Product availability')).toBeChecked()
-    await expect(page.getByLabel('Product launch date')).toHaveValue('2026-10-10')
-    await expect(page.getByLabel('Product reference')).toBeDisabled()
+    await expect(page.getByLabel('Product name', { exact: true })).toHaveValue('Considered Field Notebook')
+    await expect(page.getByLabel('Product category', { exact: true })).toHaveValue('stationery')
+    await expect(page.getByLabel('Product availability', { exact: true })).toBeChecked()
+    await expect(page.getByLabel('Product launch date', { exact: true })).toHaveValue('2026-10-10')
+    await expect(page.getByLabel('Product reference', { exact: true })).toBeDisabled()
     await expect(page.getByText('JPEG, PNG, WebP, or PDF up to 5 MB', { exact: true })).toBeVisible()
     await expect(page.locator('input[type="file"]')).toHaveCount(1)
     await expect(page.locator('input[type="file"]')).toHaveAttribute('accept', /image\/jpeg/)
-    await expect(page.getByLabel('Street address')).toHaveValue('14 Market Street')
-    await expect(page.getByLabel('Contact email')).toHaveValue('hello@example.test')
-    await expect(page.getByLabel('Order status')).toHaveValue('pending')
+    await expect(page.getByLabel('Street address', { exact: true })).toHaveValue('14 Market Street')
+    await expect(page.getByLabel('Contact email', { exact: true })).toHaveValue('hello@example.test')
+    await expect(page.getByLabel('Order status', { exact: true })).toHaveValue('pending')
 
-    const lightControlStyle = await page.getByLabel('Product name').evaluate((control) => {
+    const lightControlStyle: { backgroundColor: string; color: string } = await page.getByLabel('Product name', { exact: true }).evaluate((control: HTMLElement): { backgroundColor: string; color: string } => {
       const styles = getComputedStyle(control)
       return { backgroundColor: styles.backgroundColor, color: styles.color }
     })
@@ -300,7 +305,7 @@ test.describe('forms and schemas showcase', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect(page.getByRole('heading', { name: 'Forms & Schemas' })).toBeVisible()
     await expect(page.getByText('ProductEditorForm', { exact: true })).toBeVisible()
-    const darkControlStyle = await page.getByLabel('Product name').evaluate((control) => {
+    const darkControlStyle: { backgroundColor: string; color: string } = await page.getByLabel('Product name', { exact: true }).evaluate((control: HTMLElement): { backgroundColor: string; color: string } => {
       const styles = getComputedStyle(control)
       return { backgroundColor: styles.backgroundColor, color: styles.color }
     })
@@ -369,12 +374,12 @@ test.describe('forms and schemas showcase', () => {
     await expect(page.getByText('Section / grid layout', { exact: true })).toBeVisible()
     await expect(page.getByText('Wizard steps layout', { exact: true })).toBeVisible()
     await expect(page.getByText('Tabbed form layout', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('Product name')).toHaveValue('Considered Field Notebook')
-    await expect(page.getByLabel('Product price')).toHaveValue('24')
+    await expect(page.getByLabel('Product name', { exact: true })).toHaveValue('Considered Field Notebook')
+    await expect(page.getByLabel('Product price', { exact: true })).toHaveValue('24')
     await expect(page.getByText('JPEG, PNG, WebP, or PDF up to 5 MB', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('Street address')).toHaveValue('14 Market Street')
-    await expect(page.getByLabel('Contact email')).toHaveValue('hello@example.test')
-    await expect(page.getByLabel('Order status')).toHaveValue('pending')
+    await expect(page.getByLabel('Street address', { exact: true })).toHaveValue('14 Market Street')
+    await expect(page.getByLabel('Contact email', { exact: true })).toHaveValue('hello@example.test')
+    await expect(page.getByLabel('Order status', { exact: true })).toHaveValue('pending')
   })
 
   test('exposes the registered shared form selectors in the real Filament markup', async ({ page }) => {
@@ -382,31 +387,31 @@ test.describe('forms and schemas showcase', () => {
     await expect(productSection).toBeVisible()
     await expect(productSection.getByRole('heading', { name: 'ProductEditorForm', exact: true })).toBeVisible()
 
-    const productNameField = page.locator('.fi-fo-field').filter({ has: page.getByLabel('Product name') }).first()
+    const productNameField: Locator = page.locator('.fi-fo-field').filter({ has: page.getByLabel('Product name', { exact: true }) }).first()
     await expect(productNameField).toContainText('Product name')
     await expect(productNameField.getByRole('textbox', { name: 'Product name' })).toHaveValue('Considered Field Notebook')
 
-    const productNameTextInput = page.locator('.fi-fo-text-input').filter({ has: page.getByLabel('Product name') }).first()
-    await expect(productNameTextInput.getByLabel('Product name')).toHaveValue('Considered Field Notebook')
+    const productNameTextInput: Locator = page.locator('.fi-fo-text-input').filter({ has: page.getByLabel('Product name', { exact: true }) }).first()
+    await expect(productNameTextInput.getByLabel('Product name', { exact: true })).toHaveValue('Considered Field Notebook')
     await expect(productNameTextInput.locator('.fi-input').first()).toBeVisible()
 
-    const productSelectField = page.locator('.fi-fo-select').filter({ has: page.getByLabel('Product category') }).first()
+    const productSelectField: Locator = page.locator('.fi-fo-select').filter({ has: page.getByLabel('Product category', { exact: true }) }).first()
     await expect(productSelectField.getByRole('combobox', { name: 'Product category' })).toHaveValue('stationery')
     await expect(productSelectField.locator('.fi-select-input').first()).toHaveValue('stationery')
 
-    await expect(page.getByLabel('Product availability')).toHaveRole('switch')
+    await expect(page.getByLabel('Product availability', { exact: true })).toHaveRole('switch')
     await expect(page.locator('.fi-fo-toggle').first()).toHaveRole('switch')
-    await expect(page.locator('.fi-fo-date-time-picker').filter({ has: page.getByLabel('Product launch date') }).first().getByLabel('Product launch date')).toHaveValue('2026-10-10')
-    await expect(page.locator('.fi-fo-textarea').filter({ has: page.getByLabel('Long text fixture') }).first().getByLabel('Long text fixture')).toBeVisible()
+    await expect(page.locator('.fi-fo-date-time-picker').filter({ has: page.getByLabel('Product launch date', { exact: true }) }).first().getByLabel('Product launch date', { exact: true })).toHaveValue('2026-10-10')
+    await expect(page.locator('.fi-fo-textarea').filter({ has: page.getByLabel('Long text fixture', { exact: true }) }).first().getByLabel('Long text fixture', { exact: true })).toBeVisible()
     const productUpload = page.locator('.fi-fo-file-upload').filter({ hasText: 'Drag & Drop your files' }).first()
     await expect(productUpload).toHaveRole('group')
     await expect(productUpload).toContainText('Browse Files')
-    await expect(page.getByLabel('Product image')).toHaveCount(1)
+    await expect(page.getByLabel('Product image', { exact: true })).toHaveCount(1)
 
     const productWizard = page.locator('.fi-sc-wizard').filter({ has: page.getByRole('list', { name: 'Product wizard' }) }).first()
     await expect(productWizard.getByRole('list', { name: 'Product wizard' })).toBeVisible()
     await expect(productWizard.locator('.fi-sc-wizard-header-step-btn').filter({ hasText: 'Details' })).toBeDisabled()
-    await expect(productWizard.locator('.fi-sc-wizard-step').filter({ has: page.getByLabel('Product SKU') })).toBeVisible()
+    await expect(productWizard.locator('.fi-sc-wizard-step').filter({ has: page.getByLabel('Product SKU', { exact: true }) })).toBeVisible()
 
     const productTabs = page.getByRole('tablist', { name: 'Product tabs' })
     await expect(productTabs).toHaveClass(/fi-tabs/)
@@ -415,9 +420,9 @@ test.describe('forms and schemas showcase', () => {
     await expect(page.getByText('ProductEditorForm', { exact: true })).toBeVisible()
     await expect(page.getByText('CustomerContactForm', { exact: true })).toBeVisible()
     await expect(page.getByText('OrderStatusForm', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('Product reference')).toBeDisabled()
-    await page.getByLabel('Product name').focus()
-    await expect(page.getByLabel('Product name')).toBeFocused()
+    await expect(page.getByLabel('Product reference', { exact: true })).toBeDisabled()
+    await page.getByLabel('Product name', { exact: true }).focus()
+    await expect(page.getByLabel('Product name', { exact: true })).toBeFocused()
   })
 
   test('projects the Product name inheritance controls onto the real focused input', async ({ page }) => {
@@ -427,7 +432,7 @@ test.describe('forms and schemas showcase', () => {
     const frame = page.frame({ url: /\/demo\/admin/ })
     expect(frame).toBeTruthy()
     await frame!.goto(`${composeBaseUrl}/demo/admin/forms-showcase`)
-    const productName = frame!.getByLabel('Product name')
+    const productName: Locator = frame!.getByLabel('Product name', { exact: true })
     await expect(productName).toHaveValue('Considered Field Notebook')
 
     await page.locator('input[aria-label="Product name global background"]').fill('#111827')
@@ -480,8 +485,8 @@ test.describe('forms and schemas showcase', () => {
     const wizard = page.getByRole('list', { name: 'Product wizard' })
     await expect(wizard).toBeVisible()
     await page.getByRole('button', { name: /Next/ }).click()
-    await expect(page.getByLabel('Long text fixture')).toHaveValue(/A long deterministic fixture paragraph/)
-    await expect(page.getByLabel('Product description')).toBeVisible()
+    await expect(page.getByLabel('Long text fixture', { exact: true })).toHaveValue(/A long deterministic fixture paragraph/)
+    await expect(page.getByLabel('Product description', { exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Notes' }).click()
     const productNotes = page.getByRole('textbox', { name: 'Product notes' })
     await expect(productNotes).toBeVisible()
@@ -490,32 +495,32 @@ test.describe('forms and schemas showcase', () => {
   })
 
   test('reports required validation and preserves keyboard focus order', async ({ page }) => {
-    const orderStatus = page.getByLabel('Order status')
+    const orderStatus: Locator = page.getByLabel('Order status', { exact: true })
     await orderStatus.selectOption('')
     await page.locator('form').filter({ has: page.getByRole('button', { name: /save fixture/i }) }).evaluate((form) => { (form as HTMLFormElement).noValidate = true })
     await page.getByRole('button', { name: /save fixture/i }).click()
     await expect(page.getByText('The order status field is required.')).toBeVisible()
-    await expect(page.locator('.fi-fo-field').filter({ has: page.getByLabel('Order status') }).locator('.fi-fo-select.fi-invalid')).toHaveCount(1)
+    await expect(page.locator('.fi-fo-field').filter({ has: page.getByLabel('Order status', { exact: true }) }).locator('.fi-fo-select.fi-invalid')).toHaveCount(1)
 
-    await page.getByLabel('Product name').focus()
+    await page.getByLabel('Product name', { exact: true }).focus()
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel('Product price')).toBeFocused()
+    await expect(page.getByLabel('Product price', { exact: true })).toBeFocused()
   })
 
   test('shows distinct native fieldset, repeater, radio, and toggle button surfaces', async ({ page }) => {
     const metadata = page.locator('.fi-fieldset').filter({ hasText: 'Product metadata' }).first()
     await expect(metadata).toBeVisible()
     await expect(metadata.locator('.fi-grid')).toHaveCount(2)
-    await expect(metadata.getByLabel('Material')).toHaveValue('paper')
+    await expect(metadata.getByLabel('Material', { exact: true })).toHaveValue('paper')
 
     const contacts = page.locator('.fi-fo-repeater').filter({ hasText: 'Additional contact methods' }).first()
     await expect(contacts).toBeVisible()
-    await expect(contacts.getByLabel('Contact method')).toHaveValue('Studio')
-    await expect(contacts.getByLabel('Contact value')).toHaveValue('studio@example.test')
+    await expect(contacts.getByLabel('Contact method', { exact: true })).toHaveValue('Studio')
+    await expect(contacts.getByLabel('Contact value', { exact: true })).toHaveValue('studio@example.test')
 
     const preferred = page.locator('.fi-fo-field').filter({ hasText: 'Preferred contact method' }).locator('.fi-fo-radio').first()
     await expect(preferred).toBeVisible()
-    await expect(preferred.getByLabel('Email')).toBeChecked()
+    await expect(preferred.getByLabel('Email', { exact: true })).toBeChecked()
 
     const status = page.locator('.fi-fo-field').filter({ hasText: 'Status presentation' }).locator('.fi-fo-toggle-buttons').first()
     await expect(status).toBeVisible()
@@ -697,7 +702,7 @@ test.describe('actions and notifications showcase', () => {
     const formDialog = page.locator('.fi-modal.fi-modal-open')
     await expect(formDialog.locator('.fi-modal-window')).toHaveClass(/fi-width-lg/)
     await expect(formDialog).toContainText('Form modal')
-    await expect(formDialog.getByLabel('Fixture note')).toBeVisible()
+    await expect(formDialog.getByLabel('Fixture note', { exact: true })).toBeVisible()
     await formDialog.locator('form').evaluate((form) => { (form as HTMLFormElement).noValidate = true })
     await formDialog.getByRole('button', { name: /Submit fixture/ }).click()
     await expect(formDialog).toContainText('The fixture note field is required.')
@@ -792,7 +797,7 @@ test.describe('actions and notifications showcase', () => {
     const statusModal = page.locator('.fi-modal.fi-modal-open')
     await expect(statusModal.locator('.fi-modal-window')).toHaveClass(/fi-width-lg/)
     await expect(statusModal).toContainText('OrderStatusModal')
-    await expect(statusModal.getByLabel('Order status')).toHaveValue('Processing')
+    await expect(statusModal.getByLabel('Order status', { exact: true })).toHaveValue('Processing')
     await expect(statusModal.getByRole('button', { name: 'Save review only' })).toBeVisible()
 
     let releaseStatusRequest!: () => void

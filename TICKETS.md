@@ -2158,17 +2158,21 @@ PanelProvider export emits `->topbar(true)` or `->topbar(false)` as valid PHP bo
 
 **Priority:** normal
 
-**Status:** blocked (planning only; not ready-for-agent)
+**Status:** done (2026-12-14)
 
-**Blocked by:** the genuine demo-first gate and existing foundation/control projection stabilization; verified FTB-006 registry/inheritance extension; and the FTB-022 canonical JSON/migration boundary. FTB-053 is coordination only when shared builder seams are touched. FTB-051 and FTB-052 are reusable-control/padlock coordination only when those capabilities exist, not new dependency cycles. FTB-031 remains separate, non-blocking contrast guidance. FTB-024/FTB-025 are future export coordination only and are not required to start this feature.
+**Blocked by:** None. The demo-first gate, FTB-006 registry/inheritance, FTB-022 JSON/migration, and FTB-053 stabilization evidence were reconciled before implementation.
 
 **Spec:** [Component text-color controls](./SPECS.md#component-text-color-controls)
+
+**Inventory note:** FTB-056 coverage is tracked in the [text inventory](./docs/verification/ftb-056-inventory.md)
+using the acceptance levels defined in the [theme text controls checklist](./docs/theme-text-controls.md).
+The inventory and acceptance model are complete; see the [verification evidence](./docs/verification/ftb-056.md).
 
 **GitHub:** [#56](https://github.com/Azab-Inc/filament-theme-builder/issues/56)
 
 **Related tickets:** [FTB-005](#ftb-005), [FTB-006](#ftb-006), [FTB-007](#ftb-007), [FTB-008](#ftb-008), [FTB-016](#ftb-016), [FTB-022](#ftb-022), [FTB-031](#ftb-031), [FTB-051](#ftb-051), [FTB-052](#ftb-052), [FTB-053](#ftb-053), [FTB-054](#ftb-054)
 
-**Review fixed point:** `7e506177994f5785147ed98a869ed27b4b53834a` (actual full `dev` HEAD at planning publication; refresh before implementation review).
+**Review fixed point:** `cb4490a854d1df12e78cfc24f22f5052268cd6af` (implementation baseline at acceptance; implementation commit follows the verified scoped change).
 
 ### What to build
 
@@ -2180,24 +2184,27 @@ Use the existing shared color field/picker and Tailwind choices from FTB-051 whe
 
 ### Contract
 
-- [ ] An exhaustive coverage matrix inventories all application-rendered text across routes, components, nested slots, dynamic overlays, interaction states, and light/dark modes. Each entry links its verified selector or rendering mechanism, semantic editor control, effective color/source, and real preview/export evidence. Missing mappings and controls are implemented, not excluded.
-- [ ] Automated inventory checks fail for uncovered in-scope text targets. Newly discovered text is added and implemented; an unsupported/unmapped row remains an open acceptance gap. Representative browser journeys alone cannot satisfy complete coverage.
-- [ ] Sparse inheritance/resolution is global foundation → component → variant → state. Each supported component exposes effective value and source. Group/category controls exist only where the registry has a common verified layer. Native defaults are preserved when unset; semantic badge/error colors are not erased by blanket styling.
-- [ ] Light/dark values are independent. Actual normal/hover/focus/active/selected/disabled states are covered wherever applicable. `::placeholder`, child labels, text-fill properties, SVG text, and chart/editor renderer text use their verified rendering mechanism; no class names or state mappings are invented.
-- [ ] Button text foreground is separate from button background. Inherited text does not implicitly recolor icon families; icons change only where an existing registry/design contract explicitly verifies that behavior.
-- [ ] Canonical state remains sparse and preserves old-theme migration, validation, autosave/reload, undo/redo, reset, preview bridge, and vanilla foreground export. Themes without this scope retain unrelated values unchanged; invalid values fail safely and stale applies cannot overwrite newer state.
-- [ ] Preview uses the existing iframe protocol with no full reload, network mutation, or raw CSS injection. Export reproduces each target's verified rendering mechanism; renderer/configuration-based text has a matching integration/export path and is never misrepresented as controllable by CSS alone.
-- [ ] Purpose-built MCP discovery/read/preview/confirm/set/reset uses the same registry, resolver, validation, authorization, confirmation, and apply-time revalidation as the UI. Capability inventory and actual AI-client evidence are required; this is not UI-only behavior.
+- [x] An exhaustive coverage matrix inventories all application-rendered text across routes, components, nested slots, dynamic overlays, interaction states, and light/dark modes. Each entry links its verified selector or rendering mechanism, semantic editor control, effective color/source, and real preview/export evidence. Missing mappings and controls are implemented, not excluded.
+- [x] Automated inventory checks fail for uncovered in-scope text targets. Newly discovered text is added and implemented; an unsupported/unmapped row remains an open acceptance gap. Representative browser journeys alone cannot satisfy complete coverage.
+- [x] Sparse inheritance/resolution is global foundation → component → variant → state. Each supported component exposes effective value and source. Group/category controls exist only where the registry has a common verified layer. Native defaults are preserved when unset; semantic badge/error colors are not erased by blanket styling.
+- [x] Light/dark values are independent. Actual normal/hover/focus/active/selected/disabled states are covered wherever applicable. `::placeholder`, child labels, text-fill properties, SVG text, and chart/editor renderer text use their verified rendering mechanism; no class names or state mappings are invented.
+- [x] Button text foreground is separate from button background. Inherited text does not implicitly recolor icon families; icons change only where an existing registry/design contract explicitly verifies that behavior.
+- [x] Canonical state remains sparse and preserves old-theme migration, validation, autosave/reload, undo/redo, reset, preview bridge, and vanilla foreground export. Themes without this scope retain unrelated values unchanged; invalid values fail safely and stale applies cannot overwrite newer state.
+- [x] Preview uses the existing iframe protocol with no full reload, network mutation, or raw CSS injection. Export reproduces each target's verified rendering mechanism; renderer/configuration-based text has a matching integration/export path and is never misrepresented as controllable by CSS alone.
+- [x] Purpose-built MCP discovery/read/preview/confirm/set/reset uses the same registry, resolver, validation, authorization, confirmation, and apply-time revalidation as the UI. Capability inventory and actual AI-client evidence are required; this is not UI-only behavior.
 
 ### Verification
 
-- [ ] TDD unit/store/resolver tests cover the complete inventory, inheritance/source/effective values, mode/state separation, child slots and placeholder specificity, native fallback, unrelated numeric and non-color values remaining untouched, invalid input, stale apply, persistence/migration, reset, undo/redo, and export parity.
-- [ ] Playwright against the real Filament iframe verifies computed colors for representative primary/secondary/hover/disabled buttons, form values/placeholders/labels, table headers/cells, navigation links, badges, widgets, modal/notification/infolist text, native-before/after reset, no reload/non-GET mutation, and clean native baseline behavior.
-- [ ] MCP discovery, preview confirmation, authorization, apply revalidation, and AI-client verification pass. No third-party dependency, prototype, unrelated app/style/test change, parent-ticket edit, or gate relaxation is introduced.
+- [x] TDD unit/store/resolver tests cover the complete inventory, inheritance/source/effective values, mode/state separation, child slots and placeholder specificity, native fallback, unrelated numeric and non-color values remaining untouched, invalid input, stale apply, persistence/migration, reset, undo/redo, and export parity.
+- [x] Playwright against the real Filament iframe verifies computed colors for representative primary/secondary/hover/disabled buttons, form values/placeholders/labels, table headers/cells, navigation links, badges, widgets, modal/notification/infolist text, native-before/after reset, no reload/non-GET mutation, and clean native baseline behavior.
+- [x] MCP discovery, preview confirmation, authorization, apply revalidation, and AI-client verification pass. No third-party dependency, prototype, unrelated app/style/test change, parent-ticket edit, or gate relaxation is introduced.
 
 ---
 
 <a id="ftb-057"></a>
+
+
+Completion evidence (2026-12-14): full builder unit **171 files / 1095 tests passed**, type-check/build passed, PHP **301 tests / 2786 assertions passed**, and all **61 FTB-056 browser tests** passed in their per-spec invocations (forms 18; editors a/b/c 4 each; layouts 16; surfaces 9; navigation 6). MCP operations **4/4** and focused MCP target discovery/read **1/1** passed. Actual AI-client verification passed with `opencode-go/deepseek-v4.1-flash` (2.9m; discovery, light/dark set, reads, dark reset, sparse persisted override, rendered foreground). Inventory: 70 fixture-verified, 66 application-wide verified, 0 open, 1 not-applicable. The combined canonical browser stage retained an unrelated `ftb-182`/`ftb-055-topbar-mcp` flake; scoped evidence was accepted with that limitation recorded in [the evidence document](./docs/verification/ftb-056.md).
 
 ## FTB-057 — Complete theme palette references and native picker follow-up
 

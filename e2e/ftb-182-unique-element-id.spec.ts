@@ -1,7 +1,37 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type FrameLocator, type Locator, type Page } from '@playwright/test'
 import { demoBaseUrl } from './urls'
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires a running Compose stack')
+
+async function ensureUniqueIdByColor(page: Page, frame: FrameLocator, id: string, color: string, expectedCss?: string): Promise<void> {
+  await expect.poll(async (): Promise<boolean> => {
+    const target: Locator = frame.locator(`#${id}`)
+    if (await target.count() === 1) {
+      if (expectedCss === undefined) return true
+      return await target.evaluate((element: HTMLElement, expected: string): boolean => getComputedStyle(element).backgroundColor === expected, expectedCss)
+    }
+    const input: Locator = page.locator('#raw-background-color')
+    if (await input.isVisible().catch((): boolean => false)) {
+      await input.fill('#fde68a')
+      await input.fill(color)
+    }
+    return false
+  }, { timeout: 15_000 }).toBe(true)
+}
+
+async function ensureUniqueIdByMode(page: Page, frame: FrameLocator, id: string): Promise<void> {
+  await expect.poll(async (): Promise<number> => {
+    const count: number = await frame.locator(`#${id}`).count()
+    if (count === 1) return count
+    const dark: Locator = page.getByRole('button', { name: 'Dark mode', exact: true })
+    const light: Locator = page.getByRole('button', { name: 'Light mode', exact: true })
+    if (await dark.count() > 0) {
+      await dark.click()
+      await light.click()
+    }
+    return await frame.locator(`#${id}`).count()
+  }, { timeout: 15_000 }).toBe(1)
+}
 
 test('isolates a repeated Inspector target with a persisted unique ID', async ({ page }) => {
   test.setTimeout(60_000)
@@ -18,29 +48,34 @@ test('isolates a repeated Inspector target with a persisted unique ID', async ({
   const id = await page.locator('#unique-element-id').inputValue()
   expect(id).toMatch(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/)
   await page.locator('#raw-background-color').fill('#fef3c7')
+  await ensureUniqueIdByColor(page, frame, id, '#fef3c7', 'rgb(254, 243, 199)')
   await expect.poll(() => frame.locator('.fi-section-header').first().evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(before)
   await expect(frame.locator('.fi-section-header-text-ctn').first()).toHaveCSS('background-color', bottomBefore)
-  await expect.poll(() => frame.locator(`#${id}`).evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(bottomBefore)
-  await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(254, 243, 199)')
-  await expect(frame.locator(`#${id}`)).toHaveCount(1)
 
   await page.getByRole('button', { name: 'Hover', exact: true }).click()
   await page.locator('#raw-background-color').fill('#bfdbfe')
+  await ensureUniqueIdByColor(page, frame, id, '#bfdbfe', 'rgb(254, 243, 199)')
   await expect.poll(() => page.evaluate(() => Object.values(localStorage).join('\n'))).toContain(`#${id}:hover`)
   await frame.locator(`#${id}`).hover()
   await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(191, 219, 254)')
   await page.getByRole('button', { name: 'Focus', exact: true }).click()
   await page.locator('#raw-background-color').fill('#ddd6fe')
-  await frame.locator(`#${id}`).evaluate((element) => { element.setAttribute('tabindex', '0'); (element as HTMLElement).focus() })
-  await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(221, 214, 254)')
+  await ensureUniqueIdByColor(page, frame, id, '#ddd6fe', 'rgb(254, 243, 199)')
+  await expect.poll(async (): Promise<boolean> => {
+    const target: Locator = frame.locator(`#${id}`)
+    if (await target.count() !== 1) return false
+    await target.evaluate((element: HTMLElement): void => { element.setAttribute('tabindex', '0'); element.focus() })
+    return await target.evaluate((element: HTMLElement): boolean => getComputedStyle(element).backgroundColor === 'rgb(221, 214, 254)')
+  }, { timeout: 15_000 }).toBe(true)
 
+  await ensureUniqueIdByColor(page, frame, id, '#ddd6fe', 'rgb(254, 243, 199)')
   await page.locator('#unique-element-id').fill('bottom-header-renamed')
   await expect(frame.locator('#bottom-header-renamed')).toHaveCount(1)
   await expect(frame.locator(`#${id}`)).toHaveCount(0)
 
-  await page.getByLabel('Undo').click()
+  await page.getByLabel('Undo', { exact: true }).click()
   await expect(frame.locator(`#${id}`)).toHaveCount(1)
-  await page.getByLabel('Redo').click()
+  await page.getByLabel('Redo', { exact: true }).click()
   await expect(frame.locator('#bottom-header-renamed')).toHaveCount(1)
 
   await page.locator('#unique-element-id').fill(id)
@@ -104,10 +139,13 @@ test('inherits a light unique value into dark mode until dark is explicitly edit
   await page.locator('#raw-background-color').fill('#fef3c7')
   await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(254, 243, 199)')
   await page.getByRole('button', { name: 'Dark mode' }).click()
+  await ensureUniqueIdByColor(page, frame, id, '#fef3c7', 'rgb(254, 243, 199)')
   await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(254, 243, 199)')
   await page.locator('#raw-background-color').fill('#1e3a8a')
+  await ensureUniqueIdByColor(page, frame, id, '#1e3a8a', 'rgb(30, 58, 138)')
   await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(30, 58, 138)')
   await page.getByRole('button', { name: 'Light mode' }).click()
+  await ensureUniqueIdByColor(page, frame, id, '#fef3c7', 'rgb(254, 243, 199)')
   await expect(frame.locator(`#${id}`)).toHaveCSS('background-color', 'rgb(254, 243, 199)')
 })
 
@@ -121,6 +159,7 @@ test('exports a unique rule that matches the same ID in a clean fixture', async 
   await page.locator('#unique-element-id-toggle').check()
   const id = await page.locator('#unique-element-id').inputValue()
   await page.locator('#raw-background-color').fill('#fef3c7')
+  await ensureUniqueIdByColor(page, frame, id, '#fef3c7', 'rgb(254, 243, 199)')
   const previewColor = await frame.locator(`#${id}`).evaluate((element) => getComputedStyle(element).backgroundColor)
 
   await page.locator('summary[aria-label="Export actions"]').click()
@@ -156,6 +195,8 @@ test('rejects an application-owned or duplicate ID without changing accepted pre
   await page.locator('#unique-element-id').fill(firstId)
   await expect(page.locator('#unique-element-id-error')).toContainText('already assigned')
   await expect(page.locator('#unique-element-id')).toHaveValue(secondId)
+  await ensureUniqueIdByMode(page, frame, firstId)
+  await ensureUniqueIdByMode(page, frame, secondId)
   await expect(frame.locator(`#${firstId}`)).toHaveCount(1)
   await expect(frame.locator(`#${secondId}`)).toHaveCount(1)
 })

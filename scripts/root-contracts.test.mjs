@@ -18,6 +18,8 @@ test('root contract list and unit timeout are shared by repository tooling', () 
   assert.match(packageJson.scripts.test, /node scripts\/root-contracts\.mjs/)
   assert.match(packageJson.scripts.test, /node scripts\/run-unit-tests\.mjs/)
   assert.match(packageJson.scripts['type-check:e2e'], /tsc .*tsconfig\.e2e\.json/)
+  assert.match(packageJson.scripts['check:trackers'], /node scripts\/check-e2e-wiring\.mjs/)
+  assert.match(packageJson.scripts['verify:changed'], /verification-checkpoint\.mjs --changed/)
   assert.ok(paidVerificationFiles.includes('e2e/ftb-055-actual-ai.spec.ts'))
 })
 

@@ -5,7 +5,7 @@ import type { InspectorEvent } from '@/models/inspector-event.model'
 import type { InspectorResolution } from '@/models/inspector-resolution.model'
 import type { InspectorTargetEvidence } from '@/models/inspector-target-evidence.model'
 import type { PreviewThemeRejection } from '@/models/preview-theme-rejection.model'
-import { findEditableSameTargetMatch, findSameTargetRegistryMatches, isEditableInspectorTarget } from '@/utils/inspector-target-matching'
+import { findEditableSameTargetMatch, findPreferredRegistryEntry, findSameTargetRegistryMatches, isEditableInspectorTarget } from '@/utils/inspector-target-matching'
 import { isInspectorTargetScope } from '@/utils/inspector-target-scope-validation'
 import { validateRawSelector } from '@/utils/raw-override-validation'
 
@@ -18,7 +18,8 @@ export type { PreviewThemeRejection } from '@/models/preview-theme-rejection.mod
 export const INSPECTOR_PROTOCOL_VERSION = 1 as const
 
 const pseudoStatesPattern = SUPPORTED_PSEUDO_STATES.join('|')
-const selectorPattern = new RegExp(`^(?:\\.fi-[A-Za-z0-9_-]+)(?:\\.[A-Za-z0-9_-]+)*(?::(?:${pseudoStatesPattern}))?(?:\\s+\\.fi-[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*(?::(?:${pseudoStatesPattern}))?)*$`)
+const selectorPartPattern: string = `\\.fi-[A-Za-z0-9_-]+(?:\\.fi-[A-Za-z0-9_-]+)*(?::(?:${pseudoStatesPattern}))?`
+const selectorPattern: RegExp = new RegExp(`^(?:${selectorPartPattern}(?:\\s+${selectorPartPattern})*|(?:div|${selectorPartPattern})\\s*>\\s*${selectorPartPattern})$`)
 const classPattern = /^fi-[A-Za-z0-9_-]+$/
 const targetIdPattern = /^[A-Za-z][A-Za-z0-9_.-]{0,199}$/
 const breadcrumbPattern = /^[^<>]{1,200}$/
@@ -66,10 +67,9 @@ export function isInspectorTargetEvidence(value: unknown): value is InspectorTar
 }
 
 export function resolveInspectorTarget(registry: FilamentRegistry, evidence: InspectorTargetEvidence): InspectorResolution {
-  const matchesTarget = (entry: FilamentRegistry['entries'][number]) => entry.requiredTargetId === undefined || entry.requiredTargetId === evidence.targetId
   if (evidence.targetSelector === null) return { status: 'no-match', breadcrumb: evidence.semanticBreadcrumb ?? 'Detected preview element' }
   if (evidence.targetSelector) {
-    const targetEntry = registry.entries.find((entry) => entry.selectors.includes(evidence.targetSelector!) && matchesTarget(entry))
+    const targetEntry: FilamentRegistry['entries'][number] | undefined = findPreferredRegistryEntry(registry, evidence.targetSelector, evidence.targetId)
     const sameTargetMatches = findSameTargetRegistryMatches(registry, evidence)
     const editableMatch = findEditableSameTargetMatch(registry, evidence)
     if (editableMatch) return { status: 'editable', entry: editableMatch.entry, editorTarget: editableMatch.entry.id, breadcrumb: editableMatch.entry.label }
@@ -85,7 +85,7 @@ export function resolveInspectorTarget(registry: FilamentRegistry, evidence: Ins
       : { status: 'no-match', breadcrumb: evidence.semanticBreadcrumb ?? 'Detected preview element' }
   }
   for (const selector of evidence.candidateSelectors) {
-    const result = registry.entries.find((entry) => entry.selectors.includes(selector) && matchesTarget(entry))
+    const result: FilamentRegistry['entries'][number] | undefined = findPreferredRegistryEntry(registry, selector, evidence.targetId)
     if (!result) continue
     if (isEditableInspectorTarget(result)) {
       return { status: 'editable', entry: result, editorTarget: result.id, breadcrumb: result.label }

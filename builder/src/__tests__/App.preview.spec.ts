@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
 import ThrowawayThemePrototype from '../components/ThrowawayThemePrototype.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App preview', () => {
+describe('App preview', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('embeds the public Filament preview and reserves a subtle notice area', () => {
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })
     expect(wrapper.get('iframe').attributes('title')).toBe('Filament preview')

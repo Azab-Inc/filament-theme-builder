@@ -59,6 +59,9 @@ Every Vue single-file component must keep its sections in this order:
 
 The application builds themes for Filament PHP. Name models, DTOs, components, pages, and composables after the domain concept they represent. Keep PHP/API transfer concerns at the DTO or integration boundary rather than leaking them into reusable UI components.
 
+For text-color controls, follow the eight-seam checklist and acceptance levels in
+[`docs/theme-text-controls.md`](../docs/theme-text-controls.md).
+
 ## Validation
 
 After relevant Vue changes, run both commands from `builder/`:

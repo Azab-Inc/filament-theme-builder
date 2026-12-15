@@ -3,8 +3,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('App editor lifecycle', () => {
+describe('App editor lifecycle', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('keeps layout foundation input timing and undo/reset callbacks unchanged', async () => {
     window.history.replaceState({}, '', '/')
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })

@@ -48,7 +48,7 @@ The `testing-mcp-10.md` `topbar` preview-validation defect and direct palette-lo
 <a id="deferred-filament-topbar-visibility"></a>
 **Deferred Filament topbar visibility:** [FTB-055](./TICKETS.md#ftb-055) / [GitHub #55](https://github.com/Azab-Inc/filament-theme-builder/issues/55), specified at [#filament-topbar-visibility](#filament-topbar-visibility). This is a concise planning contract for a Phase 1 Filament runtime control, not the builder toolbar or a Phase 2 feature; readiness remains subject to prerequisite evidence and existing repository gates.
 
-**Deferred all-text color controls:** [FTB-056](./TICKETS.md#ftb-056) / [GitHub #56](https://github.com/Azab-Inc/filament-theme-builder/issues/56), specified at [Component text-color controls](#component-text-color-controls). Every text target throughout the Filament application must be covered; missing registry mappings are implementation work, not exclusions. Readiness remains blocked by the existing gate and prerequisite evidence.
+**Deferred all-text color controls:** [FTB-056](./TICKETS.md#ftb-056) / [GitHub #56](https://github.com/Azab-Inc/filament-theme-builder/issues/56), specified at [Component text-color controls](#component-text-color-controls). Every text target throughout the Filament application must be covered; missing registry mappings are implementation work, not exclusions. Implemented and accepted as FTB-056 with the [verification evidence](./docs/verification/ftb-056.md).
 
 <a id="filament-component-variant-coverage"></a>
 **Filament component/variant coverage:** [Component and Variant Coverage](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md) and [Chart Widget Theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md) ([FTB-070](./TICKETS.md#ftb-070) / [GitHub #72](https://github.com/Azab-Inc/filament-theme-builder/issues/72)). Charts are the first vertical slice; forms, tables, actions, notifications, schemas, support primitives, and panel surfaces follow the same verified-selector rule. Renderer-backed series colors and chart types are not CSS-addressable and require generated chart integration.
@@ -750,6 +750,11 @@ Future work that introduces these items requires new tickets/specification rathe
 
 <a id="component-text-color-controls"></a>
 ## 45. Component text-color controls
+
+Implementation must follow the project-specific [theme text controls checklist](./docs/theme-text-controls.md).
+Coverage levels are `component-verified`, `fixture-verified`, `application-wide-verified`,
+`non-text`, and `not-applicable`; each registry target must carry one explicit level and
+the inventory must preserve the evidence and any excluded gap.
 
 FTB-056 must make **all text colors throughout the Filament application customizable**, not just headings or targets that already have registry mappings. Coverage includes every text-bearing component, nested slot, dynamically rendered surface, and applicable interaction state. The implementation must add missing mappings, controls, fixtures, and preview/export support rather than omit a target because it is currently unmapped. A blanket DOM-root `color` rule or an Advanced/raw CSS workaround is not evidence of complete coverage.
 

@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process'
 
-export const unitTestTimeoutMs = 20_000
+export const unitTestTimeoutMs = 5_000
 export const rootContractTestFiles = [
+  'scripts/check-e2e-wiring.test.mjs',
   'builder/scripts/changed-code-standards.test.mjs',
   'scripts/setup.test.mjs',
   'scripts/compose-bootstrap.test.mjs',

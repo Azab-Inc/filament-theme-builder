@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultStoragePath, explainCheckpoint, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands, verificationPlan } from './verification-checkpoint.mjs'
+import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultChangedStoragePath, defaultStoragePath, explainCheckpoint, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands, verificationPlan } from './verification-checkpoint.mjs'
 
 test('patch identity includes relevant tracked and untracked files but excludes docs and outputs', () => {
   const files = ['builder/src/App.vue', 'scripts/verification-checkpoint.mjs', 'docs/notes.md', 'artifacts/result.json']
@@ -27,7 +27,7 @@ test('compact CLI summary retains status, count, skipped checks, and checkpoint 
 
 test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
   const plan = verificationPlan()
-  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', 'browser'])
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map((_entry, index) => `browser-${index + 1}`)])
   assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
   assert.match(plan.hash, /^[a-f0-9]{64}$/)
   const previous = process.env.FTB_PLAN_TEST
@@ -451,7 +451,72 @@ test('local profile selects exact inspector and table/density journeys', () => {
   assert.match(commands, /foundation-density-regression\.spec\.ts.*ftb-012-density-mcp\.spec\.ts/)
   assert.match(commands, /ftb-055-topbar-mcp\.spec\.ts/)
   assert.doesNotMatch(commands, /demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
-  assert.match(verificationCommands().at(-1).args.join(' '), /verification-checkpoint\.mjs browser/)
-  assert.equal(verificationCommands().at(-1).resumeReusable, false)
+  const browserChecks = verificationCommands().filter(({ scope }) => scope === 'browser')
+  assert.equal(browserChecks.length, browserCommands().length)
+  assert.equal(browserChecks.every(({ resumeReusable }) => resumeReusable === true), true)
   assert.equal(browserCommands().every(({ resumeReusable }) => resumeReusable === false), true)
+})
+
+test('changed verification commands use bounded builder checks and skip full units', () => {
+  const commands = verificationCommands({ changed: true, changedPaths: ['builder/src/App.vue'], changedSpecs: [] })
+  assert.deepEqual(commands.map(({ id }) => id), ['lint', 'tooling', 'units-changed', 'builder-types', 'builder-build'])
+  const units = commands.find(({ id }) => id === 'units-changed')
+  assert.deepEqual(units.args, ['--prefix', 'builder', 'run', 'test:unit', '--', '--run', '--changed'])
+  assert.equal(commands.some(({ args }) => args.includes('scripts/run-unit-tests.mjs')), false)
+  assert.equal(commands.some(({ command }) => command === 'npx'), false)
+  assert.equal(verificationCommands().some(({ id }) => id === 'units-changed'), false)
+})
+
+test('changed verification commands treat shared root changes as builder-affecting', () => {
+  const commands = verificationCommands({ changed: true, changedPaths: ['package.json'], changedSpecs: [] })
+  assert.deepEqual(commands.map(({ id }) => id), ['lint', 'tooling', 'units-changed', 'builder-types'])
+})
+
+test('changed verification commands scope e2e, demo, and empty selections', () => {
+  const e2e = verificationCommands({ changed: true, changedPaths: ['e2e/support/helper.ts'], changedSpecs: ['e2e/ftb-002.spec.ts', 'e2e/ftb-001.spec.ts'] })
+  assert.deepEqual(e2e.map(({ id }) => id).filter(Boolean), ['lint', 'tooling', 'e2e-types'])
+  const browser = e2e.filter(({ command }) => command === 'npx')
+  assert.equal(browser.length, 1)
+  assert.deepEqual(browser[0].args, ['playwright', 'test', 'e2e/ftb-001.spec.ts', 'e2e/ftb-002.spec.ts', '--reporter=line'])
+  assert.equal(e2e.some(({ args }) => args.includes('scripts/run-unit-tests.mjs')), false)
+
+  const noSpecs = verificationCommands({ changed: true, changedPaths: ['e2e/notes.spec.ts'], changedSpecs: [] })
+  assert.deepEqual(noSpecs.map(({ id }) => id), ['lint', 'tooling', 'e2e-types'])
+  assert.equal(noSpecs.some(({ command }) => command === 'npx'), false)
+
+  const demo = verificationCommands({ changed: true, changedPaths: ['demo/app/Models/Product.php'], changedSpecs: [] })
+  assert.deepEqual(demo.map(({ id }) => id), ['lint', 'tooling', 'php'])
+
+  const none = verificationCommands({ changed: true, changedPaths: [], changedSpecs: [] })
+  assert.deepEqual(none.map(({ id }) => id), ['lint', 'tooling'])
+})
+
+test('changed browser commands include exactly the provided specs and empty lists disable browsers', () => {
+  const commands = browserCommands({ changedSpecs: ['e2e/ftb-002.spec.ts', 'e2e/ftb-001.spec.ts'] })
+  assert.equal(commands.length, 1)
+  assert.deepEqual(commands[0].args, ['playwright', 'test', 'e2e/ftb-001.spec.ts', 'e2e/ftb-002.spec.ts', '--reporter=line'])
+  assert.equal(commands[0].env.COMPOSE_E2E, '1')
+  assert.equal(commands[0].resumeReusable, false)
+  assert.deepEqual(browserCommands({ changedSpecs: [] }), [])
+  assert.deepEqual(browserCommands({ changedSpecs: null }), browserCommands())
+})
+
+test('changed verification checkpoint path is separate from the full checkpoint', () => {
+  const full = defaultStoragePath(process.cwd())
+  const changed = defaultChangedStoragePath(process.cwd())
+  assert.match(changed, /ftb-verification-checkpoint-changed\.json$/)
+  assert.notEqual(changed, full)
+})
+
+test('changed checkpoint artifacts are distinct from full checkpoint artifacts', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-checkpoint-changed-artifacts-'))
+  try {
+    const commands = [{ command: process.execPath, args: ['-e', ''], cwd: '.' }]
+    const full = runVerification({ patchIdentity: 'full', storagePath: join(root, 'ftb-verification-checkpoint.json'), commands, runner: () => ({ output: 'full' }) })
+    const changed = runVerification({ patchIdentity: 'changed', storagePath: join(root, 'ftb-verification-checkpoint-changed.json'), commands, runner: () => ({ output: 'changed' }) })
+    assert.notEqual(full.commands[0].outputArtifact, changed.commands[0].outputArtifact)
+    assert.match(changed.commands[0].outputArtifact, /ftb-verification-changed-output-0\.log$/)
+    assert.equal(readFileSync(join(root, full.commands[0].outputArtifact), 'utf8'), 'full')
+    assert.equal(readFileSync(join(root, changed.commands[0].outputArtifact), 'utf8'), 'changed')
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

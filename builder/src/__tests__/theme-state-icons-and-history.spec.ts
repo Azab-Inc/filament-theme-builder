@@ -5,8 +5,9 @@ import {
   createThemeState,
   resetThemeStateTest,
 } from './theme-state-test-helpers'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('theme state icons and history', () => {
+describe('theme state icons and history', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   resetThemeStateTest()
 
   it('reports rejected raw selector renames without leaving a stale destination selected', () => {

@@ -191,7 +191,7 @@ domain, resources, and relationship workflows.
 
 Builder registry evidence (2026-10-12): shared targets are
 `form.section` (`.fi-section`), `form.field` (`.fi-fo-field`),
-`form.control.text` (`.fi-fo-text-input`, `.fi-input`),
+`form.control.text` (`.fi-fo-text-input`, `.fi-fo-text-input .fi-input`),
 `form.control.select` (`.fi-fo-select`, `.fi-select-input`),
 `form.control.toggle` (`.fi-fo-toggle`, `.fi-toggle`),
 `form.control.date` (`.fi-fo-date-time-picker`),

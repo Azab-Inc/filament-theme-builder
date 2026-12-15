@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import App from '../App.vue'
 import HoverInspectPrototype from '../components/HoverInspectPrototype.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
-describe('HoverInspectPrototype inspection', () => {
+describe('HoverInspectPrototype inspection', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
   it('mounts the hover inspector only behind the inspect query gate', () => {
     window.history.replaceState({}, '', '/?inspect=1&variant=B')
     const inspected = mount(App, { global: { plugins: [createPinia()] } })

@@ -6,7 +6,7 @@ import { exportVanillaCss } from '@/utils/vanilla-css-export'
 describe('vanilla CSS semantic states', () => {
   it.each([
     { targetId: 'button.primary', controlId: 'background', componentId: 'button', variantId: 'primary', stateId: 'hover', selector: '.fi-btn.fi-color-primary:hover' },
-    { targetId: 'form.product-name', controlId: 'background', componentId: 'form', variantId: 'default', stateId: 'focus', selector: '.fi-fo-text-input .fi-input:focus' },
+    { targetId: 'form.product-name', controlId: 'background', componentId: 'form', variantId: 'default', stateId: 'focus', selector: '[id="form.product_name"]:focus' },
   ] as const)(
     'preserves the registered $stateId pseudo-state without rewriting it',
     ({ targetId, controlId, componentId, variantId, stateId, selector }) => {
@@ -57,6 +57,6 @@ describe('vanilla CSS semantic states', () => {
   it('exports transparent semantic values unchanged', () => {
     const theme = createDefaultThemeState()
     theme.overrides = [{ targetId: 'form.product-name', controlId: 'background', scope: 'global', value: 'transparent' }]
-    expect(exportVanillaCss(theme).css).toContain('.fi-input { background-color: transparent !important; }')
+    expect(exportVanillaCss(theme).css).toContain('[id="form.product_name"] { background-color: transparent !important; }')
   })
 })
