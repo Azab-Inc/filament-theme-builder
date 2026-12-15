@@ -1101,8 +1101,9 @@ Give the user desktop, tablet, and mobile viewport presets, arbitrary draggable 
 
 ## FTB-020 — Ship starter theme presets
 
-**Status:** ready-for-agent  
-**Blocked by:** [FTB-005](#ftb-005)
+**Status:** done (2026-12-15); [GitHub #20](https://github.com/Azab-Inc/filament-theme-builder/issues/20). **Project #30:** Done. Implementation `d5c82ff` (local, not pushed).
+
+**Blocked by:** [FTB-005](#ftb-005) (locally done; GitHub #5 reconciliation remains separate).
 
 ### What to build
 
@@ -1110,13 +1111,17 @@ Provide a small curated set of distinct editable theme presets while keeping sto
 
 ### Acceptance criteria
 
-- [ ] Stock Filament is the default initial theme.
-- [ ] Approximately five to eight presets are available.
-- [ ] Presets include distinct directions such as Minimal, Soft, Sharp, Corporate, Midnight, Colorful, and Compact.
-- [ ] A preset is represented by normal canonical theme state rather than special-case CSS.
-- [ ] Applying a preset replaces the current theme.
-- [ ] The user is warned before overwriting modified work.
-- [ ] Every preset works in light and dark mode or explicitly defines its supported behavior.
+- [x] Stock Filament is the default initial theme.
+- [x] Approximately five to eight presets are available.
+- [x] Presets include distinct directions such as Minimal, Soft, Sharp, Corporate, Midnight, Colorful, and Compact.
+- [x] A preset is represented by normal canonical theme state rather than special-case CSS.
+- [x] Applying a preset replaces the current theme.
+- [x] The user is warned before overwriting modified work.
+- [x] Every preset works in light and dark mode or explicitly defines its supported behavior.
+
+### Completion evidence
+
+Implemented eight canonical schema-10 presets (`Default`, `Minimal`, `Soft`, `Sharp`, `Corporate`, `Midnight`, `Colorful`, `Compact`) in the Tools menu with accessible confirmation, active-theme-only guarded replacement, lock/skipped reporting, history/autosave, active-mode links reset, and modified-work warning. Focused preset units **5 files / 18 tests passed**; full builder units **176 files / 1113 tests passed**; type-checks, production build, PHP **301 tests / 2795 assertions**, lint, tooling **193 tests**, E2E wiring, and MCP config checks passed. Compose Playwright: new preset journey **5/5 passed** (including all 8 presets in light and dark); affected toolbar/theme-manager regression evidence passed (31 tests completed across default and explicit-timeout runs). [Criterion map, commands and limitations](./docs/verification/ftb-020.md). Canonical `verify:local` passed all 7 core checks but browser-1 retained the unrelated pre-existing `e2e/ftb-182-unique-element-id.spec.ts:204` collision failure (20/21 passed, documented in [FTB-056 evidence](./docs/verification/ftb-056.md)); scoped acceptance does not claim that canonical group passed.
 
 ---
 
