@@ -1181,7 +1181,7 @@ FTB-022 implementation and acceptance evidence: [`versioned theme import and MCP
 
 ## FTB-023 — Add Advanced Custom CSS passthrough
 
-**Status:** ready-for-agent  
+**Status:** in-progress — open (2026-12-16) — implementation `242bbff` and browser coverage `8c9fb40` are local, not pushed; sharing criterion remains pending [FTB-029](#ftb-029).
 **Blocked by:** [FTB-003](#ftb-003)
 
 ### What to build
@@ -1190,12 +1190,14 @@ Provide an Advanced Custom CSS editor whose contents are appended after generate
 
 ### Acceptance criteria
 
-- [ ] Custom CSS can be edited and previewed.
-- [ ] Custom CSS is applied after generated CSS.
-- [ ] JavaScript and style-tag injection are not accepted as executable content.
-- [ ] Custom CSS participates in local persistence, JSON import/export, and sharing.
-- [ ] Undo/redo works for custom CSS edits at a sensible granularity.
-- [ ] The UI clearly labels this as an advanced escape hatch rather than the primary editing workflow.
+- [x] Custom CSS can be edited and previewed.
+- [x] Custom CSS is applied after generated CSS.
+- [x] JavaScript and style-tag injection are not accepted as executable content.
+- [ ] Custom CSS participates in local persistence, JSON import/export, and sharing. (Local persistence and JSON import/export verified; sharing integration/verification remains pending [FTB-029](#ftb-029).)
+- [x] Undo/redo works for custom CSS edits at a sensible granularity.
+- [x] The UI clearly labels this as an advanced escape hatch rather than the primary editing workflow.
+
+**Progress evidence (2026-12-16):** local commits `242bbff` (implementation) and `8c9fb40` (Compose coverage), not pushed; GitHub [#23](https://github.com/Azab-Inc/filament-theme-builder/issues/23) remains Open and Project #30 In Progress. Implemented canonical schema-10 custom CSS with a conservative rules/declarations/comments-only grammar (64 KiB cap; rejects at-rules, URLs, escapes, HTML/JavaScript/style-tag content) mirrored in the preview bridge, an explicit Advanced custom CSS escape-hatch tab with live validation/reset, post-generated/semantic/raw ordering in live preview and vanilla CSS export, local persistence, JSON import/export, 500ms undo grouping, and preserved typed MCP/relay refusal of nonempty custom CSS. Verification: canonical `verify:local` core checks passed — lint, tooling, builder units **183 files / 1,155 tests** (final post-review repair), builder/e2e type-checks, production build, PHP **301 tests / 2,795 assertions**; final focused export/recovery/history **4 files / 16 tests**, lint:changed, E2E wiring; Compose Playwright `e2e/ftb-023-custom-css.spec.ts` **1 passed** after repair, and canonical browser groups 2–15 passed manually. Canonical browser-1 retained the known pre-existing unrelated `e2e/ftb-182-unique-element-id.spec.ts:204` collision failure (20/21 passed), so the canonical checkpoint is not claimed complete. Independent read-only review found two blocking boundary-validation gaps (direct vanilla export and legacy recovery); both were fixed with failing-first regressions. Sharing and final closure require [FTB-029](#ftb-029).
 
 ---
 

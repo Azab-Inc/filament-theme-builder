@@ -449,7 +449,7 @@ Hosted shares use the same migration mechanism.
 
 Custom CSS is stored as CSS text, applied after generated CSS, previewed live, and included in local persistence, JSON, shares, and final export.
 
-It is CSS-only. The product must not execute user JavaScript or HTML style tags.
+It is CSS-only. The approved grammar is conservative: rules, declarations, and comments only, bounded to 64 KiB; at-rules, URLs, CSS escapes, and HTML/JavaScript/style-tag content are rejected, including in comments. The product must not execute user JavaScript or HTML style tags. Typed MCP/relay boundaries continue to refuse nonempty custom CSS.
 
 **Tickets:** [FTB-023](./TICKETS.md#ftb-023)
 
