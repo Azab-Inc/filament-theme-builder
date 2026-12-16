@@ -392,6 +392,116 @@
         const reservedUniqueIds = new Set(['ftb-preview-bridge', 'ftb-managed-theme', 'ftb-inspector-style']);
         const rawValuePattern = /[;{}<>]|\/\*|\*\/|url\s*\(|@(?:import|supports|media|layer|font-face)|expression\s*\(|javascript\s*:/i;
         const columnSelectorPattern = /^\.fi-ta :is\(\.fi-ta-header-cell, \.fi-ta-cell\):nth-child\(([1-9]|[12]\d|3[0-2])\)$/;
+        const isSafeCustomCss = (value) => {
+            if (typeof value !== 'string') return false;
+            const css = value.trim();
+            if (css.length > 65536 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(css)) return false;
+            if (css === '') return true;
+            const closingQuote = (text, start) => {
+                const quote = text[start];
+                for (let index = start + 1; index < text.length; index += 1) {
+                    if (text[index] === '\\') return -1;
+                    if (text[index] === quote) return index;
+                }
+                return -1;
+            };
+            let cleaned = '';
+            let index = 0;
+            while (index < css.length) {
+                if (css[index] === '/' && css[index + 1] === '*') {
+                    const end = css.indexOf('*/', index + 2);
+                    if (end < 0) return false;
+                    cleaned += ' ';
+                    index = end + 2;
+                    continue;
+                }
+                if (css[index] === '"' || css[index] === "'") {
+                    const end = closingQuote(css, index);
+                    if (end < 0) return false;
+                    cleaned += css.slice(index, end + 1);
+                    index = end + 1;
+                    continue;
+                }
+                cleaned += css[index];
+                index += 1;
+            }
+            const rawCompact = css.replace(/\s+/g, '').toLowerCase();
+            const compact = cleaned.replace(/\s+/g, '').toLowerCase();
+            if (compact.includes('@') || ['<', '\\', 'url(', 'expression(', 'javascript:', '-moz-binding', 'behavior:'].some((token) => rawCompact.includes(token) || compact.includes(token))) return false;
+            const stack = [];
+            for (let cursor = 0; cursor < cleaned.length; cursor += 1) {
+                const character = cleaned[cursor];
+                if (character === '"' || character === "'") {
+                    const end = closingQuote(cleaned, cursor);
+                    if (end < 0) return false;
+                    cursor = end;
+                    continue;
+                }
+                if (character === '(' || character === '[' || character === '{') { stack.push(character); continue; }
+                if (character === ')' || character === ']' || character === '}') {
+                    const expected = character === ')' ? '(' : character === ']' ? '[' : '{';
+                    if (stack.pop() !== expected) return false;
+                }
+            }
+            if (stack.length) return false;
+            const skipWhitespace = (start) => { while (start < cleaned.length && /\s/.test(cleaned[start])) start += 1; return start; };
+            const scanUntil = (start, stops) => {
+                let depth = 0;
+                for (let cursor = start; cursor < cleaned.length; cursor += 1) {
+                    const character = cleaned[cursor];
+                    if (character === '"' || character === "'") {
+                        const end = closingQuote(cleaned, cursor);
+                        if (end < 0) return -1;
+                        cursor = end;
+                        continue;
+                    }
+                    if (character === '(' || character === '[') { depth += 1; continue; }
+                    if (character === ')' || character === ']') { depth -= 1; if (depth < 0) return -1; continue; }
+                    if (depth === 0 && stops.includes(character)) return cursor;
+                }
+                return -1;
+            };
+            const scanValue = (start) => {
+                let depth = 0;
+                for (let cursor = start; cursor < cleaned.length; cursor += 1) {
+                    const character = cleaned[cursor];
+                    if (character === '"' || character === "'") {
+                        const end = closingQuote(cleaned, cursor);
+                        if (end < 0) return -1;
+                        cursor = end;
+                        continue;
+                    }
+                    if (character === '(' || character === '[') { depth += 1; continue; }
+                    if (character === ')' || character === ']') { depth -= 1; if (depth < 0) return -1; continue; }
+                    if (depth === 0 && (character === ';' || character === '}')) return cursor;
+                    if (depth === 0 && character === '{') return -1;
+                }
+                return -1;
+            };
+            let cursor = 0;
+            while (true) {
+                cursor = skipWhitespace(cursor);
+                if (cursor >= cleaned.length) return true;
+                if (cleaned[cursor] === '}') return false;
+                const selectorEnd = scanUntil(cursor, '{;}');
+                if (selectorEnd < 0 || cleaned[selectorEnd] !== '{') return false;
+                if (!cleaned.slice(cursor, selectorEnd).trim()) return false;
+                cursor = selectorEnd + 1;
+                while (true) {
+                    cursor = skipWhitespace(cursor);
+                    if (cursor >= cleaned.length) return false;
+                    if (cleaned[cursor] === '}') { cursor += 1; break; }
+                    if (cleaned[cursor] === ';') { cursor += 1; continue; }
+                    const colon = scanUntil(cursor, ':;{}');
+                    if (colon < 0 || cleaned[colon] !== ':') return false;
+                    if (!/^(?:--[A-Za-z0-9_-]+|-?[A-Za-z][A-Za-z0-9-]*)$/.test(cleaned.slice(cursor, colon).trim())) return false;
+                    const valueEnd = scanValue(colon + 1);
+                    if (valueEnd < 0 || !cleaned.slice(colon + 1, valueEnd).trim()) return false;
+                    if (cleaned[valueEnd] === '}') { cursor = valueEnd + 1; break; }
+                    cursor = valueEnd + 1;
+                }
+            }
+        };
         const isSafeRawSelector = (value) => typeof value === 'string' && (rawSelectorPattern.test(value) || columnSelectorPattern.test(value) || (value.startsWith('#') && /^#[A-Za-z][A-Za-z0-9_-]{0,63}(?::(?:hover|focus))?$/.test(value))) && !/\.fi-ta-(?:header-cell|cell)-[^\s]+\.(?!fi-)/.test(value);
         const isSafeUniqueAssignment = (value) => isRecord(value) && Object.keys(value).length === 3 && uniqueIdPattern.test(value.id) && !reservedUniqueIds.has(value.id) && isSafeRawSelector(value.sourceSelector) && value.sourceSelector.startsWith('.') && Number.isSafeInteger(value.matchIndex) && value.matchIndex >= 0 && value.matchIndex <= 999;
         const isSafeUniqueAssignments = (value) => Array.isArray(value) && value.length <= 100 && value.every(isSafeUniqueAssignment) && new Set(value.map((item) => item.id)).size === value.length && new Set(value.map((item) => `${item.sourceSelector}\u0000${item.matchIndex}`)).size === value.length;
@@ -496,7 +606,7 @@
              const foundationValid = isFoundationRecord(message.theme.foundations);
              const projectionValid = foundationValid && isAcceptedProjection(message.projection, message.theme.foundations);
                 const assignedIds = new Set((message.theme.uniqueElementIds ?? []).map((assignment) => `#${assignment.id}`));
-                 const accepted = hasSupportedKeys && paddingValid && exactKeys(message.theme.colors, ['primary']) && /^[#\da-f]{7,9}$/i.test(message.theme.colors.primary) && message.theme.colors.primary === message.theme.foundations?.palettes?.primary?.base && foundationValid && Array.isArray(message.theme.overrides) && message.theme.overrides.every((override) => isSafeOverride(override, message.theme.foundations.userTokens)) && message.theme.overrides.every((override) => semanticOverrideMappings.has(`${override.targetId}\u0000${override.controlId}`)) && new Set(message.theme.overrides.map((override) => [override.targetId, override.controlId, override.scope, override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000'))).size === message.theme.overrides.length && Array.isArray(message.theme.rawOverrides) && message.theme.rawOverrides.every((override) => isSafeRawOverride(override, message.theme.foundations.userTokens)) && message.theme.rawOverrides.every((override) => !override.selector.startsWith('#') || assignedIds.has(`#${uniqueSelectorId(override.selector)}`)) && new Set(message.theme.rawOverrides.map((override) => override.selector)).size === message.theme.rawOverrides.length && message.theme.customCss === '' && (message.theme.branding === undefined || isSafeBranding(message.theme.branding)) && (message.theme.icons === undefined || isSafeIconConfiguration(message.theme.icons)) && projectionValid && !uniqueAssignmentCollision(message.theme.uniqueElementIds ?? []);
+                 const accepted = hasSupportedKeys && paddingValid && exactKeys(message.theme.colors, ['primary']) && /^[#\da-f]{7,9}$/i.test(message.theme.colors.primary) && message.theme.colors.primary === message.theme.foundations?.palettes?.primary?.base && foundationValid && Array.isArray(message.theme.overrides) && message.theme.overrides.every((override) => isSafeOverride(override, message.theme.foundations.userTokens)) && message.theme.overrides.every((override) => semanticOverrideMappings.has(`${override.targetId}\u0000${override.controlId}`)) && new Set(message.theme.overrides.map((override) => [override.targetId, override.controlId, override.scope, override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000'))).size === message.theme.overrides.length && Array.isArray(message.theme.rawOverrides) && message.theme.rawOverrides.every((override) => isSafeRawOverride(override, message.theme.foundations.userTokens)) && message.theme.rawOverrides.every((override) => !override.selector.startsWith('#') || assignedIds.has(`#${uniqueSelectorId(override.selector)}`)) && new Set(message.theme.rawOverrides.map((override) => override.selector)).size === message.theme.rawOverrides.length && isSafeCustomCss(message.theme.customCss) && (message.theme.branding === undefined || isSafeBranding(message.theme.branding)) && (message.theme.icons === undefined || isSafeIconConfiguration(message.theme.icons)) && projectionValid && !uniqueAssignmentCollision(message.theme.uniqueElementIds ?? []);
              return accepted && (message.theme.modeLinks === undefined || validModeLinks(message.theme.modeLinks, message.theme));
         };
          const projectionMatchesCanonicalFoundation = (projection, foundations) => {
@@ -691,6 +801,7 @@
                       }).filter(Boolean) : [];
               });
              rules.push(...rawOverrideRules);
+             if (message.theme.customCss.trim()) rules.push(message.theme.customCss.trim());
             const iconConfiguration = message.theme.icons ?? { pack: 'default', overrides: {} };
             const preset = iconPresets[iconConfiguration.pack];
             const iconValues = iconKeys.map((key, index) => iconConfiguration.overrides[key] ?? preset[index]);
@@ -737,6 +848,7 @@
          const themeRejectionReason = (message) => {
              if (!isRecord(message) || message.type !== 'ftb:theme:update') return null;
              if (isAcceptedTheme(message)) return null;
+             if (isRecord(message.theme) && !isSafeCustomCss(message.theme.customCss)) return 'invalid_theme';
              if (isRecord(message.theme) && isSafeUniqueAssignments(message.theme.uniqueElementIds ?? []) && uniqueAssignmentCollision(message.theme.uniqueElementIds ?? [])) return 'Unique element ID collision with an application-owned element.';
              return null;
          };

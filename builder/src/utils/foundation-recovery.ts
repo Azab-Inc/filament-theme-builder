@@ -1,4 +1,5 @@
 import type { ThemeStateCurrent, ThemeOverride } from '@/models/theme.model'
+import type { FoundationValidationResult } from '@/models/foundations.model'
 import { isRecord, mergeLegacyFoundations } from '@/utils/foundation-recovery-paths'
 import { createDefaultCurrentThemeState } from '@/utils/foundation-defaults'
 import { validateFoundationState } from '@/utils/foundation-validation'
@@ -34,7 +35,7 @@ export function restoreLegacyTheme(value: unknown): ThemeStateCurrent | null {
     locks: { version: 1, entries: [] },
   }
 
-  const validation = validateFoundationState(restored.foundations)
+  const validation: FoundationValidationResult = validateFoundationState(restored)
   return validation.valid ? restored : null
 }
 

@@ -7,7 +7,7 @@ export function recoverLegacyState(value: unknown): ThemeStateCurrent | null {
   if (!isLegacyVersionThree(value) && !isVersionFour(value)) return null
   try {
     const recovered = normalizeTheme(recoverVersionedTheme(value))
-    return validateFoundationState(recovered.foundations).valid ? recovered : null
+    return validateFoundationState(recovered).valid ? recovered : null
   } catch {
     return null
   }

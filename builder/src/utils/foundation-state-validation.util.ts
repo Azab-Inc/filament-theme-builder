@@ -13,6 +13,8 @@ import { validateModeLinks } from '@/utils/theme-mode-link-validation'
 import { validateBorderEdges } from '@/utils/border-edge-validation'
 import { validateUniqueElementIdAssignments } from '@/utils/unique-element-id-validation'
 import { validateThemeLocks } from '@/utils/theme-lock-validation'
+import type { CustomCssValidationResult } from '@/models/custom-css-validation-result.model'
+import { validateCustomCss } from '@/utils/custom-css-validation'
 
 export function validateFoundationState(value: unknown, registry?: FilamentRegistry): FoundationValidationResult {
   if (!isRecord(value)) return invalid('invalid-value', 'state', 'Foundation state must be an object')
@@ -48,7 +50,8 @@ function validateVersionedState(value: Record<string, unknown>, registry?: Filam
     if (identities.has(identity)) return invalid('duplicate-override', path, 'Override identity is duplicated')
     identities.add(identity)
   }
-  if (value.customCss !== '') return invalid('invalid-value', 'customCss', 'Custom CSS must be empty until a safe CSS grammar is defined')
+  const customCss: CustomCssValidationResult = validateCustomCss(value.customCss)
+  if (!customCss.valid) return invalid('invalid-value', 'customCss', customCss.error)
   const namedTokens = isRecord(value.foundations) ? value.foundations.userTokens : undefined
   const refs = (value.overrides as Array<{ value?: unknown; darkValue?: unknown }>).flatMap((override) => [override.value, override.darkValue])
   if (Array.isArray(value.rawOverrides)) for (const override of value.rawOverrides) refs.push(...Object.values(override.properties ?? {}), ...Object.values(override.darkProperties ?? {}))

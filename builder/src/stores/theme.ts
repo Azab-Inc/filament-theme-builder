@@ -8,6 +8,7 @@ import { useThemePaletteActions } from '@/composables/use-theme-palette-actions'
 import { useThemeOverrideActions } from '@/composables/use-theme-override-actions'
 import { useThemePaddingActions } from '@/composables/use-theme-padding-actions'
 import { useThemeRawActions } from '@/composables/use-theme-raw-actions'
+import { useThemeCustomCssActions } from '@/composables/use-theme-custom-css-actions'
 import { useThemeIconBrandingActions } from '@/composables/use-theme-icon-branding-actions'
 import { useThemeProjection } from '@/composables/use-theme-projection'
 import { useThemeUserTokens } from '@/composables/use-theme-user-tokens'
@@ -43,6 +44,7 @@ const setupThemeStore: () => ThemeStoreSetup = (): ThemeStoreSetup => {
     ...useThemeOverrideActions(context),
     ...useThemePaddingActions(context),
     ...useThemeRawActions(context),
+    ...useThemeCustomCssActions(context),
     ...useThemeUniqueElementActions(context),
     ...useThemeBorderActions(context),
     ...useThemeIconBrandingActions(context),

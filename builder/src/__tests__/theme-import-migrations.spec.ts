@@ -57,7 +57,7 @@ describe('versioned theme migration edges', () => {
   })
 
   it('returns typed custom CSS and migration failures', () => {
-    expect(migrateVersionedTheme({ ...createDefaultThemeState(), customCss: '.x{}' }, registry)).toMatchObject({ ok: false, category: 'nonempty_custom_css_rejected' })
+    expect(migrateVersionedTheme({ ...createDefaultThemeState(), customCss: '@import "x.css";' }, registry)).toMatchObject({ ok: false, category: 'invalid_custom_css' })
     expect(migrateVersionedTheme({ schemaVersion: 2, colors: { primary: '#123456' }, overrides: [() => undefined] } as never, registry)).toMatchObject({ ok: false, category: 'migration_failed' })
   })
 

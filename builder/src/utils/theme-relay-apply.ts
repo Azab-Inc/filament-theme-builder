@@ -9,6 +9,7 @@ export async function applyApprovedImport(store: ThemeStoreImportBoundary, input
   if (invalid) return { ok: false, error: invalid }
   const parsed = await previewThemeImport(input.rawBytes, input.filename, input.sourceProposedName, createThemeRegistry())
   if (!parsed.valid) return { ok: false, error: 'Relay import payload validation failed' }
+  if (parsed.preview.state.customCss.trim()) return { ok: false, error: 'Relay imports cannot include custom CSS' }
   if (parsed.preview.payloadDigest !== input.payloadDigest) return { ok: false, error: 'Relay import digest mismatch' }
   if (parsed.preview.sourceVersion !== input.sourceVersion) return { ok: false, error: 'Relay import version mismatch' }
   if (parsed.preview.displayName !== input.sourceProposedName || input.proposedName !== input.grant.displayName) return { ok: false, error: 'Relay import name mismatch' }

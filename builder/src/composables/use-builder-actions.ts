@@ -15,6 +15,7 @@ import { isColorFieldValueValid } from '@/utils/color-field-validation'
 import { validateUniqueElementId } from '@/utils/unique-element-id-validation'
 import type { InspectorTargetEvidence } from '@/utils/inspector-protocol'
 import type { RegistryControl, RegistryEntry } from '@/models/theme-registry.model'
+import type { CustomCssValidationResult } from '@/models/custom-css-validation-result.model'
 
 export function useBuilderActions(state: BuilderState) {
   const iconOptions = ['heroicon-o-cube', 'heroicon-o-star', 'heroicon-o-bolt', 'heroicon-o-heart', 'heroicon-o-check-circle', 'heroicon-s-cube', 'heroicon-s-star', 'heroicon-s-bolt', 'heroicon-s-heart', 'heroicon-s-check-circle', 'heroicon-m-cube', 'heroicon-m-star', 'heroicon-m-bolt', 'heroicon-m-heart', 'heroicon-m-check-circle']
@@ -116,6 +117,16 @@ export function useBuilderActions(state: BuilderState) {
       return { ...row, targetLabel: definition.label, fieldId: definition.fieldId, request, value: resolution.status === 'resolved' && typeof resolution.value === 'string' ? resolution.value : '', source: resolution.status === 'resolved' ? resolution.source : 'unresolved', explicit: state.theme.theme.overrides.some((candidate: ThemeOverride): boolean => sameTextOverrideKey(candidate, row.scope, request)) }
     })
   }))
+  function setCustomCssDraft(value: string): void {
+    state.customCssDraft.value = value
+    const validation: CustomCssValidationResult = state.theme.setCustomCss(value)
+    state.customCssError.value = validation.valid ? undefined : validation.error
+  }
+  function resetCustomCss(): void {
+    state.customCssDraft.value = ''
+    state.customCssError.value = undefined
+    state.theme.resetCustomCss()
+  }
   function applyBrandingChange(change: BrandingSettingChange): void { state.theme.setBrandingSetting(change.setting, change.value) }
   function setBrandTypography(event: Event): void { const value = (event.target as HTMLSelectElement).value; if (value === 'System') state.theme.setBrandingSetting('brandTypography', { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' }); else if (value === 'Inter' || value === 'Roboto') state.theme.setBrandingSetting('brandTypography', { kind: 'curated', name: value, family: value, provider: 'google-fonts' }) }
   function setCustomBrandTypography(event: Event): void { const value = (event.target as HTMLInputElement).value.trim(); state.theme.setBrandingSetting('brandTypography', { kind: 'custom', name: value, family: value }) }
@@ -158,5 +169,5 @@ export function useBuilderActions(state: BuilderState) {
   }
   function sameOverrideKey(override: ThemeOverride, scope: ThemeScope, target: { targetId: string; controlId: string } = productNameTarget): boolean { return override.targetId === target.targetId && override.controlId === target.controlId && override.scope === scope && (scope === 'global' || override.componentId === productNameContext.componentId) && (scope === 'global' || scope === 'component' || override.variantId === productNameContext.variantId) && (scope !== 'state' || override.stateId === productNameContext.stateId) }
   function sameTextOverrideKey(override: ThemeOverride, scope: ThemeScope, request: ResolveRequest): boolean { return override.targetId === request.targetId && override.controlId === request.controlId && override.scope === scope && (scope === 'global' || override.componentId === request.componentId) && (scope === 'global' || scope === 'component' || override.variantId === request.variantId) && (scope !== 'state' || override.stateId === request.stateId) && (!override.mode || override.mode === state.activeMode.value) }
-  return { chooseRawTarget, iconOptions, iconPreviews, productNameRows, productNameTextRows, applyBrandingChange, setBrandTypography, setCustomBrandTypography, setIconPack, setIconOverride, setProductNameValue, setProductNameTextValue, resetProductNameValue, resetProductNameTextValue, rawPropertyValue, setRawProperty, setRawProperties, resetRawProperty, resetRawProperties, resetRawOverride, setRawSelector, setRawInspectorState, toggleUniqueElementId, setUniqueElementId, iconPackNames: ICON_PACK_NAMES, resourceIconKeys: RESOURCE_ICON_KEYS }
+  return { chooseRawTarget, setCustomCssDraft, resetCustomCss, iconOptions, iconPreviews, productNameRows, productNameTextRows, applyBrandingChange, setBrandTypography, setCustomBrandTypography, setIconPack, setIconOverride, setProductNameValue, setProductNameTextValue, resetProductNameValue, resetProductNameTextValue, rawPropertyValue, setRawProperty, setRawProperties, resetRawProperty, resetRawProperties, resetRawOverride, setRawSelector, setRawInspectorState, toggleUniqueElementId, setUniqueElementId, iconPackNames: ICON_PACK_NAMES, resourceIconKeys: RESOURCE_ICON_KEYS }
 }

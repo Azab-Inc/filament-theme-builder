@@ -4,6 +4,7 @@ import type { useThemePaletteActions } from '@/composables/use-theme-palette-act
 import type { useThemeOverrideActions } from '@/composables/use-theme-override-actions'
 import type { useThemePaddingActions } from '@/composables/use-theme-padding-actions'
 import type { useThemeRawActions } from '@/composables/use-theme-raw-actions'
+import type { useThemeCustomCssActions } from '@/composables/use-theme-custom-css-actions'
 import type { useThemeIconBrandingActions } from '@/composables/use-theme-icon-branding-actions'
 import type { useThemeProjection } from '@/composables/use-theme-projection'
 import type { useThemeRecovery } from '@/composables/use-theme-recovery'
@@ -21,6 +22,7 @@ export type ThemeStoreSetup = ThemeStoreLifecycle
   & ReturnType<typeof useThemeOverrideActions>
   & ReturnType<typeof useThemePaddingActions>
   & ReturnType<typeof useThemeRawActions>
+  & ReturnType<typeof useThemeCustomCssActions>
   & ReturnType<typeof useThemeIconBrandingActions>
   & ReturnType<typeof useThemeProjection>
   & ReturnType<typeof useThemeRecovery>

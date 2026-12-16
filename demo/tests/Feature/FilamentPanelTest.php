@@ -47,7 +47,7 @@ class FilamentPanelTest extends TestCase
             ->assertSee("value.toLowerCase() === 'transparent' || isHexColor(value)", false)
             ->assertSee('isSafeOverride', false)
             ->assertSee('sameArray(candidate.selectors, expected.selectors)', false)
-            ->assertSee("message.theme.customCss === ''", false)
+            ->assertSee('isSafeCustomCss(message.theme.customCss)', false)
             ->assertSee('includes(message.theme.schemaVersion)', false)
             ->assertSee('isFoundationRecord(message.theme.foundations)', false)
             ->assertSee('Number.isFinite', false)

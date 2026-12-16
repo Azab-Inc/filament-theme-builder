@@ -66,7 +66,7 @@ describe('versioned foundation payload validation', () => {
     }, 'invalid-value', path)
   })
 
-  it.each(['<style>body{color:red}</style>', '<script>alert(1)</script>', 'url(https://example.test)', '@import url(font.css)', 'body { color: red; }'])(
+  it.each(['<style>body{color:red}</style>', '<script>alert(1)</script>', 'url(https://example.test)', '@import url(font.css)', 'body { color: red;'])(
     'rejects unsafe custom CSS %s',
     (customCss) => {
       const state = validState()

@@ -60,7 +60,7 @@ function validateEdge(value: ThemeState, registry?: FilamentRegistry): Migration
     return { ok: true }
   }
   const result = validateFoundationState(value, registry)
-  if (!result.valid) return { ok: false, category: result.path === 'customCss' ? 'nonempty_custom_css_rejected' : 'invalid_theme_state', message: result.message }
+  if (!result.valid) return { ok: false, category: result.path === 'customCss' ? 'invalid_custom_css' : 'invalid_theme_state', message: result.message }
   return { ok: true }
 }
 

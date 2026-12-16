@@ -46,9 +46,9 @@ describe('versioned theme import service', () => {
     expect((parseAndMigrateTheme(bytes(createDefaultThemeState()), 'x.json', '', registry)).ok).toBe(true)
   })
 
-  it('rejects nonempty custom CSS rather than dropping it', () => {
-    const state = { ...createDefaultThemeState(), customCss: '.unsafe { color: red }' }
-    expect(parseAndMigrateTheme(bytes(state), 'x.json', '', registry)).toMatchObject({ ok: false, category: 'nonempty_custom_css_rejected' })
+  it('rejects unsafe custom CSS rather than dropping it', () => {
+    const state: ReturnType<typeof createDefaultThemeState> = { ...createDefaultThemeState(), customCss: '@import "https://example.test/x.css";' }
+    expect(parseAndMigrateTheme(bytes(state), 'x.json', '', registry)).toMatchObject({ ok: false, category: 'invalid_custom_css' })
   })
 
   it('uses proposed name then filename fallback and returns digest metadata', async () => {

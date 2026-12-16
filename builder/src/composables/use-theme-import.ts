@@ -76,6 +76,11 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
       || remote.bytes.byteLength > MAX_THEME_IMPORT_BYTES) {
        await rejectRemote(remote, 'invalid_theme'); state.error = result.valid ? 'Relay payload digest or size did not match' : result.message; remote = null; state.open = !toolIntent; state.preview = null; return
     }
+    if (result.preview.state.customCss.trim()) {
+      await rejectRemote(remote, 'invalid_theme')
+      state.error = 'Relay imports cannot include custom CSS'
+      remote = null; state.open = !toolIntent; state.preview = null; return
+    }
     try {
       if (intent) {
         result.preview.candidateDigest = result.preview.payloadDigest

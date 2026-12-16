@@ -11,6 +11,7 @@ import { useThemeStore } from '@/stores/theme'
 import { useRecovery } from '@/composables/use-recovery'
 import { usePreviewTheme } from '@/composables/use-preview-theme'
 import { useInspector } from '@/composables/use-inspector'
+import { MAX_CUSTOM_CSS_LENGTH } from '@/utils/custom-css-validation'
 import type { FoundationFontChoiceOption } from '@/components/foundations-typography-layout-controls.model'
 
 export function useBuilderState(previewUrl: string) {
@@ -26,6 +27,8 @@ export function useBuilderState(previewUrl: string) {
   const editorNavigationMode = ref<EditorNavigationMode>('sidebar')
   const selectedEditorSection = ref<EditorSection>('foundations')
   const foundationErrors = ref<Record<string, string>>({})
+  const customCssDraft: Ref<string> = ref(theme.theme.customCss)
+  const customCssError: Ref<string | undefined> = ref<string | undefined>()
   const uploadErrors = ref<Record<string, string>>({})
   const inspectorEvidence = ref<import('@/utils/inspector-protocol').InspectorTargetEvidence | null>(null)
   const inspectorRegistry = createThemeRegistry()
@@ -35,7 +38,7 @@ export function useBuilderState(previewUrl: string) {
   const paletteShades = PALETTE_SHADES
   const editorSections: ReadonlyArray<{ id: EditorSection; label: string }> = [
     { id: 'foundations', label: 'Foundations' }, { id: 'components', label: 'Components' },
-    { id: 'branding', label: 'Branding' }, { id: 'icons', label: 'Icons' },
+    { id: 'branding', label: 'Branding' }, { id: 'icons', label: 'Icons' }, { id: 'advanced', label: 'Advanced' },
   ]
   const fontChoices: ReadonlyArray<FoundationFontChoiceOption> = [
     { value: 'system', label: 'System', font: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' } },
@@ -48,10 +51,11 @@ export function useBuilderState(previewUrl: string) {
     : { selector: null, quality: 'unavailable' as const })
   const inspector = useInspector({ iframe, previewUrl, inspectorRegistry, selectedEditorSection, rawSelector, rawSelectorError, rawSelectorProposal, uniqueElementIdError, selectedInspectorEvidence: inspectorEvidence })
   const preview: ReturnType<typeof usePreviewTheme> = usePreviewTheme({ theme, activeMode, previewUrl, iframe, themeId: activeThemeId, revision, onPreviewLoad: inspector.onPreviewLoad })
+  watch((): string => theme.theme.customCss, (value: string): void => { customCssDraft.value = value; customCssError.value = undefined })
   watch(rawSelectorProposal, (proposal) => {
     if (!rawSelector.value || rawSelectorError.value) rawSelector.value = proposal.selector ?? ''
   }, { immediate: true })
-  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
+  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, customCssDraft, customCssError, customCssMaxLength: MAX_CUSTOM_CSS_LENGTH, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
 }
 
 export type { BuilderState } from '@/models/builder-state.model'
