@@ -578,6 +578,8 @@ The builder calculates contrast for relevant foreground/background combinations 
 
 Warnings identify the problematic pair but do not block editing, saving, sharing, or export. The tool does not claim whole-product WCAG certification.
 
+**Approved scope (2026-12-16):** Foundation primary and muted text against page, sidebar, topbar, card, elevated and input surfaces use normal-text AA 4.5:1 guidance (12 evaluated pairs per mode). Disabled text against the same surfaces is informational/exempt (6 pairs per mode); both modes total 36 results. Transparent, alpha-blended and unresolved colors are reported as unavailable, never passing. Guidance follows canonical mode inheritance, explicit overrides and history; the paired MCP discovery/read capability uses the same analysis and rejects mutations. Semantic/raw overrides, custom CSS and rendered component/state combinations are explicitly outside this catalog, not certified or silently evaluated.
+
 **Tickets:** [FTB-031](./TICKETS.md#ftb-031)
 
 ## 34. Coverage manifest

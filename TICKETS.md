@@ -1383,8 +1383,8 @@ Harden sharing for anonymous public hosting by combining a keyed hash of normali
 
 ## FTB-031 — Add non-blocking accessibility contrast guidance
 
-**Status:** ready-for-agent  
-**Blocked by:** [FTB-005](#ftb-005)
+**Status:** done (2026-12-16; approved foundation-only scope)
+**Blocked by:** [FTB-005](https://github.com/Azab-Inc/filament-theme-builder/issues/5) — locally evidenced complete; stale remote reconciliation remains separate.
 
 ### What to build
 
@@ -1392,11 +1392,15 @@ Analyze relevant foreground/background theme combinations and surface WCAG-style
 
 ### Acceptance criteria
 
-- [ ] Relevant text/surface combinations display contrast status.
-- [ ] Warnings update as colors change.
-- [ ] The user can understand which pair is problematic.
-- [ ] Warnings do not block preview, save, share, or export.
-- [ ] The tool does not claim that contrast checking alone certifies the whole theme as accessible.
+- [x] Relevant text/surface combinations display contrast status: approved catalog has primary/muted text against all six foundation surfaces plus informational disabled text; 18 pairs per mode / 36 total.
+- [x] Warnings update as colors change, including history, light-to-dark inheritance and independent explicit dark overrides.
+- [x] The user can understand which pair is problematic through text/surface labels, values, ratios and textual status.
+- [x] Warnings do not block preview, save, share, or export: real Compose coverage saves/reloads a failing pair, checks iframe CSS, downloads/asserts JSON/CSS, and shares/imports it.
+- [x] The tool does not claim that contrast checking alone certifies the whole theme as accessible; disabled text exemptions, unavailable colors and semantic/raw/custom CSS/rendered-state exclusions are explicit.
+
+Approved 2026-12-16: normal-text AA 4.5:1 foundation guidance, not an exhaustive component/state audit. Transparent/alpha/unresolved colors never pass. Shared MCP discovery/read is mode-aware, paired and read-only; mutation attempts are rejected without changing canonical state.
+
+Implementation `6958979` is local, not pushed. [Evidence and criterion map](./docs/verification/ftb-031.md): full builder **190 files / 1,180 tests**, **193 tooling tests**, types/build/lint, **12 Compose browser tests**, and actual DeepSeek acceptance (attempt 2) pass; controller-selected **9-check Stage C handoff valid**. Independent review found no correctness blockers; nesting advisory fixed. Scheduled reset/CSRF, host-load timeout and harness-wait failures are retained in the evidence. PHP, live smoke and remote CI were not rerun. [GitHub #31](https://github.com/Azab-Inc/filament-theme-builder/issues/31) / [Project #30](https://github.com/orgs/Azab-Inc/projects/30).
 
 ---
 
