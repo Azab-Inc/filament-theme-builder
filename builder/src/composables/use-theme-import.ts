@@ -16,15 +16,16 @@ import { digestBytes } from '@/utils/theme-import-bytes'
 import { readThemeRelayTarget } from '@/utils/theme-relay-read'
 import { waitForPreviewAck, type PreviewAckEvent } from '@/utils/preview-ack-channel'
 import { resolveThemeLockSnapshot } from '@/utils/theme-lock-adapters'
+import { fetchThemeShare, shareLoadErrorMessage } from '@/utils/theme-share'
 
 type ThemeStore = ReturnType<typeof useThemeStore>
 type RemoteImport = { payload: BrowserPayload; relay: BrowserRelay; bytes: Uint8Array; revision: number; expiresAt: number; recordId?: string; intent?: ReturnType<typeof parseThemeRelayIntent> }
 
 export function useThemeImport(store: ThemeStore): ThemeImportUi {
-  const state: ThemeImportUi['state'] = shallowReactive({ preview: null, filename: '', proposedName: '', error: null, open: false, applying: false, canCancel: true, operationId: null }) as ThemeImportUi['state']
+  const state: ThemeImportUi['state'] = shallowReactive({ preview: null, filename: '', proposedName: '', error: null, open: false, applying: false, canCancel: true, operationId: null, shared: false }) as ThemeImportUi['state']
   let remote: RemoteImport | null = null
   async function chooseFile(file: File): Promise<void> {
-    remote = null; state.open = true; state.canCancel = true; state.preview = null; state.filename = file.name; state.error = null
+    remote = null; state.open = true; state.shared = false; state.canCancel = true; state.preview = null; state.filename = file.name; state.error = null
      const fallback: string = file.name.split(/[\\/]/).pop()?.replace(/\.json$/i, '').trim() || 'Untitled'
     state.proposedName = fallback
     if (file.size > MAX_THEME_IMPORT_BYTES) { state.error = 'Theme import exceeds the 1 MiB limit'; return }
@@ -34,7 +35,24 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
       else state.error = result.message
     } catch { state.error = 'Unable to read or preview this theme file' }
   }
+  async function loadSharedTheme(publicId: string | null): Promise<void> {
+    remote = null
+    state.open = true; state.shared = true; state.canCancel = true; state.applying = false
+    state.preview = null; state.error = null; state.operationId = null; state.filename = ''; state.proposedName = ''
+    if (!publicId) { state.error = shareLoadErrorMessage('invalid_link'); return }
+    const fetched: Awaited<ReturnType<typeof fetchThemeShare>> = await fetchThemeShare(publicId)
+    if (!fetched.ok) { state.error = shareLoadErrorMessage(fetched.error); return }
+    const name: string = `Shared theme ${publicId.slice(0, 8)}`
+    state.filename = `shared-${publicId.slice(0, 8)}.json`; state.proposedName = name
+    try {
+      const bytes: Uint8Array = new TextEncoder().encode(JSON.stringify(fetched.value.theme))
+      const result: Awaited<ReturnType<typeof previewThemeImport>> = await previewThemeImport(bytes, state.filename, name, createThemeRegistry())
+      if (!result.valid) { state.error = shareLoadErrorMessage('invalid_theme'); return }
+      state.preview = result.preview
+    } catch { state.error = shareLoadErrorMessage('invalid_theme') }
+  }
   async function receiveRelayPayload(payload: BrowserPayload, relay: BrowserRelay): Promise<void> {
+    state.shared = false
     if (state.open) { await relay.reject(payload.operationId, 'operation_failed').catch((): undefined => undefined); return }
      const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
     const toolIntent: boolean = payload.filename === 'filament-theme-intent.json' || payload.filename === 'filament-theme-lock.json'
@@ -109,15 +127,15 @@ export function useThemeImport(store: ThemeStore): ThemeImportUi {
     if (remote) return confirmRemote()
      const operationId: string = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte: number): string => byte.toString(16).padStart(2, '0')).join('')
      const result: ReturnType<ThemeStore['importFreshTheme']> = store.importFreshTheme({ operationId, payloadDigest: state.preview.payloadDigest, state: state.preview.state, name: state.proposedName })
-    if (result.ok) state.open = false
+    if (result.ok) { state.open = false; state.shared = false }
     else state.error = result.error
     return result
   }
-  return { state, chooseFile, receiveRelayPayload, setName: (name: string): void => { state.proposedName = name }, confirm,
+  return { state, chooseFile, loadSharedTheme, receiveRelayPayload, setName: (name: string): void => { state.proposedName = name }, confirm,
       cancel: (): void => {
       if (remote?.recordId) { state.error = 'Import is saved locally; retry confirmation to finish relay acknowledgement.'; return }
       if (remote) void rejectRemote(remote, 'operation_failed')
-      remote = null; state.operationId = null; state.open = false; state.preview = null; state.error = null; state.canCancel = true
+      remote = null; state.operationId = null; state.open = false; state.preview = null; state.error = null; state.canCancel = true; state.shared = false
     } }
 
   async function confirmRemote(): Promise<Awaited<ReturnType<ThemeImportUi['confirm']>>> {

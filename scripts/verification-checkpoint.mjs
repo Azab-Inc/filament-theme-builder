@@ -401,6 +401,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-target-mcp.spec.ts', 'e2e/ftb-056-text-target-mcp-operations.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-020-theme-presets.spec.ts', 'e2e/tools-menu-style.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-023-custom-css.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
 }
 

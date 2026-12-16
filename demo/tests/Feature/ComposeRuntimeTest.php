@@ -47,6 +47,7 @@ class ComposeRuntimeTest extends TestCase
     public function test_maintenance_commands_are_observable_when_their_domain_storage_is_unconfigured(): void
     {
         Config::set('maintenance.demo_snapshot_path', '');
+        Config::set('maintenance.shares_database', sys_get_temp_dir().'/missing-demo-shares-'.bin2hex(random_bytes(6)).'/shares.sqlite');
         Config::set('maintenance.temporary_uploads_path', sys_get_temp_dir().'/missing-demo-uploads-'.bin2hex(random_bytes(6)));
 
         $this->artisan('demo:reset')

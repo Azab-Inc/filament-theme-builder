@@ -19,7 +19,7 @@ function dismissEscape(event: KeyboardEvent): void {
 }
 function closeAfterAction(event: MouseEvent): void {
   const target: Element | null = event.target as Element | null
-  if (!target?.closest('button') || target.closest('[data-local-theme-manager], [data-theme-preset-manager], [aria-label="Local client pairing"]')) return
+  if (!target?.closest('button') || target.closest('[data-local-theme-manager], [data-theme-preset-manager], [data-theme-share-manager], [aria-label="Local client pairing"]')) return
   menu.value?.removeAttribute('open')
 }
 function keepMenusExclusive(): void {

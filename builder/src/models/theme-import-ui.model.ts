@@ -11,10 +11,12 @@ export type ThemeImportUiState = {
   applying: boolean
   canCancel: boolean
   operationId: string | null
+  shared: boolean
 }
 export type ThemeImportUi = {
   state: ThemeImportUiState
   chooseFile(file: File): Promise<void>
+  loadSharedTheme(publicId: string | null): Promise<void>
   receiveRelayPayload(payload: BrowserPayload, relay: BrowserRelay): Promise<void>
   setName(name: string): void
   confirm(): Promise<ImportCommitResult>

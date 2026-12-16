@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LocalThemeManager from '@/components/LocalThemeManager.vue'
 import ThemePresetManager from '@/components/ThemePresetManager.vue'
+import ThemeShareManager from '@/components/ThemeShareManager.vue'
 import ThemeImportDialog from '@/components/ThemeImportDialog.vue'
 import ThemePairingControl from '@/components/ThemePairingControl.vue'
 import ColorField from '@/components/ColorField.vue'
@@ -111,7 +112,7 @@ function replayTour(event: MouseEvent): void {
         <ToolbarMenu label="Tools" ariaLabel="Theme tools"
           ><button type="button" aria-label="Take a tour" @click="replayTour">
             Take a tour</button
-          ><ThemePresetManager /><LocalThemeManager
+          ><ThemeShareManager /><ThemePresetManager /><LocalThemeManager
             :themes="themes"
             :active-theme-id="activeThemeId"
             :storage-error="storageError"
