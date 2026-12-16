@@ -1,0 +1,26 @@
+{
+  "agent": "build",
+  "goal": "Use the native Filament Theme Builder MCP tools to inspect the read-only foundation contrast guidance in light and dark modes and confirm that contrast mutation is rejected.",
+  "selectedModel": "opencode-go/deepseek-v4.1-flash",
+  "modelSession": {
+    "sessionIds": [
+      "ses_d8152a40bffe1Uf3VCtei4YGv6"
+    ],
+    "models": []
+  },
+  "tokenActions": [
+    "discover",
+    "read",
+    "read",
+    "set"
+  ],
+  "readModes": [
+    "light",
+    "dark"
+  ],
+  "discoverOperationIdPrefix": "26b23f8c320e",
+  "mutationOperationIdPrefix": "ac8555f1de6c",
+  "mutationRejectionCategory": "invalid_theme",
+  "themeStateUnchanged": true,
+  "runArtifactDirectory": "/home/swagoverlord/repos/filament-theme-builder/.git/ftb-actual-contrast-Dq56g7"
+}

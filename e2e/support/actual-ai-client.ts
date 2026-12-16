@@ -192,8 +192,8 @@ export async function awaitAiPhase(ai: ReturnType<typeof launchActualAi>, predic
   return match!
 }
 
-export async function finishActualAi(ai: ReturnType<typeof launchActualAi>): Promise<void> {
-  await expect.poll((): number | null => ai.child.exitCode, { timeout: 60_000 }).not.toBeNull()
+export async function finishActualAi(ai: ReturnType<typeof launchActualAi>, timeoutMs: number = 60_000): Promise<void> {
+  await expect.poll((): number | null => ai.child.exitCode, { timeout: timeoutMs }).not.toBeNull()
   expect(ai.child.exitCode).toBe(0)
 }
 

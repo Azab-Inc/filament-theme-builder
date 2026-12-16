@@ -20,7 +20,7 @@ import { validateRawSelector } from '@/utils/raw-override-validation'
 import { validatePaddingMutation } from '@/utils/padding-validation'
 import { cloneTheme } from '@/utils/theme-store-helpers'
 import { resetModeLinkTarget } from '@/utils/reset-mode-link-target'
-import { ensureChanged, isDensityTarget, isModeTarget, isPaletteShade, isPanelBrandingTarget, isSharedFoundationPath, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
+import { ensureChanged, isContrastTarget, isDensityTarget, isModeTarget, isPaletteShade, isPanelBrandingTarget, isSharedFoundationPath, isTokenMutationTarget, isTokenTarget, supportedTargetForAction, validDensityRelayIntent } from '@/utils/theme-relay-intent-validation'
 import { createThemeLockSync } from '@/utils/theme-locks'
  import { materializeThemeLock, resolveThemeLockSnapshot } from '@/utils/theme-lock-adapters'
 import type { ThemeLockValue } from '@/models/theme-lock-value.model'
@@ -42,6 +42,8 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
     } else if (target.kind === 'padding') {
       if (!registry || !validPaddingRelayTarget(target, registry)) return null
       if (parsed.action !== 'read' && !validatePaddingMutation({ operation: parsed.action, context: target.context, ...(target.edges ? { edges: target.edges } : {}), ...(target.resetEdges ? { resetEdges: target.resetEdges } : {}) }, { padding: [] }, registry).valid) return null
+    } else if (target.kind === 'contrast') {
+      if (!isContrastTarget(target) || parsed.action !== 'read' || 'value' in parsed) return null
     } else if (target.kind === 'lock') {
       if (!['lock', 'unlock'].includes(parsed.action as string) || !/^.+:.+$/.test(target.identity)) return null
     } else if (target.kind === 'values') {
@@ -58,6 +60,7 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
 
 export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: ThemeRelayIntent, registry: FilamentRegistry): ThemeStateCurrent {
   if (!supportedTargetForAction(intent.action, intent.target)) throw new Error('invalid_intent')
+  if (intent.target.kind === 'contrast') return cloneTheme(previous)
   if (isDensityTarget(intent.target)) return applyDensityRelayIntent(previous, intent, registry)
   const theme: Ref<ThemeStateCurrent> = ref<ThemeStateCurrent>(cloneTheme(previous))
   const context: ThemeStoreContext = { theme, registry, commit: (candidate: ThemeStateCurrent): void => { theme.value = candidate } }

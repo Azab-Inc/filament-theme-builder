@@ -389,6 +389,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-031-contrast-guidance.spec.ts', 'e2e/ftb-031-contrast-guidance-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-a.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },

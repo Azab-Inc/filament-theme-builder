@@ -1,4 +1,6 @@
 import type { FilamentRegistry } from '@/models/theme-registry.model'
+import type { ContrastPairDefinition } from '@/models/contrast-pair-definition.model'
+import { CONTRAST_EXCLUSIONS, CONTRAST_GUIDANCE_NOTICE, CONTRAST_PAIR_DEFINITIONS, CONTRAST_REQUIREMENT } from '@/registry/foundation-contrast-catalog'
 import { FILAMENT_FOUNDATION_INVENTORY } from '@/registry/filament-foundation-inventory'
 import { ALL_RAW_VISUAL_PROPERTIES } from '@/models/raw-overrides.model'
 import { PALETTE_NAMES, PALETTE_SHADES } from '@/models/foundations.model'
@@ -20,7 +22,7 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
     source: 'browser-theme-registry',
     modes: ['light', 'dark'],
     provenance: ['explicit', 'inherited', 'registry-default', 'unresolved'],
-    target_kinds: ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding'],
+    target_kinds: ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding', 'contrast'],
     actions: ['read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'],
     semantic_targets: semanticTargets,
     foundation_targets: foundationTargets,
@@ -32,6 +34,16 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
       derived_shades_are_read_only: true,
     },
     raw_target: { target: { kind: 'raw', selector: '<validated-selector>', property: '<property>' }, properties: ALL_RAW_VISUAL_PROPERTIES, modes: ['light', 'dark'], provenance: ['explicit', 'inherited'], actions: ['read', 'preview', 'set', 'link', 'unlink', 'reset'] },
+    contrast_guidance: {
+      scope: 'foundations',
+      target: { kind: 'contrast' },
+      modes: ['light', 'dark'],
+      actions: ['read'],
+      requirement: { standard: CONTRAST_REQUIREMENT.standard, minimumRatio: CONTRAST_REQUIREMENT.minimumRatio },
+      notice: CONTRAST_GUIDANCE_NOTICE,
+      exclusions: [...CONTRAST_EXCLUSIONS],
+      pairs: CONTRAST_PAIR_DEFINITIONS.map((pair: ContrastPairDefinition): Record<string, unknown> => ({ id: pair.id, foreground: pair.foreground, foregroundLabel: pair.foregroundLabel, background: pair.background, backgroundLabel: pair.backgroundLabel, treatment: pair.treatment })),
+    },
      panel_branding_targets: ['topNavigation', 'topbar'].map((setting: string): Record<string, unknown> => ({ target: { kind: 'panel-branding', setting }, type: 'boolean|null', values: [null, true, false], modes: ['shared'], provenance: ['explicit', 'inherited'], actions: ['read', 'preview', 'set', 'reset'] })),
     unsupported: [{ target: 'customCss', reason: 'unrestricted custom CSS is not available through the typed MCP boundary' }],
   }

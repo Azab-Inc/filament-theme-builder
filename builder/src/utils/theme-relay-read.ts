@@ -3,6 +3,7 @@ import type { PaletteName, ThemeMode } from '@/models/foundations.model'
 import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import type { ThemeRelayReadResult } from '@/models/theme-relay-read.model'
 import type { ThemeStateCurrent, ThemeValue } from '@/models/theme.model'
+import { analyzeThemeContrast } from '@/utils/foundation-contrast'
 import { resolveThemeValue } from '@/utils/theme-resolver'
 import { resolveModeValue, isExplicitPath } from '@/utils/foundation-provenance'
 import { resolvePaletteShade } from '@/utils/theme-store-palettes'
@@ -12,6 +13,10 @@ import { isSharedFoundationPath } from '@/utils/theme-relay-intent-validation'
 export function readThemeRelayTarget(state: ThemeStateCurrent, intent: ThemeRelayIntent, registry: FilamentRegistry, themeId: string, revision: number): ThemeRelayReadResult {
   const mode: ThemeMode | 'shared' = targetMode(intent.target, intent.mode)
   const target: ThemeRelayIntent['target'] = intent.target
+  if (target.kind === 'contrast') {
+    const contrastMode: ThemeMode = mode === 'shared' ? 'light' : mode
+    return { themeId, revision, mode: contrastMode, target, effective: null, provenance: 'derived', contrast: analyzeThemeContrast(state, contrastMode) }
+  }
   const resolved: { effective: ThemeValue | null; provenance: ThemeRelayReadResult['provenance'] } = readValue(state, target, mode, registry)
   return { themeId, revision, mode, target, effective: resolved.effective, provenance: resolved.provenance }
 }

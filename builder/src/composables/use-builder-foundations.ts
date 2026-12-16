@@ -1,8 +1,10 @@
-import { computed } from 'vue'
+import { computed, type ComputedRef } from 'vue'
+import type { ContrastGuidance } from '@/models/contrast-guidance.model'
 import { selectMode } from '@/utils/theme-store-helpers'
 import { PALETTE_SHADES, type Density, type PaletteName, type PaletteShade, type ThemeMode } from '@/models/foundations.model'
 import { lookupFoundationMapping } from '@/registry/filament-foundation-inventory'
 import { isExplicitPath, isModeInherited } from '@/utils/foundation-provenance'
+import { analyzeFoundationContrast } from '@/utils/foundation-contrast'
 import { validateFoundationColor } from '@/utils/foundation-validation'
 import type { FoundationModeValueChange } from '@/components/foundations-surface-controls.model'
 import type { PaletteBaseChange, PaletteShadeChange, PaletteShadeReset } from '@/components/foundations-palette-controls.model'
@@ -11,6 +13,7 @@ import { resolvePaletteShade } from '@/utils/theme-store-palettes'
 
 export function useBuilderFoundations(state: BuilderState) {
   const resolvedFoundation = computed(() => state.theme.resolveFoundation(state.activeMode.value))
+  const contrastGuidance: ComputedRef<ContrastGuidance> = computed((): ContrastGuidance => analyzeFoundationContrast(resolvedFoundation.value, state.activeMode.value))
   const rawFoundationColors = computed(() => ({
     surfaces: selectMode(state.foundation.value.surfaces, state.activeMode.value, state.foundation.value, 'surfaces'),
     borders: selectMode(state.foundation.value.borders, state.activeMode.value, state.foundation.value, 'borders'),
@@ -74,5 +77,5 @@ export function useBuilderFoundations(state: BuilderState) {
     const tokens = state.foundation.value.userTokens
     return [...Object.keys(tokens?.colors ?? {}).map((name) => `user.color.${name}`), ...Object.keys(tokens?.palettes ?? {}).map((name) => `user.palette.${name}.500`)]
   })
-  return { resolvedFoundation, rawFoundationColors, palettes, primaryColor, surfaceNames, borderNames, textNames, statusFor, reset, setMode, setDensity, setPaletteBase, resetPaletteBase, setPaletteShade, resetPaletteShade, setModeValue, foundationError, userTokenOptions }
+  return { resolvedFoundation, contrastGuidance, rawFoundationColors, palettes, primaryColor, surfaceNames, borderNames, textNames, statusFor, reset, setMode, setDensity, setPaletteBase, resetPaletteBase, setPaletteShade, resetPaletteShade, setModeValue, foundationError, userTokenOptions }
 }

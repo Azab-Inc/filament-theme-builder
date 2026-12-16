@@ -3,7 +3,8 @@ import type { ModeLinkTarget } from '@/models/mode-link-target.model'
 import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
 
-export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' }
+export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' && target.kind !== 'contrast' }
+export function isContrastTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'contrast' }> { return target.kind === 'contrast' && Object.keys(target).length === 1 }
 export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && (target.setting === 'topNavigation' || target.setting === 'topbar') }
 export function isTokenTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'user-color' | 'user-palette' }> {
   if ((target.kind !== 'user-color' && target.kind !== 'user-palette') || !/^[a-z][a-z0-9-]{0,31}$/.test(target.name)) return false
@@ -16,6 +17,7 @@ export function isTokenMutationTarget(target: ThemeRelayIntent['target']): targe
 }
 export function isPaletteShade(value: unknown): value is typeof PALETTE_SHADES[number] { return PALETTE_SHADES.includes(value as typeof PALETTE_SHADES[number]) }
 export function supportedTargetForAction(action: ThemeRelayIntent['action'], target: ThemeRelayIntent['target']): boolean {
+  if (target.kind === 'contrast') return action === 'read' && isContrastTarget(target)
   if (action === 'create-color') return target.kind === 'user-color' && isTokenTarget(target)
   if (action === 'create-palette') return target.kind === 'user-palette' && isTokenTarget(target) && !('shade' in target)
   if (action === 'update' || action === 'remove') return isTokenMutationTarget(target)

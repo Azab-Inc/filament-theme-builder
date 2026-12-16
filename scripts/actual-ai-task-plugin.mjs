@@ -5,12 +5,14 @@ import { createActualAiGuard } from './actual-ai-task-guard.mjs'
 export function parseActualAiToolResult(raw) {
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw ?? '')
   const parsed = parseJson(raw)
+  const contrastRead = findContrastRead(parsed)
   return {
     status: text.match(/\\?"status\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1],
     operationId: text.match(/\\?"operation_id\\?"\s*:\s*\\?"([a-f0-9]{64})\\?"/)?.[1],
     pairingId: text.match(/\\?"pairing_id\\?"\s*:\s*\\?"([a-f0-9]{64}|[A-Za-z0-9_-]{1,120})\\?"/)?.[1],
     ...(text.match(/\\?"(?:error_category|errorCategory)\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1] ? { errorCategory: text.match(/\\?"(?:error_category|errorCategory)\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1] } : {}),
     mutationResult: safeMutationResult(findMutationResult(parsed)),
+    ...(contrastRead ? { contrastRead } : {}),
   }
 }
 
@@ -29,6 +31,62 @@ function findMutationResult(value) {
   if (value.mutation_result && typeof value.mutation_result === 'object') return value.mutation_result
   for (const entry of Object.values(value)) { const result = findMutationResult(entry); if (result) return result }
   return undefined
+}
+
+function findContrastRead(value, depth = 0) {
+  if (depth > 8) return undefined
+  if (typeof value === 'string') {
+    if (value.length > 1_500_000) return undefined
+    const parsed = parseJson(value)
+    return parsed !== undefined && parsed !== value ? findContrastRead(parsed, depth + 1) : undefined
+  }
+  if (Array.isArray(value)) {
+    for (const entry of value) { const result = findContrastRead(entry, depth + 1); if (result) return result }
+    return undefined
+  }
+  if (!value || typeof value !== 'object') return undefined
+  if (value.read && typeof value.read === 'object') {
+    const summary = summarizeContrastRead(value.read)
+    if (summary) return summary
+  }
+  for (const entry of Object.values(value)) { const result = findContrastRead(entry, depth + 1); if (result) return result }
+  return undefined
+}
+
+function summarizeContrastRead(read) {
+  if (!read || typeof read !== 'object' || !read.contrast || typeof read.contrast !== 'object') return undefined
+  const contrast = read.contrast
+  if (!Array.isArray(contrast.pairs)) return undefined
+  const pairs = contrast.pairs.slice(0, 64).filter((pair) => pair && typeof pair === 'object')
+  const statusCounts = { 'meets-guidance': 0, 'below-guidance': 0, exempt: 0, 'cannot-evaluate': 0 }
+  for (const pair of pairs) if (typeof pair.status === 'string' && pair.status in statusCounts) statusCounts[pair.status] += 1
+  const disabledPairs = pairs.filter((pair) => pair.foreground && typeof pair.foreground === 'object' && pair.foreground.name === 'disabled')
+  const evaluatedPairs = pairs.filter((pair) => !(pair.foreground && typeof pair.foreground === 'object' && pair.foreground.name === 'disabled'))
+  const notice = typeof contrast.notice === 'string' ? contrast.notice : ''
+  const requirement = contrast.requirement && typeof contrast.requirement === 'object' ? contrast.requirement : {}
+  return {
+    mode: typeof read.mode === 'string' ? read.mode : undefined,
+    provenance: typeof read.provenance === 'string' ? read.provenance : undefined,
+    effectiveNull: read.effective === null,
+    contrast: {
+      mode: typeof contrast.mode === 'string' ? contrast.mode : undefined,
+      pairCount: pairs.length,
+      statusCounts,
+      evaluatedCount: evaluatedPairs.length,
+      evaluatedHaveRatio: evaluatedPairs.length > 0 && evaluatedPairs.every((pair) => typeof pair.ratio === 'number' && Number.isFinite(pair.ratio)),
+      disabledCount: disabledPairs.length,
+      disabledAllExempt: disabledPairs.length > 0 && disabledPairs.every((pair) => pair.status === 'exempt'),
+      requirement: {
+        standard: typeof requirement.standard === 'string' ? requirement.standard : undefined,
+        minimumRatio: typeof requirement.minimumRatio === 'number' ? requirement.minimumRatio : undefined,
+      },
+      notice: {
+        noCertification: notice.includes('does not certify the whole theme as accessible'),
+        disabledExemption: notice.includes('Disabled text rows are informational and exempt from normative AA failure guidance'),
+        exclusions: notice.includes('semantic controls, raw overrides, custom CSS, and rendered states are excluded'),
+      },
+    },
+  }
 }
 
 function safeMutationResult(result) {
