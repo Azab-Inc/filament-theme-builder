@@ -1181,7 +1181,7 @@ FTB-022 implementation and acceptance evidence: [`versioned theme import and MCP
 
 ## FTB-023 — Add Advanced Custom CSS passthrough
 
-**Status:** in-progress — open (2026-12-16) — implementation `242bbff` and browser coverage `8c9fb40` are local, not pushed; sharing criterion remains pending [FTB-029](#ftb-029).
+**Status:** done (2026-12-16); [GitHub #23](https://github.com/Azab-Inc/filament-theme-builder/issues/23), Project #30 Done.
 **Blocked by:** [FTB-003](#ftb-003)
 
 ### What to build
@@ -1193,11 +1193,11 @@ Provide an Advanced Custom CSS editor whose contents are appended after generate
 - [x] Custom CSS can be edited and previewed.
 - [x] Custom CSS is applied after generated CSS.
 - [x] JavaScript and style-tag injection are not accepted as executable content.
-- [ ] Custom CSS participates in local persistence, JSON import/export, and sharing. (Local persistence and JSON import/export verified; sharing integration/verification remains pending [FTB-029](#ftb-029).)
+- [x] Custom CSS participates in local persistence, JSON import/export, and sharing. (Sharing verified through [FTB-029](#ftb-029).)
 - [x] Undo/redo works for custom CSS edits at a sensible granularity.
 - [x] The UI clearly labels this as an advanced escape hatch rather than the primary editing workflow.
 
-**Progress evidence (2026-12-16):** local commits `242bbff` (implementation) and `8c9fb40` (Compose coverage), not pushed; GitHub [#23](https://github.com/Azab-Inc/filament-theme-builder/issues/23) remains Open and Project #30 In Progress. Implemented canonical schema-10 custom CSS with a conservative rules/declarations/comments-only grammar (64 KiB cap; rejects at-rules, URLs, escapes, HTML/JavaScript/style-tag content) mirrored in the preview bridge, an explicit Advanced custom CSS escape-hatch tab with live validation/reset, post-generated/semantic/raw ordering in live preview and vanilla CSS export, local persistence, JSON import/export, 500ms undo grouping, and preserved typed MCP/relay refusal of nonempty custom CSS. Verification: canonical `verify:local` core checks passed — lint, tooling, builder units **183 files / 1,155 tests** (final post-review repair), builder/e2e type-checks, production build, PHP **301 tests / 2,795 assertions**; final focused export/recovery/history **4 files / 16 tests**, lint:changed, E2E wiring; Compose Playwright `e2e/ftb-023-custom-css.spec.ts` **1 passed** after repair, and canonical browser groups 2–15 passed manually. Canonical browser-1 retained the known pre-existing unrelated `e2e/ftb-182-unique-element-id.spec.ts:204` collision failure (20/21 passed), so the canonical checkpoint is not claimed complete. Independent read-only review found two blocking boundary-validation gaps (direct vanilla export and legacy recovery); both were fixed with failing-first regressions. Sharing and final closure require [FTB-029](#ftb-029).
+**Completion evidence (2026-12-16):** local commits `242bbff` (implementation), `8c9fb40` (Compose coverage), and `d65d85f` (sharing via [FTB-029](#ftb-029)); not pushed. Implemented canonical schema-10 custom CSS with a conservative rules/declarations/comments-only grammar (64 KiB cap; rejects at-rules, URLs, escapes, HTML/JavaScript/style-tag content including comments) mirrored in the preview bridge, an explicit Advanced custom CSS escape-hatch tab with live validation/reset, post-generated/semantic/raw ordering in live preview and vanilla CSS export, local persistence, JSON import/export, 500 ms undo grouping, and preserved typed MCP/relay refusal of nonempty custom CSS. Sharing is covered through the separate FTB-029 share API/UI and `/theme/<id>` import flow, preserving local themes until explicit confirmation. Final verification: full builder units **186 files / 1,167 tests**, `composer --working-dir=demo test` Pint/PHPStan and **318 PHP tests / 3,082 assertions**, builder/e2e type-checks, production build, `lint:changed`, `check:e2e-wiring`, focused share/custom-CSS regression units, toolbar regressions **14 passed**, and Compose Playwright `e2e/ftb-023-custom-css.spec.ts` + `e2e/ftb-029-theme-sharing.spec.ts` **3 passed**. Canonical browser-1 retains the known pre-existing unrelated `e2e/ftb-182-unique-element-id.spec.ts:204` collision failure (20/21 passed), so the canonical checkpoint is not claimed complete. Independent read-only reviews found and fixed boundary-validation gaps (direct vanilla export, legacy recovery, bounded request parsing, authoritative schema-10 validation, PHPStan).
 
 ---
 
@@ -1331,7 +1331,7 @@ Restore the demo from a known-good SQLite snapshot every ten minutes, clean temp
 
 ## FTB-029 — Create temporary server-backed theme sharing
 
-**Status:** ready-for-agent  
+**Status:** done (2026-12-16); [GitHub #29](https://github.com/Azab-Inc/filament-theme-builder/issues/29), Project #30 Done.
 **Blocked by:** [FTB-002](#ftb-002), [FTB-022](#ftb-022)
 
 ### What to build
@@ -1340,13 +1340,15 @@ Allow a user to publish the current canonical theme payload to a small persisten
 
 ### Acceptance criteria
 
-- [ ] Shares use a persistent SQLite store separate from the disposable demo database.
-- [ ] A share contains a versioned canonical theme payload.
-- [ ] Maximum payload size is 256 KB.
-- [ ] Creating a share returns a non-guessable public ID.
-- [ ] /theme/<id> loads the shared theme into the builder.
-- [ ] Opening a share does not overwrite existing local themes without an explicit user action/clear behavior.
-- [ ] Share storage is not affected by the ten-minute demo reset.
+- [x] Shares use a persistent SQLite store separate from the disposable demo database.
+- [x] A share contains a versioned canonical theme payload.
+- [x] Maximum payload size is 256 KB.
+- [x] Creating a share returns a non-guessable public ID.
+- [x] /theme/<id> loads the shared theme into the builder.
+- [x] Opening a share does not overwrite existing local themes without an explicit user action/clear behavior.
+- [x] Share storage is not affected by the ten-minute demo reset.
+
+**Completion evidence (2026-12-16):** local commit `d65d85f`, not pushed. Added a dedicated shares SQLite store/config (prod remains `/var/lib/shares/shares.sqlite`; dev defaults to persistent private storage), idempotent schema initialization, `POST /api/shares` + `GET /api/shares/{publicId}` with bounded request/body handling, 256 KiB canonical-size limit, non-guessable 32-hex public IDs, authoritative canonical schema-10 structural/CSS validation, 5-day expiry and cleanup-compatible storage. Builder Tools menu publishes the canonical theme and exposes/copies the `/theme/<id>` link; opening that path validates through the existing import preview and requires explicit confirmation before creating/opening a fresh local theme, preserving existing local themes and offering a friendly new-theme fallback for invalid/expired links. Verification: PHP share/reset coverage **25 tests / 324 assertions**, full PHP **318 tests / 3,082 assertions** with Pint/PHPStan, full builder units **186 files / 1,167 tests**, type-checks/build/lint/E2E wiring, toolbar regressions **14 passed**, and Compose Playwright sharing + custom-CSS specs **3 passed**. Known unrelated canonical browser-1 `ftb-182` collision baseline remains documented. [FTB-030](#ftb-030) identity/rate-limit/expiry UX remains separate.
 
 ---
 
