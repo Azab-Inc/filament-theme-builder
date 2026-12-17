@@ -9,8 +9,12 @@ import { resolveModeValue, isExplicitPath } from '@/utils/foundation-provenance'
 import { resolvePaletteShade } from '@/utils/theme-store-palettes'
 import { getPath } from '@/utils/theme-store-helpers'
 import { isSharedFoundationPath } from '@/utils/theme-relay-intent-validation'
+import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
 
 export function readThemeRelayTarget(state: ThemeStateCurrent, intent: ThemeRelayIntent, registry: FilamentRegistry, themeId: string, revision: number): ThemeRelayReadResult {
+  if (intent.target.kind === 'coverage') {
+    return { themeId, revision, mode: 'shared', target: intent.target, effective: null, provenance: 'derived', coverage: loadCoverageManifest() }
+  }
   const mode: ThemeMode | 'shared' = targetMode(intent.target, intent.mode)
   const target: ThemeRelayIntent['target'] = intent.target
   if (target.kind === 'contrast') {

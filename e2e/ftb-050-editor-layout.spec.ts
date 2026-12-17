@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 import { builderBaseUrl, previewUrl } from './urls'
 
@@ -9,6 +9,8 @@ const viewports = [
 ] as const
 
 test.describe('FTB-050 promoted editor navigation', () => {
+  test.setTimeout(120_000)
+
   for (const viewport of viewports) {
     test(`keeps the editor panel and live demo usable at ${viewport.name} width`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
@@ -33,7 +35,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
       await expect(page.locator('[data-editor-nav-rail]')).toHaveCount(0)
       await expect(page.locator('[data-editor-header-controls]')).toBeVisible()
 
-      await page.locator('#toolbar-color-segments').fill('#0f766e')
+      await page.locator('#toolbar-primary-color-native').evaluate((element: HTMLInputElement, value: string): void => { element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })) }, '#0f766e')
       await expect.poll(() => page.frameLocator('iframe[title="Filament preview"]')
         .locator('html').evaluate((element) => getComputedStyle(element).getPropertyValue('--ftb-primary').trim()))
         .toBe('#0f766e')
@@ -90,9 +92,9 @@ test.describe('FTB-050 promoted editor navigation', () => {
     await expect(foundations).toBeFocused()
     await expect(foundations).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('End')
-    const icons = page.getByRole('tab', { name: 'Icons' })
-    await expect(icons).toBeFocused()
-    await expect.poll(() => icons.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
+    const coverage: Locator = page.getByRole('tab', { name: 'Coverage' })
+    await expect(coverage).toBeFocused()
+    await expect.poll(() => coverage.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
   })
 
   test('exposes complete tab and tabpanel relationships', async ({ page }) => {
@@ -100,7 +102,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
     for (const mode of ['Sidebar', 'Top navigation']) {
       await page.getByRole('radio', { name: mode }).check()
       await expect(page.locator('[role="tablist"]')).toBeVisible()
-      await expect(page.getByRole('tab')).toHaveCount(4)
+      await expect(page.getByRole('tab')).toHaveCount(6)
 
       const audit = await page.locator('body').evaluate((body) => {
         const elements = Array.from(body.querySelectorAll<HTMLElement>('*'))
@@ -133,8 +135,8 @@ test.describe('FTB-050 promoted editor navigation', () => {
         }
       })
       expect(audit).toEqual({
-        duplicateIds: [], danglingReferences: [], tablistCount: 1, tabCount: 4,
-        panelCount: 4, selectedTabCount: 1, visiblePanelCount: 1,
+        duplicateIds: [], danglingReferences: [], tablistCount: 1, tabCount: 6,
+        panelCount: 6, selectedTabCount: 1, visiblePanelCount: 1,
         invalidTabParents: 0, invalidTabSelections: 0,
         invalidPanelLabels: 0, invalidTabControls: 0,
       })
@@ -190,7 +192,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
     await page.setViewportSize({ width: 640, height: 900 })
     await page.goto(builderBaseUrl)
     await page.evaluate(() => { document.documentElement.style.zoom = '2' })
-    await page.locator('#toolbar-color-segments').fill('#0f766e')
+    await page.locator('#toolbar-primary-color-native').evaluate((element: HTMLInputElement, value: string): void => { element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })) }, '#0f766e')
 
     const expectNoPageHorizontalOverflow = async () => {
       const dimensions = await page.evaluate(() => ({
@@ -248,7 +250,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
       await expect(mode).toBeInViewport()
     }
     await topNavigation.check()
-    for (const tabName of ['Foundations', 'Components', 'Branding', 'Icons']) {
+    for (const tabName of ['Foundations', 'Components', 'Branding', 'Icons', 'Advanced', 'Coverage']) {
       const tab = page.getByRole('tab', { name: tabName })
       await tab.focus()
       await expect(tab).toBeFocused()
@@ -260,7 +262,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
     await page.getByRole('tab', { name: 'Branding' }).click()
     await expect(page.locator('fieldset').filter({ hasText: 'PanelBrandingSettings' })).toBeVisible()
     await page.getByRole('tab', { name: 'Icons' }).click()
-    await expect(page.getByLabel('Icon pack')).toBeVisible()
+    await expect(page.getByLabel('Icon pack', { exact: true })).toBeVisible()
   })
 
   test('keeps editor and preview side by side at the intermediate breakpoint', async ({ page }) => {
@@ -280,13 +282,13 @@ test.describe('FTB-050 promoted editor navigation', () => {
     await page.goto(builderBaseUrl)
     await page.getByRole('button', { name: 'Inspector' }).click()
     await page.frameLocator('[data-editor-iframe]').locator('.fi-section:visible').first().click()
-    await expect(page.getByLabel('Raw element selector')).toBeVisible()
+    await expect(page.getByLabel('Raw element selector', { exact: true })).toBeVisible()
 
     await page.getByRole('radio', { name: 'Top navigation' }).check()
     await page.getByRole('tab', { name: 'Branding' }).click()
     await expect(page.locator('fieldset').filter({ hasText: 'PanelBrandingSettings' })).toBeVisible()
     await page.getByRole('tab', { name: 'Icons' }).click()
-    await expect(page.getByLabel('Icon pack')).toBeVisible()
+    await expect(page.getByLabel('Icon pack', { exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Components' }).click()
     await expect(page.locator('#product-name-global-background')).toBeVisible()
   })

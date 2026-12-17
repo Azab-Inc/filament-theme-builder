@@ -124,7 +124,11 @@ class DemoShowcaseCapabilityInventoryTest extends TestCase
                 $this->assertStringContainsString('tested', strtolower($cells[6]));
             } else {
                 match ($classification) {
-                    'read-only' => [
+                    'read-only' => str_contains($cells[6], 'MCP:') ? [
+                        $this->assertMatchesRegularExpression('/paired browser-local session/i', $cells[4]),
+                        $this->assertMatchesRegularExpression('/^None\b/i', $cells[5]),
+                        $this->assertMatchesRegularExpression('/MCP: `[^`]+`.*\bread\b/i', $cells[6]),
+                    ] : [
                         $this->assertMatchesRegularExpression('/public|panel authorization|authenticated/i', $cells[4]),
                         $this->assertSame('None', $cells[5]),
                         $this->assertMatchesRegularExpression('/No MCP (read tool|tool)/i', $cells[6]),

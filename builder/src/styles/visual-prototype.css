@@ -363,7 +363,7 @@
   @apply overflow-x-auto;
 }
   .vp-dock {
-  @apply [height:44%]vh [padding:8px];
+  @apply [height:44vh] [padding:8px];
 }
   .vp-dock .vp-palette-list {
   @apply [grid-template-columns:repeat(2,_minmax(0,_1fr))];

@@ -6,6 +6,7 @@ export function parseActualAiToolResult(raw) {
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw ?? '')
   const parsed = parseJson(raw)
   const contrastRead = findContrastRead(parsed)
+  const coverageRead = findCoverageRead(parsed)
   return {
     status: text.match(/\\?"status\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1],
     operationId: text.match(/\\?"operation_id\\?"\s*:\s*\\?"([a-f0-9]{64})\\?"/)?.[1],
@@ -13,6 +14,7 @@ export function parseActualAiToolResult(raw) {
     ...(text.match(/\\?"(?:error_category|errorCategory)\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1] ? { errorCategory: text.match(/\\?"(?:error_category|errorCategory)\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1] } : {}),
     mutationResult: safeMutationResult(findMutationResult(parsed)),
     ...(contrastRead ? { contrastRead } : {}),
+    ...(coverageRead ? { coverageRead } : {}),
   }
 }
 
@@ -85,6 +87,61 @@ function summarizeContrastRead(read) {
         disabledExemption: notice.includes('Disabled text rows are informational and exempt from normative AA failure guidance'),
         exclusions: notice.includes('semantic controls, raw overrides, custom CSS, and rendered states are excluded'),
       },
+    },
+  }
+}
+
+function findCoverageRead(value, depth = 0) {
+  if (depth > 8) return undefined
+  if (typeof value === 'string') {
+    if (value.length > 1_500_000) return undefined
+    const parsed = parseJson(value)
+    return parsed !== undefined && parsed !== value ? findCoverageRead(parsed, depth + 1) : undefined
+  }
+  if (Array.isArray(value)) {
+    for (const entry of value) { const result = findCoverageRead(entry, depth + 1); if (result) return result }
+    return undefined
+  }
+  if (!value || typeof value !== 'object') return undefined
+  if (value.read && typeof value.read === 'object') {
+    const summary = summarizeCoverageRead(value.read)
+    if (summary) return summary
+  }
+  for (const entry of Object.values(value)) { const result = findCoverageRead(entry, depth + 1); if (result) return result }
+  return undefined
+}
+
+function summarizeCoverageRead(read) {
+  if (!read || typeof read !== 'object' || !read.coverage || typeof read.coverage !== 'object') return undefined
+  const coverage = read.coverage
+  const manifest = coverage.manifest
+  if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.entries)) return undefined
+  const entries = manifest.entries.slice(0, 256).filter((entry) => entry && typeof entry === 'object')
+  const ids = entries.map((entry) => typeof entry.id === 'string' ? entry.id : '').filter(Boolean)
+  const counts = coverage.counts && typeof coverage.counts === 'object' ? coverage.counts : {}
+  const gate = coverage.gate && typeof coverage.gate === 'object' ? coverage.gate : {}
+  const target = read.target && typeof read.target === 'object' ? read.target : {}
+  const finiteNumber = (value) => typeof value === 'number' && Number.isFinite(value) ? value : undefined
+  return {
+    targetKind: typeof target.kind === 'string' ? target.kind : undefined,
+    mode: typeof read.mode === 'string' ? read.mode : undefined,
+    provenance: typeof read.provenance === 'string' ? read.provenance : undefined,
+    effectiveNull: read.effective === null,
+    schema: typeof manifest.schema === 'string' ? manifest.schema : undefined,
+    minimumSupportedFilament: typeof manifest.minimumSupportedFilament === 'string' ? manifest.minimumSupportedFilament : undefined,
+    latestTestedFilament: typeof manifest.latestTestedFilament === 'string' ? manifest.latestTestedFilament : undefined,
+    entryCount: manifest.entries.length,
+    uniqueEntryCount: new Set(ids).size,
+    counts: {
+      total: finiteNumber(counts.total),
+      supported: finiteNumber(counts.supported),
+      partial: finiteNumber(counts.partial),
+      missing: finiteNumber(counts.missing),
+    },
+    gate: {
+      objectiveReady: typeof gate.objectiveReady === 'boolean' ? gate.objectiveReady : undefined,
+      blockingCount: finiteNumber(gate.blockingCount),
+      blockingIdCount: Array.isArray(gate.blockingIds) ? gate.blockingIds.length : undefined,
     },
   }
 }

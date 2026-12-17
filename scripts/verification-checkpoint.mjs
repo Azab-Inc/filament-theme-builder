@@ -386,6 +386,8 @@ export function browserCommands({ changedSpecs = null } = {}) {
     return specs.length === 0 ? [] : [{ command: 'npx', args: ['playwright', 'test', ...specs, '--reporter=line'], cwd: '.', env, resumeReusable: false }]
   }
   return [
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },

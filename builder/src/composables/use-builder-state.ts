@@ -38,7 +38,7 @@ export function useBuilderState(previewUrl: string) {
   const paletteShades = PALETTE_SHADES
   const editorSections: ReadonlyArray<{ id: EditorSection; label: string }> = [
     { id: 'foundations', label: 'Foundations' }, { id: 'components', label: 'Components' },
-    { id: 'branding', label: 'Branding' }, { id: 'icons', label: 'Icons' }, { id: 'advanced', label: 'Advanced' },
+    { id: 'branding', label: 'Branding' }, { id: 'icons', label: 'Icons' }, { id: 'advanced', label: 'Advanced' }, { id: 'coverage', label: 'Coverage' },
   ]
   const fontChoices: ReadonlyArray<FoundationFontChoiceOption> = [
     { value: 'system', label: 'System', font: { kind: 'system', name: 'System', family: 'ui-sans-serif, system-ui, sans-serif' } },

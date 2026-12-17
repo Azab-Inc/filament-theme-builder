@@ -13,7 +13,7 @@ describe('shared editor type boundaries', () => {
     const inspectorOptions = readFileSync(`${sourceRoot}/models/inspector-composable-options.model.ts`, 'utf8')
 
     expect(model).toContain("export type EditorNavigationMode = 'sidebar' | 'top'")
-    expect(model).toContain("export type EditorSection = 'foundations' | 'components' | 'branding' | 'icons' | 'advanced' | 'inspector'")
+    expect(model).toContain("export type EditorSection = 'foundations' | 'components' | 'branding' | 'icons' | 'advanced' | 'coverage' | 'inspector'")
     expect(state).toContain("import type { EditorNavigationMode, EditorSection } from '@/models/editor.model'")
     expect(inspectorOptions).toContain("import type { EditorSection } from '@/models/editor.model'")
     expect(app).not.toMatch(/type\s+EditorNavigationMode\s*=/)

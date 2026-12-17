@@ -43,6 +43,16 @@ test('actual AI task guard allows two attempts then blocks the third', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('actual AI task guard reserves a fresh bounded budget for the coverage manifest scenario', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-coverage-guard-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-032-coverage-manifest', goal: 'coverage goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-032-coverage-manifest', goal: 'coverage goal' }).allowed, true)
+    assert.equal(reserveTaskAttempt({ statePath, scenarioId: 'ftb-032-coverage-manifest', goal: 'coverage goal' }).reason, 'task_acceptance_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('actual AI task guard reserves a fresh bounded budget for the topbar visibility scenario', () => {
   const root = mkdtempSync(join(tmpdir(), 'ftb-actual-ai-topbar-guard-'))
   try {

@@ -445,6 +445,7 @@ test('verification workflow persists failed repair budget and blocks a third ide
 
 test('local profile selects exact inspector and table/density journeys', () => {
   const commands = browserCommands().map(({ args }) => args.join(' ')).join('\n')
+  assert.match(commands, /ftb-032-coverage-manifest\.spec\.ts.*ftb-032-coverage-manifest-mcp\.spec\.ts/)
   assert.match(commands, /ftb-007-bridge\.spec\.ts.*ftb-182-unique-element-id\.spec\.ts/)
   assert.match(commands, /demo-showcase\.spec\.ts.*--grep tables showcase/)
   assert.match(commands, /theme-foundations\.spec\.ts.*--grep changes native Products, Orders, and Inventory table density immediately without requests/)

@@ -5,8 +5,11 @@ import { FILAMENT_FOUNDATION_INVENTORY } from '@/registry/filament-foundation-in
 import { ALL_RAW_VISUAL_PROPERTIES } from '@/models/raw-overrides.model'
 import { PALETTE_NAMES, PALETTE_SHADES } from '@/models/foundations.model'
 import { KNOWN_EXPLICIT_PATHS } from '@/utils/foundation-validation-constants.util'
+import type { CoverageManifestResult } from '@/models/coverage-manifest-result.model'
+import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
 
 export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<string, unknown> {
+  const coverage: CoverageManifestResult = loadCoverageManifest()
   const foundationTargets: Array<Record<string, unknown>> = []
   for (const path of foundationPaths()) {
     const inventory: typeof FILAMENT_FOUNDATION_INVENTORY[number] | undefined = FILAMENT_FOUNDATION_INVENTORY.find((entry: typeof FILAMENT_FOUNDATION_INVENTORY[number]): boolean => entry.id === foundationInventoryId(path))
@@ -22,7 +25,7 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
     source: 'browser-theme-registry',
     modes: ['light', 'dark'],
     provenance: ['explicit', 'inherited', 'registry-default', 'unresolved'],
-    target_kinds: ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding', 'contrast'],
+    target_kinds: ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding', 'contrast', 'coverage'],
     actions: ['read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'],
     semantic_targets: semanticTargets,
     foundation_targets: foundationTargets,
@@ -45,6 +48,18 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
       pairs: CONTRAST_PAIR_DEFINITIONS.map((pair: ContrastPairDefinition): Record<string, unknown> => ({ id: pair.id, foreground: pair.foreground, foregroundLabel: pair.foregroundLabel, background: pair.background, backgroundLabel: pair.backgroundLabel, treatment: pair.treatment })),
     },
      panel_branding_targets: ['topNavigation', 'topbar'].map((setting: string): Record<string, unknown> => ({ target: { kind: 'panel-branding', setting }, type: 'boolean|null', values: [null, true, false], modes: ['shared'], provenance: ['explicit', 'inherited'], actions: ['read', 'preview', 'set', 'reset'] })),
+    coverage_manifest: {
+      scope: 'builder',
+      target: { kind: 'coverage' },
+      modes: ['shared'],
+      actions: ['read'],
+      schema: coverage.manifest.schema,
+      minimumSupportedFilament: coverage.manifest.minimumSupportedFilament,
+      latestTestedFilament: coverage.manifest.latestTestedFilament,
+      entryCount: coverage.counts.total,
+      counts: coverage.counts,
+      gate: coverage.gate,
+    },
     unsupported: [{ target: 'customCss', reason: 'unrestricted custom CSS is not available through the typed MCP boundary' }],
   }
 }

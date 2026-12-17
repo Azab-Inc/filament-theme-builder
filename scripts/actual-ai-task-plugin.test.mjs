@@ -25,6 +25,48 @@ test('captures bounded mutation identity, diff, and status evidence without reta
   assert.deepEqual(result.mutationResult, { ok: true, persisted: true, previewStatus: 'applied', observed: false, applied: ['foundation.borderWidth:shared'], skipped: [], effectiveDiff: [{ identity: 'foundation.borderWidth:shared', before: 1, after: 2 }] })
 })
 
+test('summarizes approved coverage reads without retaining manifest entries or unrelated output', () => {
+  const envelope = {
+    schemaVersion: 10,
+    read: {
+      themeId: 'theme-1',
+      revision: 4,
+      mode: 'shared',
+      effective: null,
+      provenance: 'derived',
+      target: { kind: 'coverage' },
+      coverage: {
+        manifest: {
+          schema: 'filament-visual-coverage@1',
+          minimumSupportedFilament: '5.9.0',
+          latestTestedFilament: '5.9.0',
+          entries: [
+            { id: 'action.button', family: 'actions', status: 'partial', registryRefs: ['action.button'], showcaseRefs: ['showcase.actions'], evidence: 'secret evidence' },
+            { id: 'page.nested-resource', family: 'panel', status: 'missing', registryRefs: [], showcaseRefs: ['nested-resource'], evidence: 'secret evidence' },
+          ],
+        },
+        counts: { total: 2, supported: 0, partial: 1, missing: 1 },
+        gate: { objectiveReady: false, blockingCount: 2, blockingIds: ['action.button', 'page.nested-resource'] },
+      },
+    },
+  }
+  const result = parseActualAiToolResult(JSON.stringify({ output: JSON.stringify(envelope) }))
+  assert.deepEqual(result.coverageRead, {
+    targetKind: 'coverage',
+    mode: 'shared',
+    provenance: 'derived',
+    effectiveNull: true,
+    schema: 'filament-visual-coverage@1',
+    minimumSupportedFilament: '5.9.0',
+    latestTestedFilament: '5.9.0',
+    entryCount: 2,
+    uniqueEntryCount: 2,
+    counts: { total: 2, supported: 0, partial: 1, missing: 1 },
+    gate: { objectiveReady: false, blockingCount: 2, blockingIdCount: 2 },
+  })
+  assert.equal(JSON.stringify(result).includes('secret evidence'), false)
+})
+
 test('captures a bounded rejection category for exact operation failure evidence', () => {
   const result = parseActualAiToolResult('{"status":"rejected","error_category":"invalid_theme","operation_id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}')
   assert.equal(result.status, 'rejected')

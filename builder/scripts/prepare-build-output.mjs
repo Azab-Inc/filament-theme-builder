@@ -1,7 +1,15 @@
 import { accessSync, constants, existsSync, lstatSync, readdirSync, renameSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { checkCoverageManifestCopy } from './sync-coverage-manifest.mjs'
 
-export function prepareBuildOutput(outputPath = 'dist') {
+const defaultBuilderRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const defaultRepositoryRoot = resolve(defaultBuilderRoot, '..')
+
+export function prepareBuildOutput(outputPath = 'dist', options = {}) {
+  const repositoryRoot = options.repositoryRoot ?? defaultRepositoryRoot
+  const builderRoot = options.builderRoot ?? (options.repositoryRoot ? resolve(options.repositoryRoot, 'builder') : defaultBuilderRoot)
+  checkCoverageManifestCopy({ root: repositoryRoot, builderRoot })
   if (!existsSync(outputPath)) return
   const metadata = lstatSync(outputPath)
   if (!metadata.isDirectory() || metadata.isSymbolicLink()) throw new Error(`Build output must be a real directory: ${outputPath}`)

@@ -1,0 +1,44 @@
+{
+  "agent": "build",
+  "goal": "Use the native Filament Theme Builder MCP tools to read the canonical coverage manifest through the paired browser, confirm its counts and blocked gate, and verify that coverage mutation is rejected without changing theme state.",
+  "selectedModel": "opencode-go/deepseek-v4.1-flash",
+  "modelSession": {
+    "sessionIds": [
+      "ses_d7ab649c9ffebiDHRynvNgM3ax"
+    ],
+    "models": []
+  },
+  "tokenActions": [
+    "discover",
+    "read",
+    "set"
+  ],
+  "coverageRead": {
+    "targetKind": "coverage",
+    "mode": "shared",
+    "provenance": "derived",
+    "effectiveNull": true,
+    "schema": "filament-visual-coverage@1",
+    "minimumSupportedFilament": "5.9.0",
+    "latestTestedFilament": "5.9.0",
+    "entryCount": 134,
+    "uniqueEntryCount": 134,
+    "counts": {
+      "total": 134,
+      "supported": 0,
+      "partial": 76,
+      "missing": 58
+    },
+    "gate": {
+      "objectiveReady": false,
+      "blockingCount": 134,
+      "blockingIdCount": 134
+    }
+  },
+  "discoverOperationIdPrefix": "dbd102d2914d",
+  "readOperationIdPrefix": "5bade37bfcbd",
+  "mutationOperationIdPrefix": "1430f9fca9a9",
+  "mutationRejectionCategory": "invalid_theme",
+  "themeStateUnchanged": true,
+  "runArtifactDirectory": "/home/swagoverlord/repos/filament-theme-builder/.git/ftb-actual-coverage-1DfNBs"
+}

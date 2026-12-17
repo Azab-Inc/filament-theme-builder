@@ -43,6 +43,16 @@ describe('builder stylesheet compliance', () => {
     }
   })
 
+  it('keeps coverage manifest styles nested and on the shared type, spacing, and radius system', (): void => {
+    const source: string = readFileSync(resolve(stylesRoot, 'coverage-manifest.css'), 'utf8')
+    const topLevelSelectors: string[] = source.split('\n').filter((line: string): boolean => /^\.[^{]+\{\s*$/.test(line))
+
+    expect(source).not.toMatch(/Georgia/)
+    expect(source).toContain('font-sans')
+    expect(topLevelSelectors).toEqual(['.coverage-manifest {', '.coverage-editor-section {'])
+    expect(source).not.toMatch(/\[(?:font-size|padding|margin|gap|border-radius):/)
+  })
+
   it('allows important only inside reduced-motion blocks and references component styles', () => {
     for (const file of files()) {
       const source = readFileSync(resolve(stylesRoot, file), 'utf8')
