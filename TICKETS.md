@@ -1408,8 +1408,8 @@ Implementation `6958979` is local, not pushed. [Evidence and criterion map](./do
 
 ## FTB-032 — Publish and render the Filament coverage manifest
 
-**Status:** ready-for-agent  
-**Blocked by:** [FTB-006](#ftb-006)
+**Status:** done (2026-12-17)
+**Blocked by:** [FTB-006](https://github.com/Azab-Inc/filament-theme-builder/issues/6) — locally implemented and evidenced; its older remote status reconciliation remains separate.
 
 ### What to build
 
@@ -1417,14 +1417,18 @@ Create the public source-of-truth coverage manifest and an interactive in-app co
 
 ### Acceptance criteria
 
-- [ ] COVERAGE.md exists and uses stable semantic feature identifiers.
-- [ ] Entries can express supported, partial, and missing coverage.
-- [ ] Entries can reference relevant semantic registry concepts/showcase areas.
-- [ ] The builder renders an interactive coverage page derived from the same source of truth or a generated equivalent.
-- [ ] Coverage includes Relation Managers and Nested Resources separately.
-- [ ] Coverage includes authentication/profile/tenant UI.
-- [ ] The manifest records the minimum supported and latest tested Filament versions.
-- [ ] The manifest is usable as the objective 1.0 gate.
+- [x] COVERAGE.md exists and uses stable semantic feature identifiers.
+- [x] Entries can express supported, partial, and missing coverage.
+- [x] Entries can reference relevant semantic registry concepts/showcase areas.
+- [x] The builder renders an interactive coverage page derived from the same source of truth or a generated equivalent.
+- [x] Coverage includes Relation Managers and Nested Resources separately.
+- [x] Coverage includes authentication/profile/tenant UI.
+- [x] The manifest records the minimum supported and latest tested Filament versions.
+- [x] The manifest is usable as the objective 1.0 gate.
+
+**Approved scope and completion:** canonical Markdown with the fixed 132 feature IDs from the component/variant specification plus `page.nested-resource` and `navigation.profile` (134 total); validated registry/showcase references; filter/search/clear and keyboard/mobile view; shared read-only paired MCP discovery/read. Minimum supported and latest tested Filament are `5.9.0`. Current coverage is **0 supported / 76 partial / 58 missing**, so the objective 1.0 gate remains blocked. Publishing the manifest does not complete [FTB-039](https://github.com/Azab-Inc/filament-theme-builder/issues/39), [FTB-040](https://github.com/Azab-Inc/filament-theme-builder/issues/40), or [FTB-071](https://github.com/Azab-Inc/filament-theme-builder/issues/73).
+
+Implementation `0b247bc` is local, not pushed. [Evidence and criterion map](./docs/verification/ftb-032.md): full builder **194 files / 1,205 tests**, **199 tooling tests**, types/build/lint, PHP **318 tests / 3,098 assertions**, **14 Compose browser tests**, and actual DeepSeek V4.1 Flash 1214 **1 passed on the first model attempt**; controller-selected **9-check Stage C handoff valid**. Unauthorized/wrong-client reads and mutations are denied; reads/filtering/navigation preserve theme/history. Independent read-only review passed. Initial feature RED artifacts are unavailable; later focused RED→GREEN checks and repaired harness/package-build failures are recorded without inventing evidence. Remote CI and deployed smoke were not run. [GitHub #32](https://github.com/Azab-Inc/filament-theme-builder/issues/32) / [Project #30](https://github.com/orgs/Azab-Inc/projects/30).
 
 ---
 

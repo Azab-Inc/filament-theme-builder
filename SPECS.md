@@ -592,6 +592,8 @@ The manifest records minimum supported and latest tested Filament versions.
 
 1.0 requires all identified visually distinct first-party features to reach the agreed supported state.
 
+**Approved manifest boundary (2026-12-17):** Author the ledger in `COVERAGE.md`; the builder consumes a byte-identical generated equivalent checked by monorepo tests/builds before packaging. The fixed inventory comprises the 132 IDs in the [component/variant specification](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md#inventory), plus `page.nested-resource` and `navigation.profile`. Registry/showcase references are validated; selector or fixture presence alone never proves Supported. Partial/Missing entries block the objective gate. Minimum supported and latest tested Filament are recorded separately. The interactive view and paired MCP discovery/read share the same parsed manifest; the MCP target is read-only and cannot change theme/history. Future inventory additions require approval; delivery of this ledger does not complete missing component/variant implementation or the release gate.
+
 **Tickets:** [FTB-032](./TICKETS.md#ftb-032), [FTB-039](./TICKETS.md#ftb-039)
 
 ## 35. Testing seams
