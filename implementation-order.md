@@ -10,6 +10,8 @@ Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-1
 
 ## Reconcile existing work
 
+[FTB-190](./TICKETS.md#ftb-190) / [#192](https://github.com/Azab-Inc/filament-theme-builder/issues/192) — Done: scoped verification and builder/MCP safeguards, local `7828570`, nine selected Stage C checks passed. Existing feature dependencies remain in place.
+
 New backlog: [FTB-184](./TICKETS.md#ftb-184) / [#186](https://github.com/Azab-Inc/filament-theme-builder/issues/186) covers global and individual Filament scrollbar styling; [FTB-185](./TICKETS.md#ftb-185) / [#187](https://github.com/Azab-Inc/filament-theme-builder/issues/187) covers production Turnstile pairing protection. Coordinate their stated dependencies and existing gates; neither displaces the #1 priority above. [FTB-186](./TICKETS.md#ftb-186) / [#188](https://github.com/Azab-Inc/filament-theme-builder/issues/188) is Done in `33dee1c`; the canonical 8-check checkpoint and Stage C handoff pass, and unrelated toolbar work remains preserved.
 
 Completed cleanup: [FTB-187](./TICKETS.md#ftb-187) / [#189](https://github.com/Azab-Inc/filament-theme-builder/issues/189) toolbar simplification (`ec86679`), [FTB-188](./TICKETS.md#ftb-188) / [#190](https://github.com/Azab-Inc/filament-theme-builder/issues/190) scratch removal, and [FTB-189](./TICKETS.md#ftb-189) / [#191](https://github.com/Azab-Inc/filament-theme-builder/issues/191) Compose recovery runbook (`87848db`) are Done; no remaining work.

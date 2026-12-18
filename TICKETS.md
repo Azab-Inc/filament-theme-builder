@@ -83,6 +83,18 @@
 - [x] `git status` clean; no application code, dependencies, or configuration changed.
 - [x] No commit was required for untracked-file removal.
 
+<a id="ftb-190"></a>
+### FTB-190 — Automate scoped verification and strengthen builder and MCP regression checks
+
+**Status:** done. [GitHub #192](https://github.com/Azab-Inc/filament-theme-builder/issues/192) · [Verification contract](./SPECS.md#scoped-verification). Retrospective follow-up to [FTB-032](https://github.com/Azab-Inc/filament-theme-builder/issues/32); local `dev` commit `7828570` from clean `8af395d`, not pushed.
+
+- [x] Stable check IDs, scoped execution records and handoff, supplemental hashes, compact diagnostics and environment checks.
+- [x] Scenario registration, bounded provider retries before tool use, fallback and attribution. Simulated failures only; no paid run for this change.
+- [x] TS/CSS checks, strict test selection, standalone builds and staged coverage/padding parity.
+- [x] Complete inventory gate, mobile filters, navigation fixture, persistent screenshots and shorter guidance. Paired coverage reads retain authorization and mutation denial; the 1.0 gate remains blocked.
+
+At repository root with `COMPOSE_E2E=1 COMPOSE_BASE_URL=http://127.0.0.1:4175`, `npm run verify:scoped -- --stage C --criteria-file .git/retro-final.json` and `npm run verify:handoff -- --stage C --criteria-file .git/retro-final.json` passed (9 checks, exit 0). 218 tooling, 1,205 builder, 318 PHP / 3,098 assertions, 14 Compose tests including stdio. Review repairs passed; volatile screenshots now use Git-private storage. Criteria and execution records are local; see [handoff](./docs/verification/handoff.md). No remote CI or deployed smoke claimed.
+
 <a id="ftb-189"></a>
 ### FTB-189 — Document Compose dev-network recovery
 

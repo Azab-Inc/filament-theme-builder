@@ -598,6 +598,9 @@ The manifest records minimum supported and latest tested Filament versions.
 
 ## 35. Testing seams
 
+<a id="scoped-verification"></a>
+**[FTB-190](https://github.com/Azab-Inc/filament-theme-builder/issues/192):** Select checks by stable ID and bind handoffs to recorded executions and current evidence. Enforce catalog parity, complete evidence for coverage readiness, and bounded model retries before any tool use. See [handoff](./docs/verification/handoff.md) and [client policy](./docs/ai-operability/mcp-test-model-selection.md).
+
 Tests should prefer external behavior over private implementation.
 
 The highest-value seam is the real Vue builder controlling the real Filament iframe.
