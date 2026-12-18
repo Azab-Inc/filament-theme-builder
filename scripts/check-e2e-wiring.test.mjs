@@ -78,3 +78,9 @@ test('canonical browser commands reference every FTB-056 split and MCP spec', ()
     assert.ok(referenced.has(spec), `${spec} must be referenced by browserCommands()`)
   }
 })
+
+test('all actual AI specs must resolve through the guard registry without reservations', () => {
+  const result = checkE2eWiring({ specs: [], allActualAiSpecs: ['e2e/ftb-055-actual-ai.spec.ts', 'e2e/unknown-actual-ai.spec.ts'] })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.actualAiWiringErrors, ['unknown actual-AI spec: e2e/unknown-actual-ai.spec.ts'])
+})

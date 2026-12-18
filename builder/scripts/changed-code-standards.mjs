@@ -8,11 +8,24 @@ import { parse as parseVueSfc } from '@vue/compiler-sfc'
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const defaultBaseline = { any: 0, unsafeNever: 0, unannotatedDeclarations: 0, unannotatedParameters: 0, unannotatedReturns: 0 }
 
-export function validateTypeScriptSource(filename, source) {
+export function validateTypeScriptSource(filename, source, options = {}) {
   if (/^\s*\/\/\s*@ts-(?:ignore|nocheck)\b/m.test(source)) throw new Error(`Changed TypeScript file uses a suppression directive: ${filename}`)
   const file = parseSourceFile(filename, source)
   if (file.parseDiagnostics.length) throw new Error(`Changed TypeScript file has syntax errors: ${filename}`)
   const violations = collectViolations(file, file.text)
+  const declarations = collectTopLevelDeclarations(file)
+  if (declarations.length > 1) {
+    violations.identities.push({ kind: 'one-declaration', identity: `one-declaration:${declarations.length}` })
+    if (!options.allowLegacy) throw new Error(`TypeScript file must contain one declaration: ${filename}`)
+  }
+  if (filename.includes('/src/models/') && !filename.endsWith('.model.ts')) {
+    violations.identities.push({ kind: 'model-suffix', identity: 'model-suffix' })
+    if (!options.allowLegacy) throw new Error(`TypeScript model files must use the .model.ts suffix: ${filename}`)
+  }
+  if (filename.includes('/src/models/') && hasRuntimeModelImport(file)) {
+    violations.identities.push({ kind: 'type-only-model-boundary', identity: 'type-only-model-boundary' })
+    if (!options.allowLegacy) throw new Error(`Type-only model boundary violated: ${filename}`)
+  }
   if (isUtilityModule(filename) && importsVueOrComposable(file)) {
     violations.utilityDependencies = 1
     violations.identities.push({ kind: 'utility-dependency', identity: `utility-dependency:${utilityImportIdentity(file)}` })
@@ -20,8 +33,38 @@ export function validateTypeScriptSource(filename, source) {
   return violations
 }
 
+export function validateStylesheetSource(filename, source, options = {}) {
+  const knownTokens = options.knownTokens ?? readKnownTokens()
+  const violations = []
+  if (/(^|\n)\s*[^@{}]+\{[^{}]*&[^{}]*\{/s.test(source) || /&\s*[.#:[\w-]+\s*\{/.test(source)) violations.push('stylesheet nesting')
+  if (/(^|\n)\s*@import\b|!important\b/.test(source)) violations.push('prohibited raw rule')
+  for (const token of source.matchAll(/var\(\s*(--[\w-]+)/g)) if (!knownTokens.has(token[1])) violations.push(`unknown token ${token[1]}`)
+  const arbitrary = source.match(/#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?px\b/g) ?? []
+  const counts = new Map()
+  for (const value of arbitrary) counts.set(value, (counts.get(value) ?? 0) + 1)
+  if ([...counts.values()].some((count) => count > 1)) violations.push('repeated arbitrary design value')
+  if (violations.length) throw new Error(`Stylesheet standards violation (${violations.join(', ')}): ${filename}`)
+  return { identities: [] }
+}
+
+export function validateChangedStylesheet(filename, source, baseline = { identities: [] }) {
+  try { return validateStylesheetSource(filename, source) } catch (error) {
+    const current = stylesheetIdentities(filename, source)
+    const remaining = new Map()
+    for (const identity of baseline.identities ?? []) remaining.set(identity, (remaining.get(identity) ?? 0) + 1)
+    const introduced = current.filter((identity) => {
+      const count = remaining.get(identity) ?? 0
+      if (count === 0) return true
+      remaining.set(identity, count - 1)
+      return false
+    })
+    if (introduced.length) throw error
+    return { identities: current }
+  }
+}
+
 export function validateChangedTypeScript(filename, source, baseline = defaultBaseline) {
-  const current = validateTypeScriptSource(filename, source)
+  const current = validateTypeScriptSource(filename, source, { allowLegacy: true })
   if (baseline.identities) {
     const legacy = new Map()
     baseline.identities.forEach(({ identity }) => legacy.set(identity, (legacy.get(identity) ?? 0) + 1))
@@ -83,7 +126,7 @@ export function getChangedPaths(baseRef = process.env.FTB_BASE_REF || 'HEAD^', c
     ...gitNames(['ls-files', '--others', '--exclude-standard'], cwd),
   ]
   return [...new Set([...branchPaths, ...worktreePaths])]
-    .filter((name) => ((name.startsWith('builder/src/') && (name.endsWith('.ts') || name.endsWith('.vue'))) || (name.startsWith('e2e/') && name.endsWith('.ts'))) && !name.endsWith('.d.ts'))
+    .filter((name) => ((name.startsWith('builder/src/') && (name.endsWith('.ts') || name.endsWith('.vue') || name.endsWith('.css'))) || (name.startsWith('e2e/') && name.endsWith('.ts'))) && !name.endsWith('.d.ts'))
 }
 
 export function runStandardsGuard() {
@@ -96,11 +139,12 @@ export function runStandardsGuard() {
     const current = readFileSync(join(repositoryRoot, filename), 'utf8')
     const baseline = readBaseline(filename, baselineRef)
     try {
-      validateChangedTypeScript(filename, current, baseline)
+      if (filename.endsWith('.css')) validateChangedStylesheet(filename, current, baseline)
+      else validateChangedTypeScript(filename, current, baseline)
     } catch (error) {
       violations.push(error instanceof Error ? error.message : String(error))
     }
-    violations.push(...validatePlaywrightLocators(filename, current))
+    if (!filename.endsWith('.css')) violations.push(...validatePlaywrightLocators(filename, current))
   }
   if (violations.length) throw new Error(`Changed-code standards violations:\n${violations.join('\n')}`)
   console.log(`Checked ${names.length} changed builder TypeScript file(s) with the TypeScript compiler API.`)
@@ -116,8 +160,10 @@ export function resolveBaseRef(baseRef, cwd = repositoryRoot) {
 export function readBaseline(filename, baselineRef) {
   try {
     const source = execFileSync('git', ['show', `${baselineRef}:${filename}`], { cwd: repositoryRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    if (filename.endsWith('.css')) return { identities: stylesheetIdentities(filename, source) }
     const file = parseSourceFile(filename, source)
     const violations = collectViolations(file, file.text)
+    violations.identities.push(...typeScriptBoundaryIdentities(filename, file))
     if (isUtilityModule(filename) && importsVueOrComposable(file)) {
       violations.utilityDependencies = 1
       violations.identities.push({ kind: 'utility-dependency', identity: `utility-dependency:${utilityImportIdentity(file)}` })
@@ -152,6 +198,38 @@ function collectViolations(file, source) {
   }
   visit(file)
   return violations
+}
+
+function collectTopLevelDeclarations(file) {
+  return file.statements.filter((statement) => [ts.SyntaxKind.TypeAliasDeclaration, ts.SyntaxKind.InterfaceDeclaration, ts.SyntaxKind.ClassDeclaration, ts.SyntaxKind.EnumDeclaration].includes(statement.kind))
+}
+
+function typeScriptBoundaryIdentities(filename, file) {
+  const identities = []
+  if (collectTopLevelDeclarations(file).length > 1) identities.push({ kind: 'one-declaration', identity: `one-declaration:${collectTopLevelDeclarations(file).length}` })
+  if (filename.includes('/src/models/') && !filename.endsWith('.model.ts')) identities.push({ kind: 'model-suffix', identity: 'model-suffix' })
+  if (filename.includes('/src/models/') && hasRuntimeModelImport(file)) identities.push({ kind: 'type-only-model-boundary', identity: 'type-only-model-boundary' })
+  return identities
+}
+
+function hasRuntimeModelImport(file) {
+  return file.statements.some((statement) => ts.isImportDeclaration(statement) && !statement.importClause?.isTypeOnly)
+}
+
+function stylesheetIdentities(filename, source) {
+  const identities = []
+  if (/(^|\n)\s*[^@{}]+\{[^{}]*&[^{}]*\{/s.test(source) || /&\s*[.#:[\w-]+\s*\{/.test(source)) identities.push('nesting')
+  if (/(^|\n)\s*@import\b|!important\b/.test(source)) identities.push('prohibited-raw-rule')
+  for (const token of source.matchAll(/var\(\s*(--[\w-]+)/g)) if (!readKnownTokens().has(token[1])) identities.push(`unknown-token:${token[1]}`)
+  const arbitrary = source.match(/#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?px\b/g) ?? []
+  const counts = new Map()
+  for (const value of arbitrary) counts.set(value, (counts.get(value) ?? 0) + 1)
+  for (const [value, count] of counts) for (let duplicate = 1; duplicate < count; duplicate += 1) identities.push(`repeated-arbitrary:${value}`)
+  return identities.map((identity) => `${filename}:${identity}`)
+}
+
+function readKnownTokens() {
+  try { return new Set([...readFileSync(join(repositoryRoot, 'builder/src/styles/tokens.css'), 'utf8').matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1])) } catch { return new Set() }
 }
 
 function extractVueScript(source) {

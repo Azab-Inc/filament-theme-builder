@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { builderBaseUrl } from './urls'
+import { captureAcceptanceScreenshot } from './support/acceptance-screenshot'
+import { assertEditorNavigationFixture } from './support/editor-navigation-fixture'
 
 test.describe('FTB-032 coverage manifest', (): void => {
   test.setTimeout(90_000)
@@ -8,6 +10,7 @@ test.describe('FTB-032 coverage manifest', (): void => {
   test('renders the canonical coverage manifest as an interactive builder page', async ({ page }: { page: Page }): Promise<void> => {
     await page.goto(builderBaseUrl)
     await page.getByRole('tab', { name: 'Coverage' }).click()
+    await assertEditorNavigationFixture(page, 'sidebar')
 
     const panel: Locator = page.locator('[data-editor-section="coverage"]')
     await expect(panel).toBeVisible()
@@ -59,6 +62,7 @@ test.describe('FTB-032 coverage manifest', (): void => {
     test(`supports keyboard filters and a contained layout with a ${viewport.name} screenshot`, async ({ page }: { page: Page }): Promise<void> => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.goto(builderBaseUrl)
+      await assertEditorNavigationFixture(page, 'sidebar')
       const coverageTab: Locator = page.getByRole('tab', { name: 'Coverage', exact: true })
       await coverageTab.focus()
       await page.keyboard.press('Enter')
@@ -116,6 +120,11 @@ test.describe('FTB-032 coverage manifest', (): void => {
         regionRight: number
         regionClientWidth: number
         regionScrollWidth: number
+        rootOverflowX: string
+        filtersOverflowX: string
+        filtersScrollWidth: number
+        filtersClientWidth: number
+        tableOverflowX: string
       } = await page.evaluate((): {
         viewportWidth: number
         documentScrollWidth: number
@@ -125,9 +134,17 @@ test.describe('FTB-032 coverage manifest', (): void => {
         regionRight: number
         regionClientWidth: number
         regionScrollWidth: number
+        rootOverflowX: string
+        filtersOverflowX: string
+        filtersScrollWidth: number
+        filtersClientWidth: number
+        tableOverflowX: string
       } => {
         const panelElement: HTMLElement = document.querySelector<HTMLElement>('[data-editor-section="coverage"]')!
+        const rootElement: HTMLElement = panelElement.querySelector<HTMLElement>('.coverage-manifest')!
+        const filtersElement: HTMLElement = panelElement.querySelector<HTMLElement>('.coverage-filters')!
         const regionElement: HTMLElement = panelElement.querySelector<HTMLElement>('.coverage-table-scroll')!
+        const tableElement: HTMLElement = panelElement.querySelector<HTMLElement>('.coverage-table')!
         const panelRect: DOMRect = panelElement.getBoundingClientRect()
         const regionRect: DOMRect = regionElement.getBoundingClientRect()
         return {
@@ -139,6 +156,11 @@ test.describe('FTB-032 coverage manifest', (): void => {
           regionRight: regionRect.right,
           regionClientWidth: regionElement.clientWidth,
           regionScrollWidth: regionElement.scrollWidth,
+          rootOverflowX: getComputedStyle(rootElement).overflowX,
+          filtersOverflowX: getComputedStyle(filtersElement).overflowX,
+          filtersScrollWidth: filtersElement.scrollWidth,
+          filtersClientWidth: filtersElement.clientWidth,
+          tableOverflowX: getComputedStyle(tableElement).overflowX,
         }
       })
       expect(layout.documentScrollWidth).toBeLessThanOrEqual(layout.viewportWidth)
@@ -147,6 +169,10 @@ test.describe('FTB-032 coverage manifest', (): void => {
       expect(layout.regionLeft).toBeGreaterThanOrEqual(layout.panelLeft)
       expect(layout.regionRight).toBeLessThanOrEqual(layout.panelRight + 1)
       expect(layout.regionScrollWidth).toBeGreaterThan(layout.regionClientWidth)
+      expect(['hidden', 'clip']).toContain(layout.rootOverflowX)
+      expect(layout.filtersScrollWidth).toBeLessThanOrEqual(layout.filtersClientWidth)
+      expect(layout.filtersOverflowX).toBe('visible')
+      expect(layout.tableOverflowX).toBe('visible')
 
       for (const control of [statusFilter, familyFilter, search, clear]) {
         const box: { x: number; y: number; width: number; height: number } | null = await control.boundingBox()
@@ -156,7 +182,7 @@ test.describe('FTB-032 coverage manifest', (): void => {
       }
 
       await root.evaluate((element: Element): void => { element.scrollIntoView({ block: 'start' }) })
-      await page.screenshot({ path: `test-results/ftb-032-coverage-${viewport.name}.png`, fullPage: false })
+      await captureAcceptanceScreenshot(page, { issue: 'FTB-032', viewport: viewport.name, mode: 'light', sourceIdentity: 'coverage-manifest-filtered-pagination' })
     })
   }
 })

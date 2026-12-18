@@ -31,16 +31,16 @@ test('actual AI profile applies an explicit model to every agent', () => {
   assert.equal(config.agent.luna56.model, 'opencode-go/qwen3.8-flash')
 })
 
-test('actual AI profile defaults to Luna and honors FTB_MCP_TEST_MODEL', () => {
+test('actual AI profile defaults to DeepSeek and honors an explicit Luna override', () => {
   const previous = process.env.FTB_MCP_TEST_MODEL
   try {
     delete process.env.FTB_MCP_TEST_MODEL
     const defaultConfig = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs' }))
-    assert.equal(defaultConfig.agent['actual-ai-orchestrator'].model, 'opencode-go/gpt-5.6-luna')
-    process.env.FTB_MCP_TEST_MODEL = 'opencode-go/deepseek-v4.1-flash'
+    assert.equal(defaultConfig.agent['actual-ai-orchestrator'].model, 'opencode-go/deepseek-v4.1-flash')
+    process.env.FTB_MCP_TEST_MODEL = 'opencode-go/gpt-5.6-luna'
     const selected = JSON.parse(actualAiConfigContent({ mcp: {} }, { guardPath: '/repo/guard.mjs' }))
-    assert.equal(selected.agent['actual-ai-orchestrator'].model, 'opencode-go/deepseek-v4.1-flash')
-    assert.equal(selected.agent.luna56.model, 'opencode-go/deepseek-v4.1-flash')
+    assert.equal(selected.agent['actual-ai-orchestrator'].model, 'opencode-go/gpt-5.6-luna')
+    assert.equal(selected.agent.luna56.model, 'opencode-go/gpt-5.6-luna')
   } finally {
     if (previous === undefined) delete process.env.FTB_MCP_TEST_MODEL
     else process.env.FTB_MCP_TEST_MODEL = previous

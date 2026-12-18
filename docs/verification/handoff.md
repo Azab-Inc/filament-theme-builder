@@ -5,6 +5,47 @@ the shared OpenCode handoff verifier. It does not reimplement the verifier; it
 resolves this repository's default paths, fails early with an actionable message,
 and forwards the stage plus checkpoint and checker to the shared script.
 
+## Scoped handoff
+
+Controllers can write a concise criteria file containing only stable check IDs
+and the assertions they cover. Command argv and cwd are always derived from the
+canonical plan:
+
+```json
+{
+  "version": 1,
+  "criteria": [
+    { "id": "checkpoint-contract", "assertions": ["contracts pass"], "checks": ["tooling"] }
+  ]
+}
+```
+
+```sh
+npm run verify:scoped -- --stage A --criteria-file .git/ftb-stage-a-criteria.json
+npm run verify:handoff -- --stage A --criteria-file .git/ftb-stage-a-criteria.json
+```
+
+The scoped command derives canonical argv/cwd from the criteria file, executes
+each selected check through the installed `record-execution.mjs`, and writes
+criteria-adjacent checkpoint, checker, and manifest files. The handoff command
+revalidates the criteria hash, generated checker identity, checkpoint identity,
+and real execution-record bindings before invoking the shared verifier. Use
+`--stage A`, `--stage B`, or `--stage C`; the stage is recorded and must match
+at handoff. No default controller/checkpoint files are read for scoped runs.
+Duplicate or unknown selections fail closed. Browser checks use semantic IDs such
+as `browser-topbar-relay`, never positional `browser-1` names.
+
+The supported criteria fields are `version: 1` and `criteria[]` entries with
+`id`, nonempty `assertions`, and nonempty canonical `checks`. Optional
+`supplementalEvidence[]` entries provide `criterionId`, `argv`, `cwd`, an
+`artifact` path, and `inputs` paths; the scoped runner pins their byte counts and
+SHA-256 hashes at recording and the shared verifier rechecks them.
+
+The padding catalog is generated from the builder source with
+`npm run padding:sync` and checked with `npm run padding:check`. The check runs
+in the staged pre-commit hook and the CI root-contract stage; it rejects symlink
+packaging and byte drift.
+
 ## Defaults
 
 | Purpose | Default |

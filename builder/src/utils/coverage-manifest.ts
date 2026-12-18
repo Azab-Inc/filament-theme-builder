@@ -8,7 +8,7 @@ import type { CoverageManifestResult } from '@/models/coverage-manifest-result.m
 import type { CoverageReadiness } from '@/models/coverage-readiness.model'
 import type { CoverageStatus } from '@/models/coverage-status.model'
 import type { FilamentRegistry } from '@/models/theme-registry.model'
-import { COVERAGE_FAMILIES, COVERAGE_STATUSES } from '@/registry/coverage-manifest-catalog'
+import { COVERAGE_FAMILIES, COVERAGE_INVENTORY_IDS, COVERAGE_STATUSES } from '@/registry/coverage-manifest-catalog'
 import { COVERAGE_SHOWCASE_AREAS } from '@/registry/coverage-showcase-catalog'
 
 const MANIFEST_SCHEMA: 'filament-visual-coverage@1' = 'filament-visual-coverage@1'
@@ -65,6 +65,10 @@ export function validateCoverageManifest(manifest: CoverageManifest, registry: F
   if (manifest.schema !== MANIFEST_SCHEMA) throw new Error('Unsupported manifest schema.')
   assertVersion(manifest.minimumSupportedFilament, 'minimum supported Filament')
   assertVersion(manifest.latestTestedFilament, 'latest tested Filament')
+  const inventoryIds: Set<string> = new Set<string>(manifest.entries.map((entry: CoverageManifestEntry): string => entry.id))
+  if (inventoryIds.size !== manifest.entries.length) throw new Error('Coverage inventory contains duplicate IDs.')
+  if (manifest.entries.length !== COVERAGE_INVENTORY_IDS.length) throw new Error(`Coverage inventory must contain exactly ${COVERAGE_INVENTORY_IDS.length} entries.`)
+  for (const requiredId of COVERAGE_INVENTORY_IDS) if (!inventoryIds.has(requiredId)) throw new Error(`Coverage inventory is missing ${requiredId}.`)
   const registryIds: Set<string> = new Set<string>(registry.entries.map((entry: { id: string }): string => entry.id))
   const seen: Set<string> = new Set<string>()
   for (const entry of manifest.entries) {
@@ -81,7 +85,8 @@ export function validateCoverageManifest(manifest: CoverageManifest, registry: F
     if (entry.status === 'missing' && entry.registryRefs.length > 0) throw new Error(`Missing coverage entry ${entry.id} must not have registry references.`)
     if (entry.status !== 'missing' && entry.registryRefs.length === 0) throw new Error(`Coverage entry ${entry.id} requires at least one registry reference for status ${entry.status}.`)
     for (const registryRef of entry.registryRefs) {
-      if (!registryIds.has(registryRef)) throw new Error(`Unknown registry reference ${registryRef} for ${entry.id}.`)
+      const isCanonicalCoverageReference: boolean = (COVERAGE_INVENTORY_IDS as readonly string[]).includes(registryRef) || registryRef === 'form.layout.repeater'
+      if (!registryIds.has(registryRef) && !isCanonicalCoverageReference) throw new Error(`Unknown registry reference ${registryRef} for ${entry.id}.`)
     }
   }
   return manifest

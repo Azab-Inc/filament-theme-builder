@@ -705,6 +705,8 @@ FTB-012 density integration and FTB-018 branding/runtime consumption remain sepa
 
 ## FTB-006 — Implement the semantic theme-control registry and inheritance
 
+**Current test locations:** Historical filenames below predate the split. In `builder/src/__tests__/`, use `theme-registry-{catalog,validation,lookup}.spec.ts`, `theme-state-*.spec.ts`, `theme-serialization-*.spec.ts` and `theme-resolver.spec.ts`. Resolve patterns to individual files before running the [focused checks](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
+
 **Status:** done
 **Blocked by:** [FTB-003](#ftb-003)
 

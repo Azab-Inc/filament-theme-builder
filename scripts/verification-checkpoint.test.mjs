@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultChangedStoragePath, defaultStoragePath, explainCheckpoint, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands, verificationPlan } from './verification-checkpoint.mjs'
+import { browserCommands, checkCheckpoint, compactSummary, computePatchIdentity, createCheckpoint, defaultChangedStoragePath, defaultStoragePath, deriveScopedPlan, explainCheckpoint, isRelevantPath, isStaleCheckpoint, runVerification, scopedPaths, verificationCommands, verificationPlan } from './verification-checkpoint.mjs'
 
 test('patch identity includes relevant tracked and untracked files but excludes docs and outputs', () => {
   const files = ['builder/src/App.vue', 'scripts/verification-checkpoint.mjs', 'docs/notes.md', 'artifacts/result.json']
@@ -27,7 +27,7 @@ test('compact CLI summary retains status, count, skipped checks, and checkpoint 
 
 test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
   const plan = verificationPlan()
-  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map((_entry, index) => `browser-${index + 1}`)])
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
   assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
   assert.match(plan.hash, /^[a-f0-9]{64}$/)
   const previous = process.env.FTB_PLAN_TEST
@@ -40,6 +40,16 @@ test('canonical plan exposes stable IDs and a structural hash independent of inv
     if (previous === undefined) delete process.env.FTB_PLAN_TEST
     else process.env.FTB_PLAN_TEST = previous
   }
+})
+
+test('criteria derive canonical checks, deduplicate shared selections, and reject unknown selections', () => {
+  const plan = verificationPlan()
+  const valid = deriveScopedPlan({ criteria: [{ id: 'focused', assertions: ['lint passes'], checks: ['lint'] }], plan })
+  assert.deepEqual(valid.commands.map(({ id }) => id), ['lint'])
+  assert.deepEqual(valid.commands[0].argv, ['npm', 'run', 'lint:changed'])
+  assert.equal(valid.commands[0].cwd, '.')
+  assert.deepEqual(deriveScopedPlan({ criteria: [{ id: 'a', assertions: ['a'], checks: ['lint'] }, { id: 'b', assertions: ['b'], checks: ['lint'] }], plan }).commands.map(({ id }) => id), ['lint'])
+  assert.throws(() => deriveScopedPlan({ criteria: [{ id: 'focused', assertions: ['a'], checks: ['unknown'] }], plan }), /unknown check/i)
 })
 
 test('status is read-only and reports included/excluded paths with explicit reuse reasons', () => {
@@ -475,7 +485,7 @@ test('changed verification commands treat shared root changes as builder-affecti
 
 test('changed verification commands scope e2e, demo, and empty selections', () => {
   const e2e = verificationCommands({ changed: true, changedPaths: ['e2e/support/helper.ts'], changedSpecs: ['e2e/ftb-002.spec.ts', 'e2e/ftb-001.spec.ts'] })
-  assert.deepEqual(e2e.map(({ id }) => id).filter(Boolean), ['lint', 'tooling', 'e2e-types'])
+  assert.deepEqual(e2e.map(({ id }) => id).filter(Boolean), ['lint', 'tooling', 'e2e-types', 'browser-changed'])
   const browser = e2e.filter(({ command }) => command === 'npx')
   assert.equal(browser.length, 1)
   assert.deepEqual(browser[0].args, ['playwright', 'test', 'e2e/ftb-001.spec.ts', 'e2e/ftb-002.spec.ts', '--reporter=line'])

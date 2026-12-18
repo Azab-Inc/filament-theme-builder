@@ -13,7 +13,17 @@ that evidence distinct from actual AI-client acceptance.
 
 Before any step that launches a model, ask through OpenCode's `question` tool
 which model to use and set `FTB_MCP_TEST_MODEL`. Follow
-[MCP test model selection](./mcp-test-model-selection.md); do not assume Luna.
+[MCP test model selection](./mcp-test-model-selection.md). The launcher starts
+with DeepSeek V4.1 Flash 1214, retries only bounded transient failures, and
+falls back to Luna 5.6 for unavailable access or exhausted transient retries.
+It never retries deterministic failures or replays after an observed side
+effect. Paid opt-in, explicit overrides/spend caps, and acceptance/repair
+budgets remain separate.
+
+The preauthorized default removes a repeated approval prompt only for the
+already-approved, non-paid execution path selected by the controller. It never
+authorizes a paid model launch; paid actual-client runs still require explicit
+user opt-in, with their own model and spend decisions.
 
 1. Start the development stack and confirm the demo is reachable.
 2. Run `npm run check:mcp`.

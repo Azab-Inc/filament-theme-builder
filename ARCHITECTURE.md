@@ -70,6 +70,10 @@ still separate operational tickets and are not implied by this foundation.
 - **Bridge:** `builder/` owns the editor and iframe preview bridge; the demo
   adapter is `demo/resources/views/filament/preview-bridge.blade.php`, while
   browser checks live under `e2e/` and use the existing Playwright clients.
+- **Editor navigation:** FTB-050 and FTB-032 share the independent expected
+  navigation fixture at `e2e/support/editor-navigation-fixture.ts`. It owns the
+  order, labels, keyboard endpoints, and tab/tabpanel ARIA assertions without
+  coupling either feature's browser flow to the other.
 - **MCP theme dataflow:** local MCP tools enter through `demo/app/Mcp/`, validate
   pairing/session/operation inputs, and hand canonical theme documents to the
   builder relay. The builder import validator and the iframe preview validator

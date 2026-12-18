@@ -17,12 +17,16 @@ export const rootContractTestFiles = [
   'scripts/jenkins-contract.test.mjs',
   'scripts/repair-budget.test.mjs',
   'scripts/actual-ai-task-guard.test.mjs',
+  'scripts/actual-ai-launch-policy.test.mjs',
   'scripts/actual-ai-task-plugin.test.mjs',
   'scripts/compose-node-ownership.test.mjs',
   'builder/scripts/prepare-build-output.test.mjs',
   'scripts/root-contracts.test.mjs',
   'scripts/opencode-mcp-profile.test.mjs',
   'scripts/runtime-diagnostics.test.mjs',
+  'scripts/coverage-check.test.mjs',
+  'scripts/check-padding-catalog-parity.test.mjs',
+  'scripts/run-unit-tests.test.mjs',
   'scripts/branding-preview-payload.test.mjs',
 ]
 export const paidVerificationFiles = ['e2e/ftb-055-actual-ai.spec.ts']

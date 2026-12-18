@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 
 import { builderBaseUrl, previewUrl } from './urls'
+import { assertEditorNavigationFixture } from './support/editor-navigation-fixture'
 
 const viewports = [
   { name: 'desktop', width: 1280, height: 900 },
@@ -102,7 +103,7 @@ test.describe('FTB-050 promoted editor navigation', () => {
     for (const mode of ['Sidebar', 'Top navigation']) {
       await page.getByRole('radio', { name: mode }).check()
       await expect(page.locator('[role="tablist"]')).toBeVisible()
-      await expect(page.getByRole('tab')).toHaveCount(6)
+      await assertEditorNavigationFixture(page, mode === 'Sidebar' ? 'sidebar' : 'topNavigation')
 
       const audit = await page.locator('body').evaluate((body) => {
         const elements = Array.from(body.querySelectorAll<HTMLElement>('*'))

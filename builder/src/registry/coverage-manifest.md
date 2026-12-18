@@ -101,23 +101,23 @@ readiness gate.
 | `table.grouping` | tables | missing | none | `showcase.tables` | No registry entry for grouped table headers/rows. |
 | `table.reordering` | tables | missing | none | `showcase.tables` | No registry entry for table reordering or dragging state. |
 | `table.stacked-mobile` | tables | missing | none | `showcase.tables` | No registry entry for stacked-on-mobile tables. |
-| `action.button` | actions | partial | `action.button`, `button.primary`, `button.secondary` | `showcase.actions`, `showcase.forms` | Registry covers base button/primary/secondary selectors and color controls; many color, size, icon-only, link, variant, and state combinations remain incomplete. |
+| `action.button` | actions | partial | `action.button` | `showcase.actions`, `showcase.forms` | Registry covers the base button selector and color controls; many color, size, icon-only, link, variant, and state combinations remain incomplete. |
 | `action.link` | actions | missing | none | `showcase.actions` | No registry entry for link action variants or states. |
 | `action.icon-button` | actions | missing | none | `showcase.actions` | No registry entry for icon-only action buttons. |
 | `action.badge` | actions | missing | none | `showcase.actions`, `showcase.notifications` | No registry entry for badge variants, icon/delete options, or states. |
 | `action.group` | actions | partial | `action.group` | `showcase.actions` | Registry covers the action group selector only; alignment, wrapped, sticky, vertical variants, and controls are incomplete. |
 | `action.dropdown` | actions | missing | none | `showcase.actions`, `showcase.navigation` | No dedicated registry entry for dropdown containers or open/closed states. |
-| `action.modal` | actions | partial | `modal.window`, `modal.heading`, `modal.content`, `modal.footer` | `showcase.actions` | Registry has four modal sub-part entries; widths, slide-over, sticky regions, states, and complete controls remain incomplete. |
-| `action.confirmation` | actions | partial | `modal.window`, `modal.heading`, `modal.content`, `modal.footer` | `showcase.actions` | Registry has modal sub-parts but no dedicated confirmation variant or complete state coverage. |
+| `action.modal` | actions | partial | `modal.window` | `showcase.actions` | Registry has the modal entry; widths, slide-over, sticky regions, states, and complete controls remain incomplete. |
+| `action.confirmation` | actions | partial | `modal.window` | `showcase.actions` | Registry has the modal entry but no dedicated confirmation variant or complete state coverage. |
 | `action.form` | actions | missing | none | `showcase.actions`, `showcase.forms` | No registry entry for form-in-modal actions or submitting state. |
 | `notification.container` | notifications | partial | `notification.container` | `showcase.notifications`, `showcase.states` | Registry covers the container selector and color control; position variants and complete state verification remain incomplete. |
-| `notification.item` | notifications | partial | `notification.item`, `notification.success.item` | `showcase.notifications`, `showcase.states` | Registry covers item/success selectors and controls; danger/warning/info, icon/action/date variants, and all states remain incomplete. |
+| `notification.item` | notifications | partial | `notification.item` | `showcase.notifications`, `showcase.states` | Registry covers the item selector and controls; danger/warning/info, icon/action/date variants, and all states remain incomplete. |
 | `notification.database` | notifications | missing | none | `showcase.notifications` | No registry entry for database notification surfaces or unread/read states. |
 | `notification.inline` | notifications | missing | none | `showcase.notifications` | No registry entry for inline notification surfaces. |
 | `support.avatar` | support | missing | none | `showcase.navigation`, `showcase.infolists` | No registry entry for avatar surfaces or circular/size variants. |
 | `support.badge` | support | missing | none | `showcase.actions`, `showcase.notifications` | No registry entry for semantic badge surfaces despite a partial spec classification. |
 | `support.breadcrumbs` | support | missing | none | `showcase.navigation` | No registry entry for breadcrumbs or direction variants. |
-| `support.button` | support | partial | `action.button`, `button.primary`, `button.secondary` | `showcase.actions`, `showcase.forms` | Semantic button surface reuses the partial action-button registry entries; complete sizes and states remain missing. |
+| `support.button` | support | partial | `action.button` | `showcase.actions`, `showcase.forms` | Semantic button surface reuses the partial action-button registry entry; complete sizes and states remain missing. |
 | `support.callout` | support | partial | `form.layout.callout` | `showcase.forms`, `showcase.actions` | Registry covers the shared callout selector only; color/icon/footer variants and controls remain incomplete. |
 | `support.dropdown` | support | missing | none | `showcase.actions`, `showcase.navigation` | No dedicated registry entry for dropdown surfaces or open/closed states. |
 | `support.empty-state` | support | partial | `form.layout.empty-state` | `showcase.forms`, `showcase.states` | Registry covers shared empty-state selectors only; contained/compact/color variants and controls remain incomplete. |
@@ -125,24 +125,24 @@ readiness gate.
 | `support.grid` | support | partial | `form.layout.grid` | `showcase.forms` | Registry covers one shared grid selector only; direction/responsive variants and controls remain incomplete. |
 | `support.icon-button` | support | missing | none | `showcase.actions` | No registry entry for icon-button surfaces. |
 | `support.icon` | support | missing | none | `showcase.forms`, `showcase.infolists`, `showcase.navigation` | No registry entry for icon primitives or size/color variants. |
-| `support.input` | support | partial | `form.control.text`, `form.product-name` | `showcase.forms` | Registry covers some text-input selectors; the `.fi-input-wrp` root, prefix/suffix/inline variants, and states remain incomplete. |
+| `support.input` | support | partial | `form.control.text` | `showcase.forms` | Registry covers some text-input selectors; the `.fi-input-wrp` root, prefix/suffix/inline variants, and states remain incomplete. |
 | `support.link` | support | missing | none | `showcase.actions` | No registry entry for link primitives or variants. |
 | `support.loading-indicator` | support | missing | none | `showcase.tables`, `showcase.actions` | No registry entry for loading indicator surfaces. |
 | `support.loading-section` | support | missing | none | `showcase.tables`, `showcase.actions` | No registry entry for loading section surfaces. |
-| `support.modal` | support | partial | `modal.window`, `modal.heading`, `modal.content`, `modal.footer` | `showcase.actions` | Shared modal sub-parts are registered, but complete modal variants, states, and controls remain incomplete. |
+| `support.modal` | support | partial | `modal.window` | `showcase.actions` | The shared modal entry is registered, but complete modal variants, states, and controls remain incomplete. |
 | `support.pagination` | support | missing | none | `showcase.tables` | No registry entry for pagination primitives or states. |
 | `support.section` | support | partial | `form.section` | `showcase.forms`, `showcase.infolists` | Shared section entry covers only heading/description selectors; root variants, collapsed state, and controls remain incomplete. |
 | `support.tabs` | support | partial | `form.layout.tabs` | `showcase.forms` | Registry covers tab-label selectors only; contained/vertical variants, active state, and controls remain incomplete. |
 | `support.toggle` | support | partial | `form.control.toggle` | `showcase.forms` | Shared toggle entry covers selectors and color control; on/off/disabled states and complete variant verification remain incomplete. |
 | `support.tooltip` | support | missing | none | `showcase.actions`, `showcase.navigation` | No registry entry for tooltip surfaces or visible state. |
 | `panel.body` | panel | missing | none | `phase-1`, `showcase.navigation` | No registry entry for body layout/topbar/sidebar variants or light/dark states. |
-| `navigation.sidebar` | panel | partial | `navigation.sidebar`, `navigation.sidebar-label`, `navigation.sidebar.group-label` | `showcase.navigation` | Registry has sidebar root, label, and group-label selectors; grouped/collapsible/active-child/badge variants and states remain incomplete. |
+| `navigation.sidebar` | panel | partial | `navigation.sidebar` | `showcase.navigation` | Registry has the sidebar root selector; grouped/collapsible/active-child/badge variants and states remain incomplete. |
 | `navigation.sidebar-badge` | panel | partial | `navigation.sidebar-badge` | `showcase.navigation` | Registry covers the sidebar badge container selector only; color variants and controls remain incomplete. |
-| `navigation.topbar` | panel | partial | `navigation.topbar`, `navigation.topbar.navigation-text` | `showcase.navigation`, `phase-1` | Registry covers topbar root/text selectors only; groups, start/end, active/hover, and controls remain incomplete. |
-| `navigation.user-menu` | panel | partial | `navigation.profile-menu` | `showcase.navigation` | Mapped to the registry profile-menu entry; trigger/item selectors exist but the user-menu surface and open state are incomplete. |
-| `navigation.tenant-menu` | panel | partial | `navigation.tenant-switcher` | `showcase.navigation` | Mapped to the presentation-only tenant-switcher entry; no real tenancy, open state, or complete controls are covered. |
+| `navigation.topbar` | panel | partial | `navigation.topbar` | `showcase.navigation`, `phase-1` | Registry covers the topbar root selector; groups, start/end, active/hover, and controls remain incomplete. |
+| `navigation.user-menu` | panel | partial | `navigation.profile-menu` | `showcase.navigation` | The navigation.profile capability shares this trigger/item surface; the user-menu open state remains incomplete. |
+| `navigation.tenant-menu` | panel | partial | `navigation.tenant-switcher` | `showcase.navigation` | No real tenancy, open state, or complete controls are covered. |
 | `navigation.theme-switcher` | panel | missing | none | `showcase.navigation` | No registry entry for theme switcher surfaces or light/dark/system states. |
-| `navigation.global-search` | panel | partial | `navigation.global-search`, `navigation.global-search.result-heading`, `navigation.global-search.result-details`, `navigation.global-search.result-detail-label`, `navigation.global-search.result-detail-value` | `showcase.navigation` | Registry covers search input and result sub-part selectors; groups, actions, no-results, loading/empty/open states, and controls remain incomplete. |
+| `navigation.global-search` | panel | partial | `navigation.global-search` | `showcase.navigation` | Registry covers the search input; groups, actions, no-results, loading/empty/open states, and controls remain incomplete. |
 | `navigation.login` | panel | partial | `navigation.login` | `showcase.navigation` | Registry covers simple header selectors and a color control; login layout, invalid state, and complete controls remain incomplete. |
 | `navigation.auth.simple` | panel | partial | `navigation.login` | `showcase.navigation` | Only simple header selectors are registered; register/reset/verification/profile flows and states are incomplete. |
 | `page.header` | panel | missing | none | `showcase.navigation`, `phase-1` | No registry entry for page header layouts or actions. |

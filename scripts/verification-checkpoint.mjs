@@ -84,7 +84,7 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
     const previous = existing?.commands?.[index]
     const scopedIdentity = typeof entry.scope === 'string' && entry.scope !== 'global'
     if (resume && (currentIdentity === patchIdentity || scopedIdentity) && isReusable(previous, metadata, storagePath, entry)) {
-      results.push(previous)
+      results.push({ ...previous, id: entry.id, reused: true })
       skipped.push(index)
       continue
     }
@@ -112,7 +112,7 @@ function commandMetadata(entry, patchIdentity, context = {}) {
   const environmentFingerprint = hash(JSON.stringify(Object.entries(effectiveEnvironment).filter(([name]) => !orchestrationEnvironmentNames.has(name)).sort(([left], [right]) => left.localeCompare(right)).map(([name, value]) => [name, hash(normalizeEnvironmentValue(name, String(value), entry.cwd))])))
   const runtime = { node: process.version, execPath: process.execPath, platform: process.platform, arch: process.arch }
   const inputFingerprint = computeInputFingerprint(entry, patchIdentity, context)
-  return { argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, scope: entry.scope ?? 'global', scopeVersion, inputFingerprint, fingerprint: hash(JSON.stringify({ inputFingerprint, argv, cwd: entry.cwd, environmentFingerprint, runtime, scopeVersion })) }
+  return { id: entry.id, argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, scope: entry.scope ?? 'global', scopeVersion, inputFingerprint, fingerprint: hash(JSON.stringify({ inputFingerprint, argv, cwd: entry.cwd, environmentFingerprint, runtime, scopeVersion })) }
 }
 
 function computeInputFingerprint(entry, patchIdentity, { cwd = repositoryRoot, base } = {}) {
@@ -132,10 +132,7 @@ export function scopedPaths(cwd, base, scope) {
 }
 
 function normalizeEnvironmentValue(name, value, cwd) {
-  if (name !== 'PATH') return value
-  const root = resolve(repositoryRoot, cwd)
-  const generatedPathEntries = new Set([resolve(repositoryRoot, 'node_modules/.bin'), resolve(repositoryRoot, 'builder/node_modules/.bin'), resolve(root, 'node_modules/.bin')])
-  return value.split(':').filter((entry) => !generatedPathEntries.has(entry)).join(':')
+  return value
 }
 
 function safeEnvironment(overrides = {}) {
@@ -146,6 +143,7 @@ function safeEnvironment(overrides = {}) {
 }
 
 function executeCommand(entry, runner, storagePath, index, metadata) {
+  const started = process.hrtime.bigint()
   if (runner === execFileSync) return executeRealCommand(entry, storagePath, index, metadata)
   let exit = 0
   let signal
@@ -162,13 +160,14 @@ function executeCommand(entry, runner, storagePath, index, metadata) {
     output = [error?.stdout, error?.stderr].filter(Boolean).map((value) => value.toString()).join('\n')
   }
   const artifact = writeOutputArtifact(storagePath, index, output)
-  return { ...metadata, exit, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
+  return { ...metadata, exit, durationMs: Number(process.hrtime.bigint() - started) / 1e6, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
 }
 
 function executeRealCommand(entry, storagePath, index, metadata) {
+  const started = process.hrtime.bigint()
   if (!storagePath) {
     try { execFileSync(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } }); return { ...metadata, exit: 0 } }
-    catch (error) { const signal = error?.signal; return { ...metadata, exit: typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1, ...(signal ? { signal } : {}) } }
+    catch (error) { const signal = error?.signal; return { ...metadata, exit: typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1, durationMs: Number(process.hrtime.bigint() - started) / 1e6, ...(signal ? { signal } : {}) } }
   }
   const directory = storagePath ? dirname(storagePath) : undefined
   if (directory) mkdirSync(directory, { recursive: true })
@@ -195,7 +194,7 @@ function executeRealCommand(entry, storagePath, index, metadata) {
   if (stderrPath) unlinkSync(stderrPath)
   if (statusPath && existsSync(statusPath)) unlinkSync(statusPath)
   const artifact = writeOutputArtifact(storagePath, index, stdout, stderr)
-  return { ...metadata, exit, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
+  return { ...metadata, exit, durationMs: Number(process.hrtime.bigint() - started) / 1e6, ...(signal ? { signal } : {}), ...(artifact ? { outputArtifact: artifact.path, outputHash: artifact.hash, outputBytes: artifact.bytes } : {}) }
 }
 
 export function reuseDecision(previous, metadata, storagePath, entry) {
@@ -331,9 +330,8 @@ function fullVerificationCommands() {
     { id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
     { id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
     { id: 'php', command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' },
-    ...browserCommands().map((entry, index) => ({
+    ...browserCommands().map((entry) => ({
       ...entry,
-      id: `browser-${index + 1}`,
       scope: 'browser',
       resumeReusable: true,
     })),
@@ -379,33 +377,65 @@ export function verificationPlan() {
   return { version: verificationPlanVersion, checks, hash: hash(JSON.stringify({ version: verificationPlanVersion, checks })) }
 }
 
+export function deriveScopedPlan({ criteria, plan = verificationPlan() } = {}) {
+  if (!Array.isArray(criteria) || criteria.length === 0) throw new Error('criteria must be a non-empty array')
+  const canonicalIds = new Set(plan.checks.map((check) => check.id))
+  const canonical = new Map(verificationCommands().map((check) => [check.id, check]))
+  const criterionIds = new Set()
+  const checkIds = new Set()
+  const normalized = []
+  for (const criterion of criteria) {
+    if (typeof criterion?.id !== 'string' || criterion.id.trim() === '') throw new Error('criterion ID is required')
+    if (criterionIds.has(criterion.id)) throw new Error(`duplicate criterion "${criterion.id}"`)
+    if (!Array.isArray(criterion.assertions) || criterion.assertions.length === 0 || criterion.assertions.some((assertion) => typeof assertion !== 'string' || assertion.trim() === '')) throw new Error(`criterion "${criterion.id}" assertions are required`)
+    if (!Array.isArray(criterion.checks) || criterion.checks.length === 0) throw new Error(`criterion "${criterion.id}" checks are required`)
+    criterionIds.add(criterion.id)
+    const checks = []
+    for (const id of criterion.checks) {
+      if (typeof id !== 'string' || !canonicalIds.has(id) || !canonical.has(id)) throw new Error(`unknown check "${String(id)}"`)
+      checkIds.add(id)
+      checks.push(id)
+    }
+    normalized.push({ id: criterion.id, assertions: [...criterion.assertions], checks })
+  }
+  const commandIds = [...checkIds]
+  return { version: 1, criteria: normalized, commands: commandIds.map((id) => ({ ...canonical.get(id), argv: [canonical.get(id).command, ...canonical.get(id).args] })), criteriaMap: Object.fromEntries(normalized.map(({ id, checks }) => [id, checks])) }
+}
+
+export function readCriteriaFile(path) {
+  const document = JSON.parse(readFileSync(path, 'utf8'))
+  if (document?.version !== 1) throw new Error('criteria file version must be 1')
+  return deriveScopedPlan({ criteria: document.criteria })
+}
+
 export function browserCommands({ changedSpecs = null } = {}) {
   const env = { COMPOSE_E2E: '1' }
   if (changedSpecs !== null) {
     const specs = [...new Set(changedSpecs.filter(isE2eSpec))].sort()
-    return specs.length === 0 ? [] : [{ command: 'npx', args: ['playwright', 'test', ...specs, '--reporter=line'], cwd: '.', env, resumeReusable: false }]
+    return specs.length === 0 ? [] : [{ id: 'browser-changed', command: 'npx', args: ['playwright', 'test', ...specs, '--reporter=line'], cwd: '.', env, resumeReusable: false }]
   }
-  return [
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-031-contrast-guidance.spec.ts', 'e2e/ftb-031-contrast-guidance-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-a.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-b.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-c.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-forms.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-layouts.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-navigation.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-surfaces.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-target-mcp.spec.ts', 'e2e/ftb-056-text-target-mcp-operations.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-020-theme-presets.spec.ts', 'e2e/tools-menu-style.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-023-custom-css.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+  const checks = [
+    { id: 'browser-coverage-manifest', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-editor-layout', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-bridge-inspector', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-demo-tables', command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-density-native', command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-contrast-guidance', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-031-contrast-guidance.spec.ts', 'e2e/ftb-031-contrast-guidance-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-density-mcp', command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-topbar-relay', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-editors-a', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-a.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-editors-b', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-b.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-editors-c', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-c.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-forms', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-forms.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-layouts', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-layouts.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-navigation', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-navigation.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-surfaces', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-surfaces.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-text-mcp', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-target-mcp.spec.ts', 'e2e/ftb-056-text-target-mcp-operations.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-theme-presets', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-020-theme-presets.spec.ts', 'e2e/tools-menu-style.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-custom-css', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-023-custom-css.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-theme-sharing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
+  return checks
 }
 
 export function checkCheckpoint(options = {}) {
@@ -447,6 +477,7 @@ export function compactSummary(evidence, storagePath) {
     status: evidence.completed ? 'passed' : evidence.stale ? 'stale' : 'failed',
     count: evidence.commands.length,
     skipped: evidence.skipped.length,
+    ...(evidence.commands.some((command) => command.id) ? { checks: evidence.commands.map((command) => ({ id: command.id, status: command.exit === 0 ? (command.reused ? 'reused' : 'passed') : 'failed', durationMs: command.durationMs, ...(command.exit === 0 ? {} : { exit: command.exit }), ...(command.outputArtifact ? { artifact: command.outputArtifact } : {}) })) } : {}),
     artifactPath: storagePath,
   }
 }
@@ -458,7 +489,27 @@ function gitNames(args, cwd = repositoryRoot) {
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const mode = process.argv[2] ?? 'run'
   const changedRequested = process.argv.includes('--changed')
-  if (changedRequested) {
+  const criteriaArgument = process.argv.find((argument) => argument === '--criteria-file')
+  const criteriaPathArgument = criteriaArgument ? process.argv[process.argv.indexOf(criteriaArgument) + 1] : undefined
+  if (criteriaArgument && (!criteriaPathArgument || criteriaPathArgument.startsWith('--'))) {
+    console.error('verification-checkpoint: --criteria-file requires a path')
+    process.exitCode = 2
+  } else if (criteriaArgument) {
+    try {
+      const scoped = readCriteriaFile(resolve(repositoryRoot, criteriaPathArgument))
+      const storagePath = resolve(repositoryRoot, '.git/ftb-verification-checkpoint-scoped.json')
+      const base = gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
+      const initial = { base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }
+      const decisionArgument = process.argv.find((argument) => argument.startsWith('--repair-decision='))
+      const evidence = runVerification({ patchIdentity: initial.patchIdentity, currentPatchIdentity: () => computeWorkingIdentity({ cwd: repositoryRoot, base }), commands: scoped.commands, storagePath, resume: process.argv.includes('--resume'), base, repairDecision: decisionArgument?.slice('--repair-decision='.length) ?? '' })
+      const final = { ...initial, ...evidence, scope: { criteriaFile: criteriaPathArgument, criteria: scoped.criteria } }
+      console.log(process.argv.includes('--json') ? JSON.stringify(final, null, 2) : JSON.stringify(compactSummary(evidence, storagePath)))
+      process.exitCode = evidence.stale ? 2 : evidence.commands.at(-1)?.exit ?? 0
+    } catch (error) {
+      console.error(`verification-checkpoint: ${error instanceof Error ? error.message : String(error)}`)
+      process.exitCode = 2
+    }
+  } else if (changedRequested) {
     const storagePath = defaultChangedStoragePath(repositoryRoot)
     const base = process.env.FTB_BASE_REF || gitNames(['rev-parse', 'HEAD'], repositoryRoot)[0]
     const initial = { base, patchIdentity: computeWorkingIdentity({ cwd: repositoryRoot, base }) }

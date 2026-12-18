@@ -1,6 +1,8 @@
 import { pathToFileURL } from 'node:url'
+import { globSync } from 'node:fs'
 import { browserCommands } from './verification-checkpoint.mjs'
 import { changedE2eSpecFiles, isE2eSpec } from './changed-e2e-specs.mjs'
+import { actualAiSpecRegistry } from './actual-ai-task-guard.mjs'
 
 export function browserCommandSpecFiles(commands = browserCommands()) {
   return new Set(commands.flatMap(({ args }) => args).filter((arg) => typeof arg === 'string' && isE2eSpec(arg)))
@@ -11,18 +13,24 @@ export function findUnwiredSpecs({ specs, commands = browserCommands() }) {
   return [...new Set(specs)].filter((spec) => isE2eSpec(spec) && !referenced.has(spec)).sort()
 }
 
-export function checkE2eWiring({ specs = changedE2eSpecFiles(), commands = browserCommands() } = {}) {
+export function checkE2eWiring({ specs = changedE2eSpecFiles(), allActualAiSpecs, commands = browserCommands() } = {}) {
   const missing = findUnwiredSpecs({ specs, commands })
-  return { ok: missing.length === 0, changed: [...new Set(specs)].sort(), missing, reason: missing.length === 0 ? 'ok' : 'unwired_e2e_specs' }
+  const actualAiSpecs = [...new Set((allActualAiSpecs ?? []).filter((spec) => spec.endsWith('-actual-ai.spec.ts')))].sort()
+  const registryEntries = Object.entries(actualAiSpecRegistry)
+  const duplicateScenarioIds = registryEntries.map(([, scenarioId]) => scenarioId).filter((scenarioId, index, values) => values.indexOf(scenarioId) !== index)
+  const unknownActualAiSpecs = actualAiSpecs.filter((spec) => !(spec in actualAiSpecRegistry))
+  const actualAiWiringErrors = [...new Set([...duplicateScenarioIds.map((id) => `duplicate scenario: ${id}`), ...unknownActualAiSpecs.map((spec) => `unknown actual-AI spec: ${spec}`)])]
+  return { ok: missing.length === 0 && actualAiWiringErrors.length === 0, changed: [...new Set(specs)].sort(), missing, ...(actualAiSpecs.length > 0 || actualAiWiringErrors.length > 0 ? { actualAiSpecs, actualAiWiringErrors } : {}), reason: missing.length === 0 && actualAiWiringErrors.length === 0 ? 'ok' : missing.length > 0 ? 'unwired_e2e_specs' : 'actual_ai_registry_invalid' }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = checkE2eWiring()
+  const result = checkE2eWiring({ allActualAiSpecs: globSync('e2e/**/*-actual-ai.spec.ts') })
   if (result.ok) {
-    console.log(`E2E wiring check passed: ${result.changed.length} changed/new spec file(s) are referenced by browserCommands().`)
+    console.log(`E2E wiring check passed: ${result.changed.length} changed/new spec file(s) and ${(result.actualAiSpecs ?? []).length} actual-AI spec(s) are wired.`)
   } else {
     console.error('E2E wiring check failed: changed/new spec files are missing from browserCommands() in scripts/verification-checkpoint.mjs.')
     for (const spec of result.missing) console.error(`- ${spec}`)
+    for (const error of result.actualAiWiringErrors) console.error(`- ${error}`)
     process.exitCode = 1
   }
 }

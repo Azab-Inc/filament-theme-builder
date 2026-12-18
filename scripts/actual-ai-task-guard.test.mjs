@@ -6,6 +6,16 @@ import test from 'node:test'
 
 const { reserveTaskAttempt } = await import('./actual-ai-task-guard.mjs')
 const { default: plugin } = await import('./actual-ai-task-plugin.mjs')
+const { actualAiModels, nextActualAiAttempt, resolveActualAiPolicy, sanitizeActualAiAttempt } = await import('./actual-ai-launch-policy.mjs')
+
+test('launch policy retries only transient failures, then falls back without replaying side effects', () => {
+  const policy = resolveActualAiPolicy({ catalogModels: [actualAiModels.deepseek, actualAiModels.luna] })
+  const attempts = [{ model: policy.initialModel }, { model: policy.initialModel }, { model: policy.initialModel }, { model: policy.initialModel }]
+  assert.equal(nextActualAiAttempt({ policy, attempts, failure: 'timeout' }).action, 'fallback')
+  assert.equal(nextActualAiAttempt({ policy, attempts: [{ model: policy.initialModel }], failure: 'invalid_prompt' }).reason, 'deterministic_failure')
+  assert.equal(nextActualAiAttempt({ policy, attempts: [{ model: policy.initialModel }], failure: 'timeout', sideEffect: true }).reason, 'side_effect_observed')
+  assert.deepEqual(sanitizeActualAiAttempt({ requestedModel: policy.requestedModel, catalogModel: policy.catalogModel, observedModel: undefined, failure: 'token=secret' }), { requestedModel: policy.requestedModel, catalogModel: policy.catalogModel, observedModel: 'unknown', failure: 'token_secret', sideEffect: false })
+})
 
 test('OpenCode plugin exposes hooks and blocks reworded dispatches for the same goal', async () => {
   const root = mkdtempSync(join(tmpdir(), 'ftb-task-plugin-'))

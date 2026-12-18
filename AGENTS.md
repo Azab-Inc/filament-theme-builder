@@ -43,13 +43,9 @@ Treat light and dark mode values as independent theme-context values with inheri
 
 ### Demo-first implementation gate
 
-Feature sequencing and gate status are maintained in [TICKETS.md](./TICKETS.md) and [implementation-order.md](./implementation-order.md); consult those authoritative records before planning feature work. Preserve TDD and Playwright requirements above for all feature work.
+Feature sequencing, capability inventory, and gate status are maintained in [TICKETS.md](./TICKETS.md) and [implementation-order.md](./implementation-order.md); consult those authoritative records before planning feature work. Preserve TDD and Playwright requirements above for all feature work.
 
-MCP capability navigation starts at the [capability inventory](./docs/ai-operability/demo-showcase-capability-inventory.md), which links product capabilities to their tools and acceptance evidence. Validate the project MCP configuration with `npm run check:mcp`; actual AI-client verification follows [docs/ai-operability/actual-client-verification.md](./docs/ai-operability/actual-client-verification.md). Before running an actual MCP test that launches a model, ask through OpenCode's `question` tool and follow [MCP test model selection](./docs/ai-operability/mcp-test-model-selection.md); do not assume Luna.
-
-For MCP dataflow and reviewer acceptance boundaries, use the project-local [architecture and handoff pointer](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
-
-For a fast changed-code gate run `npm run lint:changed`; for a fast scoped local gate run `npm run verify:changed` (it selects changed builder/e2e/demo checks and writes `.git/ftb-verification-checkpoint-changed.json`, not the full checkpoint); for the canonical sequential local evidence checkpoint run `npm run verify:local`. Resume matching checks with `npm run verify:local -- --resume`, inspect identity with `npm run verify:local -- identity`, and validate with `npm run verify:local -- check`; keep the invocation environment consistent. For a formal handoff run `npm run verify:handoff -- --stage A|B|C`; it wraps the shared checker with this repository's checkpoint and required-check defaults. [Verification and local MCP navigation](./ARCHITECTURE.md#verification-and-local-mcp-navigation) · [Handoff runbook](./docs/verification/handoff.md).
+Verification navigation, MCP capability boundaries, paid-test policy, and handoff commands are maintained in [ARCHITECTURE.md#verification-and-local-mcp-navigation](./ARCHITECTURE.md#verification-and-local-mcp-navigation), [actual-client-verification.md](./docs/ai-operability/actual-client-verification.md), and the [handoff runbook](./docs/verification/handoff.md). Use those documents rather than duplicating command matrices here.
 
 ## More Specific Instructions
 

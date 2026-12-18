@@ -1,5 +1,5 @@
 .coverage-manifest {
-  @apply box-border min-w-0 w-full overflow-auto rounded-builder-sm p-5 font-sans text-sm leading-normal [color-scheme:light] [caret-color:var(--color-builder-accent)] [border:var(--color-builder-theme-dialog-local-theme-dialog-border)] [background:var(--color-builder-theme-dialog-local-theme-dialog-surface)] [color:var(--color-builder-theme-dialog-local-theme-dialog-text)];
+  @apply box-border min-w-0 w-full overflow-hidden rounded-builder-sm p-5 font-sans text-sm leading-normal [color-scheme:light] [caret-color:var(--color-builder-accent)] [border:var(--color-builder-theme-dialog-local-theme-dialog-border)] [background:var(--color-builder-theme-dialog-local-theme-dialog-surface)] [color:var(--color-builder-theme-dialog-local-theme-dialog-text)];
 
   &::selection {
     @apply [background:var(--color-builder-accent)] [color:var(--color-builder-theme-dialog-local-theme-dialog-surface)];
@@ -224,9 +224,17 @@
   @media (max-width: 640px) {
     @apply p-3;
 
+    .coverage-filters {
+      @apply gap-x-0 gap-y-2;
+    }
+
     .coverage-filters__field,
     .coverage-filters__field--search {
       @apply min-w-0 flex-auto basis-full;
+    }
+
+    .coverage-filters .coverage-filters__field.coverage-filters__field--search {
+      @apply min-w-0 basis-full;
     }
 
     .coverage-filters__clear {

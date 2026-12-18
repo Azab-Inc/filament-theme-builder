@@ -3,6 +3,7 @@ import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:c
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { actualAiModels, createModelSupervisor, resolveActualAiPolicy, sanitizeActualAiAttempt } from '../../scripts/actual-ai-launch-policy.mjs'
 
 export type ActualAiPreflightInput = {
   pairingId: string
@@ -18,8 +19,8 @@ export type ActualAiLaunchDependencies = {
   resolveGoal: () => string
   reserve: (goal: string, decision: string, metadata?: { scenarioId: string; criterion: string; preflight: string; priorFailure: string; authorizationId: string; addedAllowance: number }) => void
   readConfig: () => string
-  loadProfile: (config: string) => { config: string; goal: string }
-  loadNormalProfile: (config: string) => { config: string; goal: string }
+  loadProfile: (config: string, model?: string) => { config: string; goal: string }
+  loadNormalProfile: (config: string, model?: string) => { config: string; goal: string }
   typeCheck: () => void
   spawnProcess: typeof spawn
 }
@@ -33,6 +34,7 @@ export type ActualAiLaunchOptions = {
   priorFailure?: string
   authorizationId?: string
   addedAllowance?: number
+  model?: string
 }
 
 export type ActualAiApprovalLoopOptions = {
@@ -77,6 +79,20 @@ export function pendingActualAiApprovalIds(events: ReadonlyArray<Record<string, 
 export function readActualAiPhaseEvents(phasePath: string): Record<string, unknown>[] {
   if (!existsSync(phasePath)) return []
   return readFileSync(phasePath, 'utf8').trim().split('\n').filter(Boolean).map((line: string): Record<string, unknown> => JSON.parse(line) as Record<string, unknown>)
+}
+
+export function readActualAiPhaseState(phasePath: string): { toolsStarted: boolean; malformed: boolean } {
+  if (!existsSync(phasePath)) return { toolsStarted: false, malformed: false }
+  const contents: string = readFileSync(phasePath, 'utf8')
+  let toolsStarted: boolean = false
+  for (const line of contents.split('\n').filter(Boolean)) {
+    try {
+      const event: unknown = JSON.parse(line)
+      if (!event || typeof event !== 'object' || Array.isArray(event)) return { toolsStarted, malformed: true }
+      if (typeof (event as Record<string, unknown>).tool === 'string') toolsStarted = true
+    } catch { return { toolsStarted, malformed: true } }
+  }
+  return { toolsStarted, malformed: false }
 }
 
 export async function runActualAiApprovalLoop(page: Page, ai: { child: { readonly exitCode: number | null }; phasePath: string; output: () => string }, options: ActualAiApprovalLoopOptions = {}): Promise<ActualAiApprovalLoopResult> {
@@ -150,12 +166,13 @@ export function launchActualAi(prompt: string, runDirectory: string, preflight: 
     resolveGoal: (): string => process.env.FTB_ACTUAL_AI_GOAL ?? execFileSync(process.execPath, ['--input-type=module', '-e', "import { actualAiGoal } from './scripts/opencode-mcp-profile.mjs'; process.stdout.write(actualAiGoal)"], { cwd: resolve('.'), encoding: 'utf8', timeout: 15_000 }).trim(),
     reserve: (goal: string, decision: string, metadata?: { scenarioId: string; criterion: string; preflight: string; priorFailure: string; authorizationId: string; addedAllowance: number }): void => { const reservationEnv: NodeJS.ProcessEnv = { ...process.env, FTB_ACTUAL_AI_GOAL: goal, FTB_ACTUAL_AI_SCENARIO_ID: metadata?.scenarioId ?? goal, FTB_ACTUAL_AI_CRITERION: metadata?.criterion ?? '', FTB_ACTUAL_AI_PREFLIGHT: metadata?.preflight ?? '', FTB_ACTUAL_AI_PRIOR_FAILURE: metadata?.priorFailure ?? '', FTB_ACTUAL_AI_AUTHORIZATION_ID: metadata?.authorizationId ?? '', FTB_ACTUAL_AI_ADDED_ALLOWANCE: String(metadata?.addedAllowance ?? 0), FTB_ACTUAL_AI_GUARD_PATH: resolve('.git/ftb-actual-ai-task-budget.json'), FTB_ACTUAL_AI_GUARD_DECISION: decision }; execFileSync(process.execPath, ['--input-type=module', '-e', "import { reserveTaskAttempt } from './scripts/actual-ai-task-guard.mjs'; const result = reserveTaskAttempt({ statePath: process.env.FTB_ACTUAL_AI_GUARD_PATH, goal: process.env.FTB_ACTUAL_AI_GOAL, scenarioId: process.env.FTB_ACTUAL_AI_SCENARIO_ID, failure: process.env.FTB_ACTUAL_AI_RESERVATION_FAILURE ?? 'launcher', decision: process.env.FTB_ACTUAL_AI_GUARD_DECISION ?? '', authorizationId: process.env.FTB_ACTUAL_AI_AUTHORIZATION_ID ?? '', addedAllowance: Number(process.env.FTB_ACTUAL_AI_ADDED_ALLOWANCE ?? 0), criterion: process.env.FTB_ACTUAL_AI_CRITERION ?? '', preflight: process.env.FTB_ACTUAL_AI_PREFLIGHT ?? '', priorFailure: process.env.FTB_ACTUAL_AI_PRIOR_FAILURE ?? '' }); if (!result.allowed) throw new Error(`actual_ai_launcher_reservation:${result.reason}`)"], { cwd: resolve('.'), env: reservationEnv, timeout: 15_000, stdio: 'pipe' }) },
     readConfig: (): string => execFileSync('opencode', ['debug', 'config'], { timeout: 15_000, encoding: 'utf8', maxBuffer: 4_194_304 }),
-    loadProfile: (config: string): { config: string; goal: string } => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', "import {readFileSync} from 'node:fs'; import {actualAiConfigContent,actualAiGoal} from './scripts/opencode-mcp-profile.mjs'; process.stdout.write(JSON.stringify({config:actualAiConfigContent(JSON.parse(readFileSync(0,'utf8'))),goal:actualAiGoal}));"], { input: config, encoding: 'utf8', timeout: 15_000 })) as { config: string; goal: string },
-    loadNormalProfile: (config: string): { config: string; goal: string } => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', "import {readFileSync} from 'node:fs'; import {actualAiNormalConfigContent,actualAiNormalGoal} from './scripts/opencode-mcp-profile.mjs'; process.stdout.write(JSON.stringify({config:actualAiNormalConfigContent(JSON.parse(readFileSync(0,'utf8'))),goal:actualAiNormalGoal}));"], { input: config, encoding: 'utf8', timeout: 15_000 })) as { config: string; goal: string },
+    loadProfile: (config: string, model?: string): { config: string; goal: string } => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', "import {readFileSync} from 'node:fs'; import {actualAiConfigContent,actualAiGoal} from './scripts/opencode-mcp-profile.mjs'; process.stdout.write(JSON.stringify({config:actualAiConfigContent(JSON.parse(readFileSync(0,'utf8')), {model: process.argv[1]}),goal:actualAiGoal}));", model ?? ''], { input: config, encoding: 'utf8', timeout: 15_000 })) as { config: string; goal: string },
+    loadNormalProfile: (config: string, model?: string): { config: string; goal: string } => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', "import {readFileSync} from 'node:fs'; import {actualAiNormalConfigContent,actualAiNormalGoal} from './scripts/opencode-mcp-profile.mjs'; process.stdout.write(JSON.stringify({config:actualAiNormalConfigContent(JSON.parse(readFileSync(0,'utf8')), {model: process.argv[1]}),goal:actualAiNormalGoal}));", model ?? ''], { input: config, encoding: 'utf8', timeout: 15_000 })) as { config: string; goal: string },
     typeCheck: (): void => { execFileSync('npm', ['run', 'type-check:e2e'], { cwd: resolve('.'), stdio: 'pipe', timeout: 120_000 }) },
     spawnProcess: spawn,
   }
   const launchDependencies: ActualAiLaunchDependencies = { ...defaultDependencies, ...dependencies }
+  const policy: { requestedModel: string; catalogModel: string; initialModel: string; fallbackModel: string } = resolveActualAiPolicy({ requestedModel: options.model ?? process.env.FTB_MCP_TEST_MODEL ?? actualAiModels.deepseek })
   const goal: string = options.goal ?? launchDependencies.resolveGoal()
   const scenarioId: string = options.scenarioId ?? process.env.FTB_ACTUAL_AI_SCENARIO_ID ?? 'ftb-055-cyberpunk-neon'
   const criterion: string = options.criterion ?? 'browser-approved-canonical-mutation'
@@ -163,13 +180,34 @@ export function launchActualAi(prompt: string, runDirectory: string, preflight: 
   launchDependencies.typeCheck()
   launchDependencies.reserve(goal, process.env.FTB_ACTUAL_AI_GUARD_DECISION ?? '', { scenarioId, criterion, preflight: preflightEvidence, priorFailure: options.priorFailure ?? process.env.FTB_ACTUAL_AI_PRIOR_FAILURE ?? 'none', authorizationId: options.authorizationId ?? process.env.FTB_ACTUAL_AI_AUTHORIZATION_ID ?? '', addedAllowance: options.addedAllowance ?? Number(process.env.FTB_ACTUAL_AI_ADDED_ALLOWANCE ?? 0) })
   const config: string = launchDependencies.readConfig()
-  const profile: { config: string; goal: string } = options.normalAgent
-    ? { ...launchDependencies.loadNormalProfile(config), goal }
-    : launchDependencies.loadProfile(config)
-  if (!options.normalAgent && profile.goal !== goal) throw new Error('actual_ai_goal_mismatch')
   const phasePath: string = resolve(runDirectory, 'phases.ndjson')
-  const env: NodeJS.ProcessEnv = { ...process.env, OPENCODE_CONFIG_CONTENT: profile.config, FTB_ACTUAL_AI_GOAL: profile.goal, FTB_ACTUAL_AI_SCENARIO_ID: scenarioId, FTB_ACTUAL_AI_EVIDENCE: createHash('sha256').update(profile.config).digest('hex'), FTB_ACTUAL_AI_PHASE_PATH: phasePath, FTB_ACTUAL_AI_GUARD_PATH: resolve('.git/ftb-actual-ai-task-budget.json') }
-  const child: ChildProcessWithoutNullStreams = launchDependencies.spawnProcess('opencode', ['run', '--agent', options.agent ?? 'actual-ai-orchestrator', '--format', 'json', prompt], { env, stdio: ['pipe', 'pipe', 'pipe'] })
+  mkdirSync(resolve(runDirectory), { recursive: true })
+  const policyPath: string = resolve(runDirectory, 'model-policy.json')
+  writeFileSync(policyPath, '', { mode: 0o600 })
+  const attemptEnvironment: (model: string) => NodeJS.ProcessEnv = (model: string): NodeJS.ProcessEnv => {
+    const profile: { config: string; goal: string } = options.normalAgent
+      ? launchDependencies.loadNormalProfile(config, model)
+      : launchDependencies.loadProfile(config, model)
+    if (!options.normalAgent && profile.goal !== goal) throw new Error('actual_ai_goal_mismatch')
+    return { ...process.env, OPENCODE_CONFIG_CONTENT: profile.config, FTB_MCP_TEST_MODEL: model, FTB_ACTUAL_AI_GOAL: options.normalAgent ? goal : profile.goal, FTB_ACTUAL_AI_SCENARIO_ID: scenarioId, FTB_ACTUAL_AI_EVIDENCE: createHash('sha256').update(profile.config).digest('hex'), FTB_ACTUAL_AI_PHASE_PATH: phasePath, FTB_ACTUAL_AI_GUARD_PATH: resolve('.git/ftb-actual-ai-task-budget.json') }
+  }
+  const child: ChildProcessWithoutNullStreams = createModelSupervisor({
+    spawnProcess: launchDependencies.spawnProcess,
+    command: 'opencode',
+    args: ['run', '--agent', options.agent ?? 'actual-ai-orchestrator', '--format', 'json', prompt],
+    env: process.env,
+    policy,
+    loadEnvironment: attemptEnvironment,
+    toolPhaseState: (): { toolsStarted: boolean; malformed: boolean } => readActualAiPhaseState(phasePath),
+    sideEffectObserved: (): boolean => readActualAiPhaseEvents(phasePath).some((event: Record<string, unknown>): boolean => {
+      if (event.mutationResult !== undefined) return true
+      const args: Record<string, unknown> | undefined = event.args && typeof event.args === 'object' ? event.args as Record<string, unknown> : undefined
+      return event.tool === 'filament-theme-builder_local_theme_import_preview' || (event.tool === 'filament-theme-builder_local_theme_token_operation' && !['discover', 'read'].includes(typeof args?.action === 'string' ? args.action : ''))
+    }),
+    onAttempt: (attempt: Record<string, unknown>): void => {
+      writeFileSync(policyPath, `${JSON.stringify(sanitizeActualAiAttempt(attempt))}\n`, { mode: 0o600, flag: 'a' })
+    },
+  }) as unknown as ChildProcessWithoutNullStreams
   child.stdin.end()
   let output: string = ''
   const collect: (chunk: Buffer) => void = (chunk: Buffer): void => { output = (output + chunk.toString()).slice(-262_144) }

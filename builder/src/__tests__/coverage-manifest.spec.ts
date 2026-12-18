@@ -214,6 +214,13 @@ describe('canonical Filament visual coverage manifest', (): void => {
       gate: { objectiveReady: false, blockingCount: 0, blockingIds: [] },
     })
   })
+
+  it('rejects truncated or substituted runtime inventories before readiness evaluation', (): void => {
+    const manifest: CoverageManifest = canonicalManifest()
+    expect((): CoverageManifest => validateCoverageManifest({ ...manifest, entries: manifest.entries.slice(0, -1) }, registry)).toThrow(/exactly 134/i)
+    const substituted: CoverageManifest = { ...manifest, entries: manifest.entries.map((entry: CoverageManifestEntry, index: number): CoverageManifestEntry => index === 0 ? { ...entry, id: 'substituted.entry' } : entry) }
+    expect((): CoverageManifest => validateCoverageManifest(substituted, registry)).toThrow(/missing widget\.custom/i)
+  })
 })
 
 describe('coverage manifest parser and validator', (): void => {

@@ -73,7 +73,7 @@ test('actual npm invocation forwards the exact shared verifier contract after pr
   } finally { rmSync(value.root, { recursive: true, force: true }) }
 })
 
-test('actual installed shared verifier accepts the npm fixture through currentStateChecker', { skip: !existsSync(join(process.env.HOME ?? '', '.config/opencode/bin/verify-handoff.mjs')) && 'shared verifier unavailable' }, () => {
+test('actual installed shared verifier rejects legacy npm fixtures without execution records', { skip: !existsSync(join(process.env.HOME ?? '', '.config/opencode/bin/verify-handoff.mjs')) && 'shared verifier unavailable' }, () => {
   const sharedVerifier = join(process.env.HOME ?? '', '.config/opencode/bin/verify-handoff.mjs')
   const value = npmFixture()
   try {
@@ -82,8 +82,8 @@ test('actual installed shared verifier accepts the npm fixture through currentSt
     checker.currentStateChecker = { argv: [process.execPath, '-e', currentState, value.checkpointPath], cwd: process.cwd(), timeoutMs: 10_000 }
     writeFileSync(value.checkerPath, JSON.stringify(checker))
     const result = spawnSync('npm', ['run', '--silent', 'verify:handoff', '--', '--stage', 'A', '--checkpoint', value.checkpointPath, '--checker', value.checkerPath], { cwd: process.cwd(), env: { ...process.env, FTB_VERIFY_HANDOFF: sharedVerifier }, encoding: 'utf8' })
-    assert.equal(result.status, 0, result.stderr)
-    assert.match(result.stdout, /"valid": true/)
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, /execution records are required/i)
   } finally { rmSync(value.root, { recursive: true, force: true }) }
 })
 
@@ -161,5 +161,16 @@ test('actual npm invocation accepts supplemental evidence and rejects omitted re
     assert.equal(rejected.status, 2)
     assert.match(rejected.stderr, /criterion/)
     assert.throws(() => readFileSync(value.argsPath, 'utf8'))
+  } finally { rmSync(value.root, { recursive: true, force: true }) }
+})
+
+test('scoped handoff requires the dedicated scoped recording manifest', () => {
+  const value = npmFixture()
+  const criteriaPath = join(value.root, 'criteria.json')
+  writeFileSync(criteriaPath, JSON.stringify({ version: 1, criteria: [{ id: 'focused', assertions: ['lint passes'], checks: ['lint', 'tooling'] }] }))
+  try {
+    const result = spawnSync('npm', ['run', '--silent', 'verify:handoff', '--', '--stage', 'A', '--criteria-file', criteriaPath, '--checkpoint', value.checkpointPath, '--checker', value.checkerPath], { cwd: process.cwd(), env: { ...process.env, FTB_VERIFY_HANDOFF: value.verifierPath, FTB_STUB_ARGS: value.argsPath }, encoding: 'utf8' })
+    assert.equal(result.status, 2)
+    assert.match(result.stderr, /scoped-manifest|ENOENT/i)
   } finally { rmSync(value.root, { recursive: true, force: true }) }
 })
