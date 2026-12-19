@@ -44,7 +44,7 @@ class OrderResource extends Resource
 
     public static function getNavigationBadgeColor(): string|array|null
     {
-        return 'info';
+        return 'primary';
     }
 
     /** @return array<string, string> */

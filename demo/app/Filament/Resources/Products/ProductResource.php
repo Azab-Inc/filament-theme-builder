@@ -45,7 +45,7 @@ class ProductResource extends Resource
 
     public static function getNavigationBadgeColor(): string|array|null
     {
-        return 'success';
+        return 'primary';
     }
 
     /** @return array<string, string> */

@@ -43,7 +43,7 @@ class CustomerResource extends Resource
 
     public static function getNavigationBadgeColor(): string|array|null
     {
-        return 'gray';
+        return 'primary';
     }
 
     public static function form(Schema $schema): Schema

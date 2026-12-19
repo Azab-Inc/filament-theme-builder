@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -54,15 +55,40 @@ class PanelBrandingNavigationTest extends TestCase
         $this->assertSame('2', ProductResource::getNavigationBadge());
         $this->assertSame('2', OrderResource::getNavigationBadge());
         $this->assertSame('2', CustomerResource::getNavigationBadge());
-        $this->assertSame('success', ProductResource::getNavigationBadgeColor());
-        $this->assertSame('info', OrderResource::getNavigationBadgeColor());
-        $this->assertSame('gray', CustomerResource::getNavigationBadgeColor());
+        $this->assertSame('primary', ProductResource::getNavigationBadgeColor());
+        $this->assertSame('primary', OrderResource::getNavigationBadgeColor());
+        $this->assertSame('primary', CustomerResource::getNavigationBadgeColor());
 
         $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
         $html = $this->get('/demo/admin')->assertOk()->getContent();
         $this->assertStringContainsString('Showcase product fixtures', $html);
         $this->assertStringContainsString('Showcase order fixtures', $html);
         $this->assertStringContainsString('Showcase customer fixtures', $html);
+    }
+
+    public function test_seeded_resource_navigation_badges_are_limited_to_the_three_showcase_resources_and_use_primary(): void
+    {
+        $this->seed();
+
+        $badgedResources = [];
+
+        foreach (Filament::getPanel('admin')->getResources() as $resource) {
+            if ($resource::getNavigationBadge() === null) {
+                continue;
+            }
+
+            $badgedResources[$resource] = $resource::getNavigationBadgeColor();
+        }
+
+        $this->assertEqualsCanonicalizing(
+            [ProductResource::class, OrderResource::class, CustomerResource::class],
+            array_keys($badgedResources),
+        );
+
+        foreach ([ProductResource::class, OrderResource::class, CustomerResource::class] as $resource) {
+            $this->assertSame('2', $resource::getNavigationBadge());
+            $this->assertSame('primary', $badgedResources[$resource]);
+        }
     }
 
     public function test_showcase_badges_ignore_ordinary_create_delete_and_visitor_auth_state(): void

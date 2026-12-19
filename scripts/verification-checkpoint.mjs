@@ -434,6 +434,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { id: 'browser-theme-presets', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-020-theme-presets.spec.ts', 'e2e/tools-menu-style.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-custom-css', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-023-custom-css.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-theme-sharing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-resource-badges', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-041-resource-badges.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
   return checks
 }
