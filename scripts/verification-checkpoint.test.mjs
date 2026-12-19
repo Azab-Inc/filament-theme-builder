@@ -1,5 +1,47 @@
 import assert from 'node:assert/strict'
+import { createHash, randomUUID } from 'node:crypto'
+import { reusableRecord } from './verify-scoped.mjs'
+import { commandMetadata } from './verification-checkpoint.mjs'
 import test from 'node:test'
+
+test('scoped checks run prerequisites before suites independent of criteria order', () => {
+  const checks = ['browser-resource-badges', 'php', 'tooling', 'e2e-types', 'lint', 'wiring']
+  const plan = deriveScopedPlan({ criteria: [{ id: 'mixed', assertions: ['coverage'], checks }] })
+  assert.deepEqual(plan.commands.map(({ id }) => id), ['lint', 'wiring', 'e2e-types', 'tooling', 'php', 'browser-resource-badges'])
+})
+
+test('scoped reuse requires the exact successful execution record, inputs, session and log', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'scoped-reuse-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const entry = { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.' }
+  const metadata = commandMetadata(entry, 'before')
+  const sessionID = `ftb-scoped-${randomUUID()}`
+  const invocationID = `lint-${randomUUID()}`
+  const dir = join(root, '.git', 'opencode-execution', sessionID)
+  mkdirSync(dir, { recursive: true })
+  const outputArtifact = `${invocationID}.json`
+  const log = join(dir, `${invocationID}.log`)
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const record = JSON.stringify({ repo: root, cwd: root, invocationID, sessionID, checkID: entry.id, argv: metadata.argv, exit: 0, before: { files: {} } })
+  const digest = (text) => createHash('sha256').update(text).digest('hex')
+  const saved = { ...metadata, sessionID, completed: true, exit: 0, outputArtifact, outputBytes: Buffer.byteLength(record), outputHash: digest(record), logHash: digest('passed') }
+  writeFileSync(join(dir, outputArtifact), record)
+  writeFileSync(log, 'passed')
+  assert.equal(reusableRecord(saved, metadata, entry, root).reused, true)
+  writeFileSync(join(root, 'TICKETS.md'), 'documentation only')
+  assert.equal(reusableRecord(saved, metadata, entry, root), null)
+  unlinkSync(join(root, 'TICKETS.md'))
+  for (const change of [{ exit: 1 }, { completed: false }, { sessionID: '../other' }, { environmentFingerprint: 'changed' }]) {
+    assert.equal(reusableRecord({ ...saved, ...change }, metadata, entry, root), null)
+  }
+  assert.equal(reusableRecord(saved, commandMetadata(entry, 'after'), entry, root), null)
+  assert.equal(reusableRecord(saved, metadata, { ...entry, resumeReusable: false }, root), null)
+  writeFileSync(log, 'altered')
+  assert.equal(reusableRecord(saved, metadata, entry, root), null)
+  writeFileSync(log, 'passed')
+  writeFileSync(join(dir, outputArtifact), '{}')
+  assert.equal(reusableRecord(saved, metadata, entry, root), null)
+})
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -27,7 +69,7 @@ test('compact CLI summary retains status, count, skipped checks, and checkpoint 
 
 test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
   const plan = verificationPlan()
-  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'wiring', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
   assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
   assert.match(plan.hash, /^[a-f0-9]{64}$/)
   const previous = process.env.FTB_PLAN_TEST

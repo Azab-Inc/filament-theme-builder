@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { validateFilteredCommands } from './check-e2e-wiring.mjs'
+
+test('a registered filename alone cannot satisfy a stale grep filter', () => {
+  const commands = [{ id: 'subset', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'removed scenario'] }]
+  assert.throws(() => validateFilteredCommands(commands), /subset.*demo-showcase.*removed scenario/)
+})
 import { browserCommands } from './verification-checkpoint.mjs'
 import { changedE2eSpecFiles, isE2eSpec } from './changed-e2e-specs.mjs'
 import { browserCommandSpecFiles, checkE2eWiring, findUnwiredSpecs } from './check-e2e-wiring.mjs'

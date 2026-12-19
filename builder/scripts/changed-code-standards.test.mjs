@@ -26,6 +26,17 @@ test('rejects syntax errors in changed TypeScript', () => {
   assert.throws(() => validateTypeScriptSource('negative-syntax.ts', 'const value = ;'), /syntax errors/)
 })
 
+test('reports every new annotation location with a repair example and omits grandfathered violations', () => {
+  const baseline = validateTypeScriptSource('demo.ts', 'const old = 1', { allowLegacy: true })
+  assert.throws(() => validateChangedTypeScript('demo.ts', 'const old = 1\nconst fresh = 2\nfunction show(input) {}', baseline), (error) => {
+    assert.doesNotMatch(error.message, /demo.ts:1:/)
+    assert.match(error.message, /demo.ts:2:7.*unannotated-declaration.*: number/)
+    assert.match(error.message, /demo.ts:3:15.*unannotated-parameter/)
+    assert.match(error.message, /demo.ts:3:1.*unannotated-return/)
+    return true
+  })
+})
+
 test('rejects newly introduced any, unchecked never, and unannotated declarations', () => {
   assert.throws(() => validateChangedTypeScript('negative-any.ts', 'const value: any = 1', { any: 0, unsafeNever: 0, unannotatedDeclarations: 1 }), /explicit any/)
   assert.throws(() => validateChangedTypeScript('negative-never.ts', 'const value = input as never', { any: 0, unsafeNever: 0, unannotatedDeclarations: 1 }), /unchecked as never/)

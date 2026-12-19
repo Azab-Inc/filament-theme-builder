@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Browser, type Frame, type Locator, type Page, type StorageState } from '@playwright/test'
 import { composeBaseUrl } from './urls'
+import { resourceBadges } from './support/desktop-preview'
 import { createFtb056AuthState, ensureFtb056Auth, resetFtb056Preview, switchFtb056Mode, gotoFtb056Frame } from './support/ftb-056-text-fixture'
 
 const expect: ReturnType<typeof baseExpect.configure> = baseExpect.configure({ timeout: 30_000 })
@@ -199,25 +200,32 @@ test.describe('FTB-056 text-color surfaces.spec', (): void => {
     await expect.poll((): Promise<string> => tableHeader.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/190, 18, 60/)
 
     await gotoFtb056Frame(frame!, `${composeBaseUrl}/demo/admin/showcase`)
-    await expect(frame!.locator('.fi-sidebar-item-badge-ctn').first()).toBeVisible()
-    const badge: Locator = frame!.locator('.fi-sidebar-item-badge-ctn').first()
+    const badge: Locator = resourceBadges(frame!).first()
+    await expect(badge).toBeVisible()
     const siblingIcon: Locator = frame!.locator('.fi-sidebar-item:has(.fi-sidebar-item-badge-ctn) .fi-sidebar-item-icon').first()
     const nativeIconColor: string = await siblingIcon.evaluate((element: HTMLElement): string => getComputedStyle(element).color)
     const nativeBadgeBackground: string = await badge.evaluate((element: HTMLElement): string => getComputedStyle(element).backgroundColor)
+    const originalText: string = await badge.evaluate((element: HTMLElement): string => getComputedStyle(element).color)
+    const reset: Locator = page.getByRole('button', { name: 'Reset Sidebar navigation badge global text color', exact: true })
     expect(await badge.getAttribute('class')).not.toContain('fi-ftb-')
     await page.locator('#navigation-sidebar-badge-global-color').fill('#16a34a')
     await expect.poll((): Promise<string> => badge.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/22, 163, 74/)
     expect(await siblingIcon.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toBe(nativeIconColor)
     expect(await badge.evaluate((element: HTMLElement): string => getComputedStyle(element).backgroundColor)).toBe(nativeBadgeBackground)
     await switchFtb056Mode(page, 'Dark')
+    await expect(badge).toHaveCSS('color', 'rgb(22, 163, 74)')
     const nativeDarkIconColor: string = await siblingIcon.evaluate((element: HTMLElement): string => getComputedStyle(element).color)
     const nativeDarkBadgeBackground: string = await badge.evaluate((element: HTMLElement): string => getComputedStyle(element).backgroundColor)
     await page.locator('#navigation-sidebar-badge-global-color').fill('#2563eb')
     await expect.poll((): Promise<string> => badge.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/37, 99, 235/)
     expect(await siblingIcon.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toBe(nativeDarkIconColor)
     expect(await badge.evaluate((element: HTMLElement): string => getComputedStyle(element).backgroundColor)).toBe(nativeDarkBadgeBackground)
+    await reset.click()
+    await expect(badge).toHaveCSS('color', 'rgb(22, 163, 74)')
     await switchFtb056Mode(page, 'Light')
     await expect.poll((): Promise<string> => badge.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/22, 163, 74/)
+    await reset.click()
+    await expect(badge).toHaveCSS('color', originalText)
   })
 
   test('projects table header-cell text onto native header labels without changing the table header container', async ({ page }: { page: Page }): Promise<void> => {

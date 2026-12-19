@@ -110,7 +110,7 @@ describe('vanilla CSS semantic overrides', () => {
     ['modal.footer', '.fi-modal-footer > :not(.fi-modal-footer-actions)'],
     ['table.cell.text', '.fi-ta-text'],
     ['table.cell.image', '.fi-ta-image-limited-remaining-text'],
-    ['navigation.sidebar-badge', '.fi-sidebar-item-badge-ctn'],
+    ['navigation.sidebar-badge', '.fi-sidebar-item-badge-ctn .fi-badge'],
   ])('exports the verified global text mapping for %s', (targetId: string, selector: string): void => {
     const theme: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
     theme.overrides = [{ targetId, controlId: 'color', scope: 'global', value: '#123456' }]

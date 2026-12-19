@@ -1,5 +1,7 @@
 # Theme text controls checklist
 
+For `navigation.sidebar-badge`, the registry identifies the container. Preview and vanilla CSS target the **visible number** (`.fi-sidebar-item-badge-ctn .fi-badge`). Check foreground on that element, preserve the primary background and adjacent icon, and verify dark reset inherits light before light reset restores native primary. See `e2e/ftb-056-text-color-surfaces.spec.ts`.
+
 This checklist is the implementation boundary for component text-color controls. A target
 is not complete because an editor row exists; the same target must be traceable through all
 eight seams:

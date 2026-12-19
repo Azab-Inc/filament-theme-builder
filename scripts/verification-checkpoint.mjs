@@ -105,7 +105,7 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
   return { patchIdentity, endIdentity, stale, completed, commands: results, skipped }
 }
 
-function commandMetadata(entry, patchIdentity, context = {}) {
+export function commandMetadata(entry, patchIdentity, context = {}) {
   const argv = [entry.command, ...entry.args]
   const environment = safeEnvironment(entry.env)
   const effectiveEnvironment = { ...process.env, ...entry.env }
@@ -325,6 +325,7 @@ function fullVerificationCommands() {
   return [
     { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
     { id: 'tooling', command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
+    { id: 'wiring', command: 'npm', args: ['run', 'check:e2e-wiring'], cwd: '.', scope: 'all' },
     { id: 'units', command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.' },
     { id: 'builder-types', command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
     { id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
@@ -398,7 +399,9 @@ export function deriveScopedPlan({ criteria, plan = verificationPlan() } = {}) {
     }
     normalized.push({ id: criterion.id, assertions: [...criterion.assertions], checks })
   }
-  const commandIds = [...checkIds]
+  const order = ['lint', 'wiring', 'e2e-types', 'builder-types', 'tooling', 'units', 'builder-build', 'php']
+  const rank = (id) => order.includes(id) ? order.indexOf(id) : order.length
+  const commandIds = [...checkIds].sort((a, b) => rank(a) - rank(b))
   return { version: 1, criteria: normalized, commands: commandIds.map((id) => ({ ...canonical.get(id), argv: [canonical.get(id).command, ...canonical.get(id).args] })), criteriaMap: Object.fromEntries(normalized.map(({ id, checks }) => [id, checks])) }
 }
 

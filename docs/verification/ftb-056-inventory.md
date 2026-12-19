@@ -104,7 +104,7 @@ expanded-markup inspection.
 | `form.layout.fused-group` | `.fi-sc-fused-group` | `/demo/admin/forms-showcase` | Application-wide verified; native Filament FusedGroup layout, global light/dark values | `ftb-056-text-color-*.spec.ts`, clean native fused-group consumer, nested input/background/icon isolation, preview/export and MCP discovery/read coverage |
 | `form.layout.grid` | `div > .fi-grid.fi-sc` | `/demo/admin/forms-showcase` | Application-wide verified; bounded native Filament Grid layout selector excludes the schema-form root, global light/dark values | `ftb-056-text-color-*.spec.ts`, clean native grid consumer, schema-form/input/background/icon isolation, parser/security tests, preview/export and MCP discovery/read coverage |
 | `form.field.help` | `.fi-fo-field-content-col .fi-sc-text` | `/demo/admin/forms-showcase` | Application-wide verified; native Filament field-help schema text, global light/dark values | `ftb-056-text-color-*.spec.ts`, clean helper consumer, input/background/icon isolation, preview/export and MCP discovery/read coverage |
-| `navigation.sidebar-badge` | `.fi-sidebar-item-badge-ctn` | `/demo/admin/showcase` | Application-wide verified; native sidebar badge text, global light/dark values | `ftb-056-text-color-*.spec.ts`, clean sidebar badge consumer, icon/background isolation, preview/export and MCP discovery/read coverage |
+| `navigation.sidebar-badge` | `.fi-sidebar-item-badge-ctn .fi-badge` | `/demo/admin/showcase` | Application-wide verified; visible foreground, mode isolation, reset | [Badge follow-up](./ftb-041.md#visible-number-follow-up); existing MCP identity unchanged |
 | `dashboard.table` | `.fi-wi-table .fi-ta-text` | `/demo/admin` | Application-wide verified; native dashboard TableWidget text cells, global light/dark values | `ftb-056-text-color-*.spec.ts`, clean dashboard widget consumer, widget background/icon isolation, preview/export and MCP discovery/read coverage |
 | `form.control.builder` | `.fi-fo-builder` discovery; `.fi-fo-builder .fi-fo-builder-item-header-label, .fi-fo-builder .fi-fo-field-label-content` text projection | `/demo/admin/forms-showcase` | Application-wide verified; native Builder block header/field-label text across product and customer forms, global light/dark values | `ftb-056-text-color-*.spec.ts`, two Builder block consumers, nested input/background/icon isolation; registry/export coverage |
 | `form.control.checkbox-list` | `.fi-fo-checkbox-list` discovery; `.fi-fo-checkbox-list-option-label, .fi-fo-checkbox-list-option-description` text projection | `/demo/admin/forms-showcase` | Application-wide verified; two clean native CheckboxList consumers with global light/dark values | `ftb-056-text-color-*.spec.ts`, two native option consumers, checkbox/background/icon isolation; registry/export/MCP discovery-read-set coverage |
@@ -177,7 +177,7 @@ badge variant/state dimensions remain unknown/deferred.
 | `navigation.login` | `.fi-simple-header-heading`, `.fi-simple-header-subheading` | Header text promoted; login form/content remains separately tracked |
 | `navigation.profile-menu` | `.fi-user-menu-trigger-text`, `.fi-user-menu .fi-dropdown-list-item-label` | Open-menu labels promoted; current topbar trigger is avatar-only and trigger text remains nonregistry |
 | `navigation.sidebar` | `.fi-sidebar` | Foundation surface exists; navigation label/icon spillover rules require separate evidence |
-| `navigation.sidebar-badge` | `.fi-sidebar-item-badge-ctn` | Verified/promoted global control |
+| `navigation.sidebar-badge` | `.fi-sidebar-item-badge-ctn .fi-badge` | Verified global control; wrapper remains the registry anchor |
 | `navigation.sidebar.group-label` | `.fi-sidebar-group-label` | Application-wide verified native group-heading text |
 | `navigation.tenant-switcher` | `.fi-tenant-menu-trigger-text`, `.fi-tenant-menu .fi-dropdown-list-item-label` | Not applicable; native selectors cataloged, but no configured tenant consumer exists in this demo |
 | `navigation.topbar` | `.fi-topbar` | Cataloged; runtime text descendants are not a safe single target |
@@ -290,7 +290,7 @@ canvas-rendered labels and remains prohibited.
 | Form compatibility preserved | Existing product-name unit and browser journeys | Passed |
 | Table header projection | Compose browser computes `rgb(190, 18, 60)` on `.fi-ta-header` | Passed |
 | Table text projection | Compose browser computes `rgb(37, 99, 235)` on `.fi-ta-text` | Passed |
-| Sidebar badge projection | Compose desktop browser computes `rgb(22, 163, 74)` on `.fi-sidebar-item-badge-ctn` | Passed |
+| Sidebar badge projection | Compose desktop browser computes `rgb(22, 163, 74)` on `.fi-sidebar-item-badge-ctn .fi-badge` | Passed; supersedes historical container-only evidence |
 | Mode inheritance/isolation | Action target inherits light into dark, then stores explicit dark without changing light | Passed |
 | Focus-state slot | Product-name focus color applies only while the real input is focused and returns to native color on blur | Passed |
 | Background isolation | Action button background remains native after foreground edit | Passed |

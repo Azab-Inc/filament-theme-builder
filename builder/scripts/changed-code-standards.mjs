@@ -6,7 +6,18 @@ import ts from 'typescript'
 import { parse as parseVueSfc } from '@vue/compiler-sfc'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
-const defaultBaseline = { any: 0, unsafeNever: 0, unannotatedDeclarations: 0, unannotatedParameters: 0, unannotatedReturns: 0 }
+const defaultBaseline = { identities: [] }
+const hints = {
+  'unannotated-declaration': 'const count: number = 0',
+  'unannotated-parameter': '(input: unknown)',
+  'unannotated-return': 'function show(): void {}',
+  'explicit-any': 'narrow unknown before use',
+  'unsafe-never': 'narrow the union before the exhaustive check',
+  'one-declaration': 'move the extra type to its own file',
+  'model-suffix': 'use .model.ts',
+  'type-only-model-boundary': 'use import type',
+  'utility-dependency': 'move reactive behavior to a composable',
+}
 
 export function validateTypeScriptSource(filename, source, options = {}) {
   if (/^\s*\/\/\s*@ts-(?:ignore|nocheck)\b/m.test(source)) throw new Error(`Changed TypeScript file uses a suppression directive: ${filename}`)
@@ -74,7 +85,8 @@ export function validateChangedTypeScript(filename, source, baseline = defaultBa
       legacy.set(identity, count - 1)
       return false
     })
-    if (introduced.length) throw new Error(`Changed TypeScript file introduces ${introduced[0].kind}: ${filename}`)
+    if (introduced.length) throw new Error(`Changed TypeScript file introduces:\n${introduced.map(({ kind, line = 1, column = 1 }) =>
+      `${filename}:${line}:${column} ${kind} — ${hints[kind]}`).join('\n')}`)
     return current
   }
   if (current.any > baseline.any) throw new Error(`Changed TypeScript file adds explicit any: ${filename}`)
@@ -187,7 +199,10 @@ function safeGitNames(argumentsList, cwd) {
 function collectViolations(file, source) {
   const violations = { any: 0, unsafeNever: 0, unannotatedDeclarations: 0, unannotatedParameters: 0, unannotatedReturns: 0, utilityDependencies: 0 }
   violations.identities = []
-  const record = (kind, node) => violations.identities.push({ kind, identity: `${kind}:${nodeContext(node, file, source)}` })
+  const record = (kind, node) => {
+    const { line, character } = file.getLineAndCharacterOfPosition(node.getStart(file))
+    violations.identities.push({ kind, identity: `${kind}:${nodeContext(node, file, source)}`, line: line + 1, column: character + 1 })
+  }
   const visit = (node) => {
     if (node.kind === ts.SyntaxKind.AnyKeyword) { violations.any += 1; record('explicit-any', node) }
     if (ts.isAsExpression(node) && node.type.kind === ts.SyntaxKind.NeverKeyword) { violations.unsafeNever += 1; record('unsafe-never', node) }
@@ -235,7 +250,12 @@ function readKnownTokens() {
 function extractVueScript(source) {
   const parsed = parseVueSfc(source)
   if (parsed.errors.length) throw new Error('Changed Vue file has SFC parse errors')
-  return [parsed.descriptor.script?.content ?? '', parsed.descriptor.scriptSetup?.content ?? ''].join('\n')
+  const blocks = [parsed.descriptor.script, parsed.descriptor.scriptSetup].filter(Boolean)
+  let script = source.replace(/[^\r\n]/g, ' ')
+  for (const block of blocks) {
+    script = script.slice(0, block.loc.start.offset) + block.content + script.slice(block.loc.end.offset)
+  }
+  return script
 }
 
 function nodeContext(node, file, source) {

@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Browser, type Frame, type Locator, type Page, type StorageState } from '@playwright/test'
 import { composeBaseUrl } from './urls'
+import { desktopPreview, profileTrigger } from './support/desktop-preview'
 import { createFtb056AuthState, ensureFtb056Auth, resetFtb056Preview, switchFtb056Mode, gotoFtb056Frame } from './support/ftb-056-text-fixture'
 
 const expect: ReturnType<typeof baseExpect.configure> = baseExpect.configure({ timeout: 30_000 })
@@ -90,28 +91,24 @@ test.describe('FTB-056 text-color navigation.spec', (): void => {
     await expect.poll((): Promise<string> => heading.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/37, 99, 235/)
   })
 
-  test('projects profile trigger and open-menu labels without recoloring the avatar or menu icons', async ({ page }: { page: Page }): Promise<void> => {
-    await page.context().addCookies(authState.cookies)
-    await page.goto(`${composeBaseUrl}/demo/admin`)
-    await page.goto(composeBaseUrl)
+  test('projects open profile menu labels while preserving native icon colors', async ({ page }: { page: Page }): Promise<void> => {
+    const frame: Frame = await desktopPreview(page)
     await page.getByRole('tab', { name: 'Components', exact: true }).click()
-    const frame: Frame | null = page.frame({ url: /\/demo\/admin/ })
-    expect(frame).toBeTruthy()
-    await gotoFtb056Frame(frame!, `${composeBaseUrl}/demo/admin/showcase`, { waitUntil: 'networkidle' })
-      const trigger: Locator = frame!.locator('.fi-user-menu-trigger').first()
-      const triggerIcon: Locator = frame!.locator('.fi-user-menu-trigger svg').first()
-      await expect(trigger).toBeVisible()
-      expect(await frame!.locator('.fi-user-menu-trigger-text').count()).toBe(0)
+    await gotoFtb056Frame(frame, `${composeBaseUrl}/demo/admin/showcase`, { waitUntil: 'networkidle' })
+    const trigger: Locator = await profileTrigger(frame)
+    const triggerIcon: Locator = trigger.locator('svg').first()
+    expect(await frame.locator('.fi-user-menu-trigger-text').count()).toBe(0)
     const nativeTriggerIconColor: string | null = await triggerIcon.count() > 0 ? await triggerIcon.evaluate((element: SVGElement): string => getComputedStyle(element).color) : null
-    if (nativeTriggerIconColor !== null) expect(await triggerIcon.evaluate((element: SVGElement): string => getComputedStyle(element).color)).toBe(nativeTriggerIconColor)
     await trigger.click()
     const menuLabel: Locator = frame!.locator('.fi-dropdown-list-item-label').first()
     await expect(menuLabel).toBeVisible()
+    const nativeMenuIcon: Locator = frame.locator('.fi-dropdown-list-item svg').first()
+    await expect(nativeMenuIcon).toBeVisible()
+    const nativeMenuIconColor: string = await nativeMenuIcon.evaluate((element: SVGElement): string => getComputedStyle(element).color)
     await page.locator('#navigation-profile-menu-global-color').fill('#be123c')
-    const nativeMenuIcon: Locator = frame!.locator('.fi-dropdown-list-item svg').first()
-    const nativeMenuIconColor: string | null = await nativeMenuIcon.count() > 0 ? await nativeMenuIcon.evaluate((element: SVGElement): string => getComputedStyle(element).color) : null
-    await expect.poll((): Promise<string> => menuLabel.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/190, 18, 60/)
-    if (nativeMenuIconColor !== null) expect(await nativeMenuIcon.evaluate((element: SVGElement): string => getComputedStyle(element).color)).toBe(nativeMenuIconColor)
+    await expect(menuLabel).toHaveCSS('color', 'rgb(190, 18, 60)')
+    await expect(nativeMenuIcon).toHaveCSS('color', nativeMenuIconColor)
+    if (nativeTriggerIconColor !== null) await expect(triggerIcon).toHaveCSS('color', nativeTriggerIconColor)
     await switchFtb056Mode(page, 'Dark')
     await page.locator('#navigation-profile-menu-global-color').fill('#be123c')
     await expect.poll((): Promise<string> => menuLabel.evaluate((element: HTMLElement): string => getComputedStyle(element).color)).toMatch(/190, 18, 60/)

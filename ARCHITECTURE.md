@@ -63,6 +63,9 @@ still separate operational tickets and are not implied by this foundation.
 
 ## Verification and local MCP navigation
 
+- **Browser specs:** register each spec in `browserCommands()` in `scripts/verification-checkpoint.mjs`. `npm run check:e2e-wiring` lists tests for each filtered spec to catch stale `--grep` patterns. Check that the selected titles include your journey; a nonempty subset may omit it.
+- **Desktop sidebar:** use `desktopPreview(page)` after authentication and builder setup. `reloadPreview(frame)` waits for that frame's navigation and theme injection. Assert the expected projected values afterward. See `e2e/support/desktop-preview.ts` and `e2e/support/ftb-056-text-fixture.ts`.
+
 - **Theme model:** builder domain models live under `builder/src/models/`; schema
   migrations and serialization are centralized in
   `builder/src/utils/theme-import-migrations.ts` and

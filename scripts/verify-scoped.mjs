@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, writeFileSync, mkdirSync, openSync, closeSync, readSync, fstatSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPlanDrift } from './handoff-preflight.mjs'
-import { computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan } from './verification-checkpoint.mjs'
+import { commandMetadata, computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan, reuseDecision } from './verification-checkpoint.mjs'
 
 const modulePath = fileURLToPath(import.meta.url)
 const recordExecutionPath = resolve(process.env.HOME ?? '', '.config/opencode/bin/record-execution.mjs')
@@ -22,6 +22,8 @@ function parseOptions(argv = process.argv.slice(2)) {
       return argv[index]
     }
     if (argument === '--check') options.mode = 'check'
+    else if (argument === '--resume') options.resume = true
+    else if (argument === '--verbose') options.verbose = true
     else if (argument === '--handoff') options.mode = 'handoff'
     else if (argument === '--stage') options.stage = value()
     else if (argument === '--criteria-file') options.criteriaFile = resolve(process.cwd(), value())
@@ -85,13 +87,76 @@ function currentState(options, plan, checkpoint) {
   return { ok, complete: ok, base: checkpoint.base, patchIdentity: checkpoint.patchIdentity, currentIdentity, stage: options.stage, criteriaFile: options.criteriaFile }
 }
 
-function recordCheck(entry, sessionID) {
+function recordCheck(entry, sessionID, verbose) {
   const started = process.hrtime.bigint()
-  const result = spawnSync(process.execPath, [recordExecutionPath, '--repo', process.cwd(), '--session', sessionID, '--invocation', entry.id, '--check-id', entry.id, '--', entry.command, ...entry.args], { cwd: process.cwd(), env: { ...process.env, ...entry.env }, stdio: 'inherit' })
-  const recordPath = resolve(process.cwd(), '.git', 'opencode-execution', sessionID, `${entry.id}.json`)
+  const dir = resolve('.git', 'opencode-execution', sessionID)
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const invocation = `${entry.id}-${randomUUID()}`
+  const log = resolve(dir, `${invocation}.log`)
+  const fd = openSync(log, 'wx+', 0o600)
+  let result
+  let excerpt
+  try {
+    result = spawnSync(process.execPath, [recordExecutionPath, '--repo', process.cwd(), '--session', sessionID, '--invocation', invocation, '--check-id', entry.id, '--', entry.command, ...entry.args], { cwd: process.cwd(), env: { ...process.env, ...entry.env }, stdio: ['ignore', fd, fd] })
+    const bytes = fstatSync(fd).size
+    excerpt = Buffer.alloc(Math.min(bytes, 4096))
+    readSync(fd, excerpt, 0, excerpt.length, bytes - excerpt.length)
+  } finally { closeSync(fd) }
+  if (verbose) console.log(readFileSync(log, 'utf8'))
+  else if (result.status !== 0) console.error(excerpt.toString())
+  const recordPath = resolve(dir, `${invocation}.json`)
   if (!existsSync(recordPath)) throw new Error(`record-execution did not create ${recordPath}`)
   const record = readJson(recordPath)
-  return { recordPath, record, exit: result.status ?? (result.signal ? 1 : 2), durationMs: Number(process.hrtime.bigint() - started) / 1e6 }
+  return { recordPath, record, log, exit: result.status ?? 1, durationMs: Number(process.hrtime.bigint() - started) / 1e6 }
+}
+
+// The shared recorder binds ALL Git-visible files, including documentation.
+// A scope fingerprint alone cannot establish that the handoff will accept a record.
+export function recorderFiles(root = process.cwd()) {
+  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (listed.status !== 0) throw new Error('Cannot inventory scoped verification inputs')
+  const files = Object.create(null)
+  for (const name of listed.stdout.split('\0').filter(Boolean)) {
+    const path = resolve(root, name)
+    if (!existsSync(path)) continue
+    if (!lstatSync(path).isFile()) throw new Error(`Not a regular verification input: ${name}`)
+    files[name] = sha256(readFileSync(path))
+  }
+  return files
+}
+
+function previousChecks(options, base, inputHash) {
+  if (!options.resume || !existsSync(options.manifest)) return []
+  try {
+    const manifest = readJson(options.manifest)
+    if (manifest.stage !== options.stage || manifest.inputHash !== inputHash || manifest.criteriaFile !== options.criteriaFile ||
+      manifest.checkpoint !== options.checkpoint || manifest.checker !== options.checker ||
+      manifest.checkpointHash !== sha256(readFileSync(options.checkpoint)) || manifest.checkerHash !== sha256(readFileSync(options.checker))) return []
+    const checkpoint = readJson(options.checkpoint)
+    if (checkpoint.base !== base || checkpoint.repo !== process.cwd() || checkpoint.stale !== false ||
+      checkpoint.patchIdentity !== checkpoint.endIdentity || checkpoint.planHash !== verificationPlan().hash) return []
+    if (!Array.isArray(checkpoint.reuse) || !/^ftb-scoped-[a-f0-9-]{36}$/.test(checkpoint.sessionID)) return []
+    return checkpoint.reuse.filter((saved) => saved.sessionID === checkpoint.sessionID)
+  } catch { return [] }
+}
+
+export function reusableRecord(saved, metadata, entry, root = process.cwd(), files = recorderFiles(root)) {
+  if (!saved?.completed || !/^ftb-scoped-[a-f0-9-]{36}$/.test(saved.sessionID)) return null
+  const dir = resolve(root, '.git', 'opencode-execution', saved.sessionID)
+  if (!new RegExp(`^${entry.id}-[a-f0-9-]{36}\\.json$`).test(saved.outputArtifact)) return null
+  const recordPath = resolve(dir, saved.outputArtifact)
+  try {
+    if (saved.id !== entry.id || !reuseDecision(saved, metadata, recordPath, entry).reusable) return null
+    const record = readJson(recordPath)
+    const recorded = record.before?.files
+    if (!recorded || Object.keys(recorded).length !== Object.keys(files).length ||
+      Object.entries(files).some(([path, hash]) => recorded[path] !== hash)) return null
+    if (record.sessionID !== saved.sessionID || `${record.invocationID}.json` !== saved.outputArtifact || record.repo !== root || record.cwd !== resolve(root, entry.cwd)) return null
+    const log = resolve(dir, `${record.invocationID}.log`)
+    if (record.checkID !== entry.id || record.exit !== 0 || JSON.stringify(record.argv) !== JSON.stringify(metadata.argv) ||
+      lstatSync(log).isSymbolicLink() || saved.logHash !== sha256(readFileSync(log))) return null
+    return { record, recordPath, log, exit: 0, durationMs: 0, reused: true }
+  } catch { return null }
 }
 
 function checkerFor({ options, plan, currentStateArgv, supplemental }) {
@@ -121,13 +186,29 @@ function runScoped(options) {
   const base = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: process.cwd(), encoding: 'utf8' }).stdout.trim()
   if (!base) throw new Error('unable to resolve git base revision')
   const patchIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
-  const sessionID = `ftb-scoped-${randomUUID()}`
-  const records = plan.commands.map((entry) => recordCheck(entry, sessionID))
+  const inputHash = sha256(readFileSync(options.criteriaFile))
+  const prior = previousChecks(options, base, inputHash)
+  const files = prior.length ? recorderFiles() : null
+  const sessionID = prior[0]?.sessionID ?? `ftb-scoped-${randomUUID()}`
+  const records = []
+  const reuse = []
+  for (const entry of plan.commands) {
+    const metadata = commandMetadata(entry, patchIdentity, { base })
+    const saved = prior.find(({ id }) => id === entry.id)
+    const result = reusableRecord(saved, metadata, entry, process.cwd(), files) ?? recordCheck(entry, sessionID, options.verbose)
+    records.push(result)
+    const passed = result.exit === 0 && result.record.exit === 0
+    console.log(`${entry.id}: ${result.reused ? 'reused' : passed ? 'passed' : 'failed'} ${Math.round(result.durationMs)}ms ${relative(process.cwd(), result.log)}`)
+    if (!passed) break
+    const bytes = readFileSync(result.recordPath)
+    reuse.push({ ...metadata, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
+      outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
+  }
   const endIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
-  const success = records.every(({ record }) => record.exit === 0) && patchIdentity === endIdentity
+  const success = reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
   const checkpoint = {
     repo: process.cwd(), sessionID, base, patchIdentity, endIdentity, stale: patchIdentity !== endIdentity,
-    completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: records.length,
+    reuse, planHash: verificationPlan().hash, completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: plan.commands.length,
   }
   const currentStateArgv = [process.execPath, modulePath, '--check', '--stage', options.stage, '--criteria-file', options.criteriaFile, '--checkpoint', options.checkpoint]
   const supplemental = supplementalEvidence(document, process.cwd())
@@ -137,7 +218,7 @@ function runScoped(options) {
   writeFileSync(options.checkpoint, `${JSON.stringify(checkpoint, null, 2)}\n`)
   writeFileSync(options.checker, `${JSON.stringify(checker, null, 2)}\n`)
   writeFileSync(options.manifest, `${JSON.stringify({ version: 1, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash: sha256(readFileSync(options.criteriaFile)) }, null, 2)}\n`)
-  console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, manifest: options.manifest, records: records.map(({ recordPath }) => recordPath), checks: records.map(({ record, recordPath, durationMs }, index) => ({ id: plan.commands[index].id, status: record.exit === 0 ? 'passed' : 'failed', durationMs, artifact: recordPath })), supportedCheckIds: plan.commands.map(({ id }) => id), criteria: plan.criteria }, null, 2))
+  console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, passed: reuse.length, skipped: plan.commands.slice(records.length).map(({ id }) => id), manifest: options.manifest }))
   return success ? 0 : 1
 }
 

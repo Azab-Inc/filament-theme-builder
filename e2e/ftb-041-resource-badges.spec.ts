@@ -1,7 +1,7 @@
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test'
-import { authenticate, baseUrl, readCanonical } from './color-picker-acceptance.helpers'
-import { switchFtb056Mode } from './support/ftb-056-text-fixture'
-import { resetBuilderStorage } from './support/reset-builder-storage'
+import { readCanonical } from './color-picker-acceptance.helpers'
+import { refreshFtb056Auth, resetFtb056Preview, switchFtb056Mode } from './support/ftb-056-text-fixture'
+import { desktopPreview, desktopViewport, reloadPreview, resourceBadges } from './support/desktop-preview'
 
 type Surface = { backgroundColor: string; color: string }
 
@@ -11,24 +11,10 @@ const resourceLinks: readonly { name: string; path: string }[] = [
   { name: 'Products 2', path: '/demo/admin/products' },
 ]
 
-function resourceBadges(frame: Frame): Locator {
-  return frame.locator('.fi-sidebar-item-badge-ctn .fi-badge')
-}
-
 async function openBuilder(page: Page): Promise<void> {
-  await authenticate(page)
-  await page.evaluate(resetBuilderStorage)
-  await page.goto(baseUrl)
-  await page.getByRole('button', { name: 'Desktop', exact: true }).click()
+  await refreshFtb056Auth(page)
+  await resetFtb056Preview(page)
   await expect(page.getByLabel('Primary color text', { exact: true })).toBeVisible()
-}
-
-async function previewFrame(page: Page): Promise<Frame> {
-  await expect(page.locator('iframe[title="Filament preview"]')).toBeVisible()
-  await expect.poll((): string => page.frame({ url: /\/demo\/admin/ })?.url() ?? '').toContain('/demo/admin')
-  const frame: Frame | null = page.frame({ url: /\/demo\/admin/ })
-  expect(frame, 'Filament preview frame').not.toBeNull()
-  return frame!
 }
 
 async function badgeSurfaces(frame: Frame): Promise<Surface[]> {
@@ -76,11 +62,8 @@ async function expectPrimaryBadges(frame: Frame, expected: Surface): Promise<voi
   }
 }
 
-async function expectSidebarBadgeTextOverride(frame: Frame): Promise<void> {
-  await expect.poll(async (): Promise<boolean> => {
-    const colors: string[] = await frame.locator('.fi-sidebar-item-badge-ctn').evaluateAll((containers: Element[]): string[] => containers.map((container: Element): string => getComputedStyle(container).color))
-    return colors.length === 3 && colors.every((color: string): boolean => color === 'rgb(22, 163, 74)')
-  }).toBe(true)
+async function expectOverriddenBadges(frame: Frame, primary: Surface): Promise<void> {
+  await expectPrimaryBadges(frame, { ...primary, color: 'rgb(22, 163, 74)' })
 }
 
 async function openResource(frame: Frame, resource: { name: string; path: string }): Promise<void> {
@@ -90,12 +73,12 @@ async function openResource(frame: Frame, resource: { name: string; path: string
 }
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires the canonical Compose stack')
-test.use({ viewport: { width: 1920, height: 1080 } })
+test.use({ viewport: desktopViewport })
 test.setTimeout(90000)
 
-test('resource navigation badges use primary across light and dark edits, navigation, and reload', async ({ page }: { page: Page }): Promise<void> => {
+test('resource navigation badges use primary across light and dark defaults and navigation', async ({ page }: { page: Page }): Promise<void> => {
   await openBuilder(page)
-  let frame: Frame = await previewFrame(page)
+  const frame: Frame = await desktopPreview(page)
 
   const nativeLight: Surface = await primarySurface(frame, 'light')
   await expectPrimaryBadges(frame, nativeLight)
@@ -108,28 +91,14 @@ test('resource navigation badges use primary across light and dark edits, naviga
 
   await switchFtb056Mode(page, 'Light')
   await waitForPreviewMode(frame, 'Light')
-  await page.getByRole('tab', { name: 'Components', exact: true }).click()
-  await page.getByRole('button', { name: 'Desktop', exact: true }).click()
-  await page.locator('#navigation-sidebar-badge-global-color').fill('#16a34a')
-  await expectSidebarBadgeTextOverride(frame)
-
-  const primary: Locator = page.getByLabel('Primary color text', { exact: true })
-  await primary.fill('#123456')
-  await waitForPrimaryBase(frame, '#123456')
-  await expect.poll(async (): Promise<string | undefined> => (await readCanonical(page))?.foundations?.palettes?.primary?.base).toBe('#123456')
-  let canonical: Awaited<ReturnType<typeof readCanonical>> = await readCanonical(page)
-  expect(canonical.foundations.palettes.primary.dark?.base).toBeUndefined()
-  expect(canonical.foundations.explicitPaths).not.toContain('palettes.primary.dark.base')
-  const editedLight: Surface = await primarySurface(frame, 'light')
+  const editedLight: Surface = await editLightPrimary(page, frame)
   expect(editedLight).not.toEqual(nativeLight)
   await expectPrimaryBadges(frame, editedLight)
-  await expectSidebarBadgeTextOverride(frame)
 
   for (const resource of resourceLinks) {
     await openResource(frame, resource)
     await waitForPrimaryBase(frame, '#123456')
     await expectPrimaryBadges(frame, editedLight)
-    await expectSidebarBadgeTextOverride(frame)
   }
 
   await switchFtb056Mode(page, 'Dark')
@@ -138,39 +107,58 @@ test('resource navigation badges use primary across light and dark edits, naviga
   const inheritedDark: Surface = await primarySurface(frame, 'dark')
   expect(inheritedDark).not.toEqual(nativeDark)
   await expectPrimaryBadges(frame, inheritedDark)
+})
+
+async function editLightPrimary(page: Page, frame: Frame): Promise<Surface> {
+  await page.getByLabel('Primary color text', { exact: true }).fill('#123456')
+  await waitForPrimaryBase(frame, '#123456')
+  await expect.poll(async (): Promise<string | undefined> => (await readCanonical(page))?.foundations?.palettes?.primary?.base).toBe('#123456')
+  const canonical: Awaited<ReturnType<typeof readCanonical>> = await readCanonical(page)
+  expect(canonical.foundations.palettes.primary.dark?.base).toBeUndefined()
+  expect(canonical.foundations.explicitPaths).not.toContain('palettes.primary.dark.base')
+  return primarySurface(frame, 'light')
+}
+
+test('explicit badge text survives primary edits, resource navigation and both reloads', async ({ page }: { page: Page }): Promise<void> => {
+  await openBuilder(page)
+  let frame: Frame = await desktopPreview(page)
+  await page.getByRole('tab', { name: 'Components', exact: true }).click()
+  await page.locator('#navigation-sidebar-badge-global-color').fill('#16a34a')
+  const editedLight: Surface = await editLightPrimary(page, frame)
+  await expectOverriddenBadges(frame, editedLight)
+  await switchFtb056Mode(page, 'Dark')
+  await waitForPreviewMode(frame, 'Dark')
+  const inheritedDark: Surface = await primarySurface(frame, 'dark')
+  await expectOverriddenBadges(frame, inheritedDark)
+  const primary: Locator = page.getByLabel('Primary color text', { exact: true })
 
   await primary.fill('#654321')
   await waitForPrimaryBase(frame, '#654321')
   await expect.poll(async (): Promise<string | undefined> => (await readCanonical(page))?.foundations?.palettes?.primary?.dark?.base).toBe('#654321')
-  canonical = await readCanonical(page)
+  let canonical: Awaited<ReturnType<typeof readCanonical>> = await readCanonical(page)
   expect(canonical.foundations.palettes.primary.base).toBe('#123456')
   const editedDark: Surface = await primarySurface(frame, 'dark')
   expect(editedDark).not.toEqual(inheritedDark)
-  await expectPrimaryBadges(frame, editedDark)
+  await expectOverriddenBadges(frame, editedDark)
 
   await openResource(frame, resourceLinks[1]!)
-  const navigation: Promise<Frame> = page.waitForEvent('framenavigated', (candidate: Frame): boolean => candidate === frame)
-  await frame.evaluate((): void => location.reload())
-  await navigation
-  await frame.waitForLoadState('load')
+  await reloadPreview(frame)
   await waitForPreviewMode(frame, 'Dark')
   await waitForPrimaryBase(frame, '#654321')
-  await expectPrimaryBadges(frame, editedDark)
+  await expectOverriddenBadges(frame, editedDark)
 
   await switchFtb056Mode(page, 'Light')
   await waitForPreviewMode(frame, 'Light')
   await waitForPrimaryBase(frame, '#123456')
   await expect(primary).toHaveValue('#123456')
-  await expectPrimaryBadges(frame, editedLight)
-  await expectSidebarBadgeTextOverride(frame)
+  await expectOverriddenBadges(frame, editedLight)
 
   await page.reload()
-  frame = await previewFrame(page)
+  frame = await desktopPreview(page)
   await expect(page.getByRole('button', { name: 'Light mode', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await waitForPreviewMode(frame, 'Light')
   await waitForPrimaryBase(frame, '#123456')
-  await expectPrimaryBadges(frame, editedLight)
-  await expectSidebarBadgeTextOverride(frame)
+  await expectOverriddenBadges(frame, editedLight)
   canonical = await readCanonical(page)
   expect(canonical.foundations.palettes.primary.base).toBe('#123456')
   expect(canonical.foundations.palettes.primary.dark.base).toBe('#654321')
@@ -178,18 +166,17 @@ test('resource navigation badges use primary across light and dark edits, naviga
 
   await openResource(frame, { name: 'Orders 2', path: '/demo/admin/orders' })
   await waitForPrimaryBase(frame, '#123456')
-  await expectPrimaryBadges(frame, editedLight)
-  await expectSidebarBadgeTextOverride(frame)
+  await expectOverriddenBadges(frame, editedLight)
 
   await switchFtb056Mode(page, 'Dark')
   await waitForPreviewMode(frame, 'Dark')
   await waitForPrimaryBase(frame, '#654321')
-  await expectPrimaryBadges(frame, editedDark)
+  await expectOverriddenBadges(frame, editedDark)
 })
 
 test('resource badge primary edits preserve Inspector sidebar text overrides', async ({ page }: { page: Page }): Promise<void> => {
   await openBuilder(page)
-  let frame: Frame = await previewFrame(page)
+  let frame: Frame = await desktopPreview(page)
   await expect(resourceBadges(frame)).toHaveCount(3)
 
   const productsLabel: Locator = frame.getByRole('link', { name: 'Products 2', exact: true }).locator('.fi-sidebar-item-label')
@@ -201,14 +188,12 @@ test('resource badge primary edits preserve Inspector sidebar text overrides', a
   await page.getByLabel('Raw color', { exact: true }).fill('#dc2626')
   await expect.poll((): Promise<string> => productsLabel.evaluate((label: Element): string => getComputedStyle(label).color)).toBe('rgb(220, 38, 38)')
 
-  await page.getByLabel('Primary color text', { exact: true }).fill('#123456')
-  await waitForPrimaryBase(frame, '#123456')
-  const editedLight: Surface = await primarySurface(frame, 'light')
+  const editedLight: Surface = await editLightPrimary(page, frame)
   await expectPrimaryBadges(frame, editedLight)
   await expect.poll((): Promise<string> => productsLabel.evaluate((label: Element): string => getComputedStyle(label).color)).toBe('rgb(220, 38, 38)')
 
   await page.reload()
-  frame = await previewFrame(page)
+  frame = await desktopPreview(page)
   await waitForPreviewMode(frame, 'Light')
   await waitForPrimaryBase(frame, '#123456')
   const reloadedProductsLabel: Locator = frame.getByRole('link', { name: 'Products 2', exact: true }).locator('.fi-sidebar-item-label')

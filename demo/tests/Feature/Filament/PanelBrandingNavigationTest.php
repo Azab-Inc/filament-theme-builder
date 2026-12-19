@@ -52,13 +52,6 @@ class PanelBrandingNavigationTest extends TestCase
         $this->assertSame(Heroicon::OutlinedShoppingCart, OrderResource::getNavigationIcon());
         $this->assertSame(Heroicon::OutlinedUsers, CustomerResource::getNavigationIcon());
 
-        $this->assertSame('2', ProductResource::getNavigationBadge());
-        $this->assertSame('2', OrderResource::getNavigationBadge());
-        $this->assertSame('2', CustomerResource::getNavigationBadge());
-        $this->assertSame('primary', ProductResource::getNavigationBadgeColor());
-        $this->assertSame('primary', OrderResource::getNavigationBadgeColor());
-        $this->assertSame('primary', CustomerResource::getNavigationBadgeColor());
-
         $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
         $html = $this->get('/demo/admin')->assertOk()->getContent();
         $this->assertStringContainsString('Showcase product fixtures', $html);
@@ -85,9 +78,8 @@ class PanelBrandingNavigationTest extends TestCase
             array_keys($badgedResources),
         );
 
-        foreach ([ProductResource::class, OrderResource::class, CustomerResource::class] as $resource) {
-            $this->assertSame('2', $resource::getNavigationBadge());
-            $this->assertSame('primary', $badgedResources[$resource]);
+        foreach ($badgedResources as $resource => $color) {
+            $this->assertSame('primary', $color, $resource);
         }
     }
 
@@ -95,17 +87,17 @@ class PanelBrandingNavigationTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(['2', '2', '2'], $this->badgeValues());
+        $this->assertStableCounts();
 
         $newProduct = Product::factory()->create();
         $newOrder = Order::factory()->create();
         $newCustomer = Customer::factory()->create();
-        $this->assertSame(['2', '2', '2'], $this->badgeValues());
+        $this->assertStableCounts();
 
         $this->assertTrue($newProduct->delete());
         $this->assertTrue($newOrder->delete());
         $this->assertTrue($newCustomer->delete());
-        $this->assertSame(['2', '2', '2'], $this->badgeValues());
+        $this->assertStableCounts();
 
         $showcaseProduct = Product::query()->where('sku', 'DEMO-CHAIR-001')->firstOrFail();
         $showcaseOrder = Order::query()->where('number', 'DEMO-ORDER-1001')->firstOrFail();
@@ -119,19 +111,16 @@ class PanelBrandingNavigationTest extends TestCase
             ->assertNotified('Failed to delete');
 
         $this->assertDatabaseHas('products', ['id' => $showcaseProduct->getKey()]);
-        $this->assertSame(['2', '2', '2'], $this->badgeValues());
+        $this->assertStableCounts();
 
         $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
-        $this->assertSame(['2', '2', '2'], $this->badgeValues());
+        $this->assertStableCounts();
     }
 
-    /** @return array{string|null, string|null, string|null} */
-    private function badgeValues(): array
+    private function assertStableCounts(): void
     {
-        return [
-            ProductResource::getNavigationBadge(),
-            OrderResource::getNavigationBadge(),
-            CustomerResource::getNavigationBadge(),
-        ];
+        foreach ([ProductResource::class, OrderResource::class, CustomerResource::class] as $resource) {
+            $this->assertSame('2', $resource::getNavigationBadge(), $resource);
+        }
     }
 }

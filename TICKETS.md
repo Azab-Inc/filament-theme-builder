@@ -1653,15 +1653,7 @@ Graduate the project from the 0.x Alpha/Beta lifecycle to the first stable 1.0 r
 **Status:** done
 **Blocked by:** None
 
-**Completion (2026-12-19):** [#41](https://github.com/Azab-Inc/filament-theme-builder/issues/41), local `358e6e0` (not pushed). Products, Orders and Customers use primary across navigation and reload. [Verification](./docs/verification/ftb-041.md) passed all six Stage C checks.
-
-<details><summary>Historical preflight (resolved)</summary>
-
-**2026-12-19 preflight — implementation approved, execution blocked:** [GitHub #41](https://github.com/Azab-Inc/filament-theme-builder/issues/41) remains Open / Project Todo. At clean `842d8d5`, Products, Orders and Customers are the complete sidebar count-badge inventory; their color methods return `success`, `info` and `gray`. The other 14 top-level resources and nested Order Items have no count badges (not applicable). Approved scope: bind the three badges to `primary`, preserve native palette defaults and explicit text/Inspector overrides, and add failing-first PHP inventory plus light/dark Compose navigation/reload coverage. MCP applicability is presentation-only native palette binding; existing palette tools remain unchanged, with no new model launch.
-
-Baseline evidence: `php artisan test --filter=PanelBrandingNavigationTest` in `demo/` exited 0 (3 tests, 46 assertions, currently codifying non-primary colors); `env COMPOSE_E2E=1 npx playwright test e2e/demo-showcase.spec.ts --grep "navigation keeps its groups" --reporter=line` at repository root exited 0 (1 test, counts/tooltips only). The existing development Compose stack was running; no provisioning occurred. Mandatory dispatch checkpoint registration repeatedly failed with `Dispatch guard: ignored baseline inventory is unavailable`; writable dispatch was rejected before implementation. A direct Git ignored-file inventory diagnostic exited 0 (2,817,531 output bytes), so the guard/runtime discrepancy is unresolved. No application edits, new regression tests, implementation commit, or acceptance completion. Resume after checkpoint registration is operational; A: failing-first focused PHP/browser checks, B: affected palette/override integration plus E2E types/wiring, C: Composer suite, relevant browsers and scoped handoff. No dependency or sequencing change.
-
-</details>
+**Completion (2026-12-19):** [#41](https://github.com/Azab-Inc/filament-theme-builder/issues/41), original fix `358e6e0`. Products, Orders and Customers use primary across navigation and reload. [Follow-up verification](./docs/verification/ftb-041.md#visible-number-follow-up) covers explicit foreground overrides on the visible count.
 
 ### What to build
 

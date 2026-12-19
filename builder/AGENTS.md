@@ -6,8 +6,7 @@ These instructions apply to the Vue application in `builder/`.
 
 - Use TypeScript for all application code. Vue components must use `<script setup lang="ts">`.
 - Prefer `type` declarations. Use `interface` only when declaration merging or another concrete TypeScript requirement makes it necessary.
-- Do not install or add a third-party package without first asking for and receiving explicit user consent.
-- Prefer the existing dependencies, project utilities, and platform APIs before proposing a new package.
+- Reuse installed dependencies and platform APIs; [repository policy](../AGENTS.md) covers new dependencies and mode isolation.
 - Use the `@/*` alias for imports from `src/`.
 - Keep modules cohesive and review files over 100 lines for a responsibility split; the shared coding rules govern explicit declarations and signatures.
 
@@ -24,13 +23,7 @@ These instructions apply to the Vue application in `builder/`.
 
 Keep responsibilities in their designated layer. Do not duplicate a domain model as a DTO unless the transfer shape genuinely differs from the model. The approved refactor migrates existing `src/services/` modules to these boundaries; new code belongs in the target folders.
 
-## TypeScript Best Practices
-
-- Use strict type checking
-- Follow the shared coding rules for explicit declarations and signatures; use precise domain types rather than widening to `any`.
-- Avoid the `any` type; use `unknown` when type is uncertain
-- Use `type` instead of `interface` where possible
-- Make sure all `types` and `interfaces` are in their own files.
+Use strict TypeScript, one named declaration per file, and `unknown` for uncertain inputs. Run `npm run lint:changed` at the repository root for annotation and boundary diagnostics.
 
 ## Vue Components
 
@@ -48,7 +41,7 @@ Every Vue single-file component must keep its sections in this order:
 ## Functionality
 
 - Visual control changes should provide instantaneous feedback as the user types or changes a selector; do not require an Apply button unless the action is asynchronous, destructive, or explicitly transactional.
-- Preserve light/dark inheritance and overrides: a value changed in light mode should be visible in dark mode through inheritance until that value is explicitly changed in dark mode; after the dark-mode edit, store and render two independent values. This applies to semantic controls, Inspector/raw selectors, hover/focus/selected state variants, resets, undo/redo, and JSON/CSS exports. Always key reads and writes by the active theme mode and test both inherited and explicitly overridden modes.
+- Key all theme reads and writes by active mode. Exercise [inheritance and isolation](../AGENTS.md#theme-mode-isolation) in both modes.
 - Name composable files and exports `useX`, and give each one a focused responsibility. Composables coordinate Vue reactivity, lifecycle, and browser/network/storage effects through explicit, testable inputs.
 - Reusable pure functions belong in `src/utils/`, even when composables and stores consume them. Preserve their plain-function APIs rather than adding artificial refs, watchers, or component-instance requirements.
 - Keep shared canonical application state in Pinia stores; composables expose or coordinate that state rather than create competing copies.

@@ -250,7 +250,7 @@
               ['table.header-cell\u0000color', { selector: '.fi-ta-header-cell', property: 'color' }],
              ['table.cell.text\u0000color', { selector: '.fi-ta-text', property: 'color' }],
              ['table.cell.image\u0000color', { selector: '.fi-ta-image-limited-remaining-text', property: 'color' }],
-              ['navigation.sidebar-badge\u0000color', { selector: '.fi-sidebar-item-badge-ctn', property: 'color' }],
+              ['navigation.sidebar-badge\u0000color', { selector: '.fi-sidebar-item-badge-ctn .fi-badge', property: 'color' }],
                 ['navigation.sidebar-label\u0000color', { selector: '.fi-sidebar-item-label', property: 'color' }],
                 ['navigation.sidebar.group-label\u0000color', { selector: '.fi-sidebar-group-label', property: 'color' }],
                ['navigation.global-search\u0000color', { selector: '.fi-global-search-field .fi-input', property: 'color' }],

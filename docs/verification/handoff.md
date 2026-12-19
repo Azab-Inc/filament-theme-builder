@@ -7,6 +7,10 @@ and forwards the stage plus checkpoint and checker to the shared script.
 
 ## Scoped handoff
 
+The shared verifier binds the entire Git-visible checkout, including documentation. Even a docs-only edit invalidates recorded successes. Use `--resume` for a failed check on the same checkout; after edits, expect fresh records. Use the same CLI flags and environment for reproducible fingerprints.
+
+Selected checks run in cost order, stopping at the first failure. The default output lists result, time, private log path, and a bounded failure excerpt. Use `--verbose` for full check output. Add `--resume` to the **run** command with the same stage and criteria path to reuse eligible successes. The runner compares revision, plan, criteria, scope, command, runtime, environment, record and log fingerprints. The original execution records stay bound to the same session; fresh attempts get new invocation IDs. Missing or invalid evidence forces a fresh check. Always validate the resulting handoff separately.
+
 Controllers can write a concise criteria file containing only stable check IDs
 and the assertions they cover. Command argv and cwd are always derived from the
 canonical plan:
