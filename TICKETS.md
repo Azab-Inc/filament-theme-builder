@@ -1653,7 +1653,7 @@ Graduate the project from the 0.x Alpha/Beta lifecycle to the first stable 1.0 r
 **Status:** done
 **Blocked by:** None
 
-**Completion (2026-12-19):** [#41](https://github.com/Azab-Inc/filament-theme-builder/issues/41), original fix `358e6e0`. Products, Orders and Customers use primary across navigation and reload. [Follow-up verification](./docs/verification/ftb-041.md#visible-number-follow-up) covers explicit foreground overrides on the visible count.
+**Completion (2026-12-19):** [#41](https://github.com/Azab-Inc/filament-theme-builder/issues/41), original fix `358e6e0`, follow-up `b5f9030`. Products, Orders and Customers use primary across navigation and reload; explicit foreground overrides affect the visible number. The follow-up also delivers shared PHP/Playwright fixtures, scoped resume and compact verification, lint diagnostics, filtered browser wiring, and `demo/AGENTS.md`. [Ten-check Stage C verification](./docs/verification/ftb-041.md#visible-number-follow-up): 1,205 builder tests, 222 tooling tests, 319 PHP tests / 3,106 assertions and 18 Compose tests. Global environment recommendations remain separate.
 
 ### What to build
 
