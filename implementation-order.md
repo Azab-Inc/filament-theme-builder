@@ -1,7 +1,7 @@
 # Remaining implementation order
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-071](./TICKETS.md#ftb-071) — Testing. Luna actual-client acceptance passed. Final integrated verification and closure pending. [Evidence](./docs/verification/ftb-071.md)
+**Next local Phase 1 candidate:** [FTB-072](./TICKETS.md#ftb-072) — ready-for-agent. Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -63,7 +63,7 @@ The following are recommended in order within each dependency chain; independent
 10. [FTB-041](./TICKETS.md#ftb-041) — **Done 2026-12-19**: primary badge binding `358e6e0`, visible-number overrides and project verification improvements `b5f9030`. Ten Stage C checks passed. [Verification](./docs/verification/ftb-041.md#visible-number-follow-up). No sequencing change.
 11. [FTB-070](./TICKETS.md#ftb-070) — Filament component/variant coverage umbrella. Recommended child order: [FTB-071](./TICKETS.md#ftb-071) inventory and variant editing seams → [FTB-072](./TICKETS.md#ftb-072) chart CSS appearance → [FTB-073](./TICKETS.md#ftb-073) series palettes and chart types → [FTB-074](./TICKETS.md#ftb-074) variants/fixtures and structured Inspector targets; [FTB-075](./TICKETS.md#ftb-075) export follows FTB-073 and coordinates with FTB-024/025/026. Charts are first because canvas rendering exposes the selector gap most clearly; non-chart family controls remain follow-up scope. FTB-071 metadata feeds the FTB-032 manifest, but FTB-039 remains the final coverage closure.
 
-    **2026-12-21:** [FTB-071](https://github.com/Azab-Inc/filament-theme-builder/issues/73) passed the first authorized Luna run. [Current checkpoint and history](./docs/verification/ftb-071.md).
+    **2026-12-21:** [FTB-071](https://github.com/Azab-Inc/filament-theme-builder/issues/73) is Done locally in `c6f0f0c`, not pushed. All 13 selected Stage C checks and handoff passed, including 1,213 builder tests, 319 PHP tests and 43 browsers; actual Luna acceptance passed on the first paid attempt. [Evidence](./docs/verification/ftb-071.md). The remaining child order and release gates are unchanged.
 
 ## 3. Export, sharing, and operations
 

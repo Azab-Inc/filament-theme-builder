@@ -2613,14 +2613,14 @@ Track the verified Filament 5.9 component and variant inventory and the slices t
 
 ## FTB-071 — Add the component/variant inventory and variant-aware editing seams
 
-**Status:** Testing — first authorized Luna actual-client attempt passed (2026-12-21); final integrated verification/closure pending. Native model metadata reports $0.01563526. Further attempts stopped on success.
-**Index summary:** Luna actual-client acceptance passed. Final integrated verification and closure pending. [Evidence](./docs/verification/ftb-071.md)
+**Status:** Done — accepted locally 2026-12-21 in `c6f0f0c`; not pushed.
+**Index summary:** Done in local `c6f0f0c`; 13-check Stage C, 1,213 builder tests, 319 PHP tests, 43 browser checks and actual Luna acceptance passed. Not pushed. [Evidence](./docs/verification/ftb-071.md)
 **Blocked by:** None
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Component and variant coverage](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md)
 **GitHub:** [#73](https://github.com/Azab-Inc/filament-theme-builder/issues/73)
 
-**2026-12-21 follow-up:** Uncommitted on `dev` over `92c5377`. The earlier 10-check Stage C pass includes 1,212 builder tests, PHP, build and 23 Compose tests. Actual native Luna Build-client pairing, discovery, confirmed light/dark variant edits, observed reads, dark reset, reload persistence and rendering now pass on the first authorized paid attempt. The earlier free quota failure is preserved. Final integrated criteria pin the successful client evidence; no further model attempt will run. [Evidence and criterion map](./docs/verification/ftb-071.md).
+**2026-12-21 acceptance:** The verified precommit tree over `92c5377` was committed as `c6f0f0c`. All 13 selected Stage C checks and the handoff validator passed: 1,213 builder tests, 234 tooling tests, 319 PHP tests / 3,116 assertions with Pint/PHPStan, production build/types/lint, and 43 Compose browser checks. Independent inspections found no remaining code blocker. Actual native Luna Build-client pairing, discovery, three confirmed light/dark variant mutations, observed reads, dark reset, reload persistence and rendering passed on the first authorized paid attempt, with reported cost $0.01563526. No further model calls were made; historical quota, timing and fixture failures remain documented. This completes the approved inventory/editor slice only, not the [coverage umbrella](https://github.com/Azab-Inc/filament-theme-builder/issues/72) or later chart/release gates. [Evidence and criterion map](./docs/verification/ftb-071.md).
 
 ### What to build
 
@@ -2628,20 +2628,20 @@ Turn the verified inventory into registry metadata with an explicit coverage sta
 
 ### Acceptance criteria
 
-- [ ] Every family in the coverage spec is represented in the registry with verified selectors, coverage status, and declared variants/states where they exist.
-- [ ] Registry entries distinguish `css`, `css-variable`, `renderer`, and `runtime-config` controls; unsupported controls are not exposed.
-- [ ] A component with multiple variants exposes a variant selector and scopes edits through the existing Global → Component → Variant → State inheritance.
-- [ ] Variant and state overrides default to Inherit; reset removes the override and restores inherited behavior.
-- [ ] Light and dark values remain independent across component, variant, and state scopes.
-- [ ] Inspector resolution and exported CSS continue to use only verified selectors and never emit renderer-only values as CSS.
-- [ ] The registry catalog and coverage tests fail on duplicate selectors, unknown variants/states, or missing coverage-status metadata.
+- [x] Every family in the coverage spec is represented in the registry with verified selectors, coverage status, and declared variants/states where they exist.
+- [x] Registry entries distinguish `css`, `css-variable`, `renderer`, and `runtime-config` controls; unsupported controls are not exposed.
+- [x] A component with multiple variants exposes a variant selector and scopes edits through the existing Global → Component → Variant → State inheritance.
+- [x] Variant and state overrides default to Inherit; reset removes the override and restores inherited behavior.
+- [x] Light and dark values remain independent across component, variant, and state scopes.
+- [x] Inspector resolution and exported CSS continue to use only verified selectors and never emit renderer-only values as CSS.
+- [x] The registry catalog and coverage tests fail on duplicate selectors, unknown variants/states, or missing coverage-status metadata.
 
 ### Verification
 
-- [ ] Write and run focused failing unit tests for inventory completeness, coverage-status invariants, variant/state validation, inheritance, reset, and mode isolation before implementation.
-- [ ] Add a Playwright CLI journey that selects a variant, edits it in both modes, resets one value, and confirms the other mode and inherited values are untouched.
-- [ ] Run builder type-check, focused unit tests, production build, and the focused Playwright journey on the settled change.
-- [ ] Verify the exported CSS contains variant-scoped rules only for CSS-addressable controls.
+- [x] Write and run focused failing unit tests for inventory completeness, coverage-status invariants, variant/state validation, inheritance, reset, and mode isolation before implementation.
+- [x] Add a Playwright CLI journey that selects a variant, edits it in both modes, resets one value, and confirms the other mode and inherited values are untouched.
+- [x] Run builder type-check, focused unit tests, production build, and the focused Playwright journey on the settled change.
+- [x] Verify the exported CSS contains variant-scoped rules only for CSS-addressable controls.
 
 **Related:** [FTB-005](https://github.com/Azab-Inc/filament-theme-builder/issues/5), [FTB-006](https://github.com/Azab-Inc/filament-theme-builder/issues/6), [FTB-007](https://github.com/Azab-Inc/filament-theme-builder/issues/7), [FTB-008](https://github.com/Azab-Inc/filament-theme-builder/issues/8), [FTB-022](https://github.com/Azab-Inc/filament-theme-builder/issues/22), [FTB-032](https://github.com/Azab-Inc/filament-theme-builder/issues/32).
 
