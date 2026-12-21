@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "targets": [
+    {
+      "id": "button.primary",
+      "variantSelectors": { "primary": ".fi-btn.fi-color-primary:not(.fi-outlined)", "secondary": ".fi-btn.fi-outlined" },
+      "stateSelectors": { "default": "", "hover": ":hover" },
+      "source": "demo/vendor/filament/support/resources/views/components/button/index.blade.php"
+    },
+    {
+      "id": "button.secondary",
+      "variantSelectors": { "primary": ".fi-btn.fi-color-primary:not(.fi-outlined)", "secondary": ".fi-btn.fi-outlined" },
+      "stateSelectors": { "default": "", "hover": ":hover" },
+      "source": "demo/vendor/filament/support/resources/views/components/button/index.blade.php"
+    },
+    {
+      "id": "form.product-name",
+      "variantSelectors": { "default": "[id=\"form.product_name\"]" },
+      "stateSelectors": { "focus": ":focus" },
+      "source": "demo/app/Filament/Resources/Products/Schemas/ProductForm.php"
+    },
+    {
+      "id": "form.product-name-label",
+      "variantSelectors": { "default": ".fi-fo-field-label[for=\"form.product_name\"]" },
+      "stateSelectors": {},
+      "source": "demo/vendor/filament/forms/resources/views/components/field-wrapper.blade.php"
+    }
+  ]
+}

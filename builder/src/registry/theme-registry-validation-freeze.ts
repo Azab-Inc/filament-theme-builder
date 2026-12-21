@@ -1,9 +1,10 @@
-import type { RegistryEntry } from '@/models/theme-registry.model'
+import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.model'
 
 export function freezeEntry(entry: RegistryEntry): RegistryEntry {
-  const controls = entry.controls.map((control) =>
+  const controls: readonly RegistryControl[] = entry.controls.map((control) =>
     Object.freeze({
       ...control,
+      projection: control.projection ? Object.freeze([...control.projection]) : undefined,
       constraints: control.constraints
         ? Object.freeze({
             ...control.constraints,
@@ -23,6 +24,9 @@ export function freezeEntry(entry: RegistryEntry): RegistryEntry {
     controls: Object.freeze(controls),
     variants: Object.freeze([...entry.variants]),
     states: Object.freeze([...entry.states]),
+    variantSelectors: entry.variantSelectors ? Object.freeze({ ...entry.variantSelectors }) : undefined,
+    stateSelectors: entry.stateSelectors ? Object.freeze({ ...entry.stateSelectors }) : undefined,
+    selectorAliases: entry.selectorAliases ? Object.freeze({ ...entry.selectorAliases }) : undefined,
     paddingTargets: entry.paddingTargets
       ? Object.freeze(entry.paddingTargets.map((target) => Object.freeze({
           ...target,

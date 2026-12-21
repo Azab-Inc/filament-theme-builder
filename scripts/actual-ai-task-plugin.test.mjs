@@ -3,6 +3,13 @@ import test from 'node:test'
 
 const { parseActualAiToolResult, safeToolArgs } = await import('./actual-ai-task-plugin.mjs')
 
+test('records semantic read values from the actual MCP result, not the prompt', () => {
+  const target = { kind: 'semantic', targetId: 'button.primary', controlId: 'color', scope: 'variant', componentId: 'button', variantId: 'secondary' }
+  const read = { target, mode: 'dark', effective: '#aabbcc', provenance: 'explicit' }
+  const result = parseActualAiToolResult({ output: { result: { json: JSON.stringify({ read: { ...read, unrelatedSecret: 'not retained' } }) } } })
+  assert.deepEqual(result.semanticRead, read)
+})
+
 test('parses escaped structured MCP output emitted by OpenCode tool hooks', () => {
   const result = parseActualAiToolResult('{"output":"{\\"pairing_id\\":\\"abc\\",\\"status\\":\\"pending\\"}"}')
   assert.deepEqual(result, { status: 'pending', operationId: undefined, pairingId: 'abc', mutationResult: undefined })

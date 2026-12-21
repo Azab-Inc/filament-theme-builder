@@ -4,8 +4,40 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { captureSanitizedFailure, launchActualAi, pendingActualAiApprovalIds, readActualAiPreflight, runActualAiApprovalLoop, sanitizeFailureValue, sanitizeTranscriptTail, validateActualAiPreflight, validateActualAiPrompt, type ActualAiApprovalLoopResult, type ActualAiLaunchDependencies, type ActualAiPreflightInput } from './support/actual-ai-client'
 import { builderBaseUrl } from './urls'
+import { awaitAiPhase } from './support/actual-ai-client'
+
+test('phase waits stop on quota, authentication and early exit without leaking output', async (): Promise<void> => {
+  for (const [message, reason] of [['Free usage limit reached', 'quota'], ['Invalid API key', 'authentication'], ['private details', 'exit_before_phase']] as const) {
+    const ai: ReturnType<typeof launchActualAi> = { child: { exitCode: 1 } as ReturnType<typeof launchActualAi>['child'], phasePath: join(tmpdir(), 'missing-client-phase'), output: (): string => message }
+    await expect(awaitAiPhase(ai, (): boolean => false)).rejects.toThrow(`actual_ai_${reason}`)
+  }
+})
 
 const valid: ActualAiPreflightInput = { pairingId: 'a'.repeat(64), activeThemeId: 'theme-1', mode: 'light', target: 'active-theme', storage: 'sessionStorage', confirmation: 'pending', pairingContext: 'pending' }
+
+test('free-only child uses isolated saved credentials and does not inherit provider keys', (): void => {
+  const directory: string = mkdtempSync(join(process.cwd(), '.git/ftb-071-free-env-'))
+  const previous: string | undefined = process.env.FTB_PRIVATE_PROVIDER_TEST_KEY
+  let environment: NodeJS.ProcessEnv | undefined
+  try {
+    process.env.FTB_PRIVATE_PROVIDER_TEST_KEY = 'not-a-real-credential'
+    expect((): void => { launchActualAi(`Pairing ID: ${valid.pairingId}.`, directory, valid, {
+      resolveGoal: (): string => 'free-profile-fixture', reserve: (): void => undefined,
+      typeCheck: (): void => undefined, readConfig: (): string => '{}',
+      loadNormalProfile: (): { config: string; goal: string } => ({ config: 'free-profile', goal: 'free-profile-fixture' }),
+      spawnProcess: ((_command: string, _args: string[], options: { env?: NodeJS.ProcessEnv }): never => { environment = options.env; throw new Error('stop before real spawn') }) as unknown as ActualAiLaunchDependencies['spawnProcess'],
+    }, { model: 'opencode/deepseek-v4.1-flash-free', maxAttempts: 1, normalAgent: true }) }).toThrow('stop before real spawn')
+    expect(environment?.FTB_PRIVATE_PROVIDER_TEST_KEY).toBeUndefined()
+    expect(environment?.OPENAI_API_KEY).toBeUndefined()
+    expect(environment?.XDG_DATA_HOME).toBe(join(directory, 'data'))
+    expect(environment?.FTB_MCP_TEST_MODEL).toBe('opencode/deepseek-v4.1-flash-free')
+    expect(environment?.HOME).toBe(process.env.HOME)
+  } finally {
+    if (previous === undefined) delete process.env.FTB_PRIVATE_PROVIDER_TEST_KEY
+    else process.env.FTB_PRIVATE_PROVIDER_TEST_KEY = previous
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 test('actual-AI harness preflight rejects missing pairing, session, mode, and target state without spawning', (): void => {
   expect((): void => validateActualAiPreflight(valid)).not.toThrow()

@@ -1,5 +1,9 @@
 # Remaining implementation order
 
+<!-- generated:next -->
+**Next local Phase 1 candidate:** [FTB-071](./TICKETS.md#ftb-071) — Testing. Luna actual-client acceptance passed. Final integrated verification and closure pending. [Evidence](./docs/verification/ftb-071.md)
+<!-- /generated:next -->
+
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
 
 **2026-11-18 update:** Added the Filament component/variant coverage epic [FTB-070](./TICKETS.md#ftb-070) and slices [FTB-071](./TICKETS.md#ftb-071)–[FTB-075](./TICKETS.md#ftb-075), filed as GitHub [#72](https://github.com/Azab-Inc/filament-theme-builder/issues/72)–[#77](https://github.com/Azab-Inc/filament-theme-builder/issues/77) and tracked in project #30 as Backlog. They are backed by the [component/variant coverage spec](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md) and [chart theming spec](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md), committed in `f8cf70c`. These slices are recommended before FTB-039 but do not change any recorded blocker list or replace FTB-039's closure criteria.
@@ -58,6 +62,8 @@ The following are recommended in order within each dependency chain; independent
 9. [FTB-032](./TICKETS.md#ftb-032) — **Done 2026-12-17**, `0b247bc` and completion records `8af395d` confirmed on remote `dev`: [134-entry manifest](./COVERAGE.md), interactive view and read-only MCP. [Acceptance evidence](./docs/verification/ftb-032.md). [FTB-006](https://github.com/Azab-Inc/filament-theme-builder/issues/6) reconciliation, [FTB-037](https://github.com/Azab-Inc/filament-theme-builder/issues/37) and [FTB-039](https://github.com/Azab-Inc/filament-theme-builder/issues/39) remain separate.
 10. [FTB-041](./TICKETS.md#ftb-041) — **Done 2026-12-19**: primary badge binding `358e6e0`, visible-number overrides and project verification improvements `b5f9030`. Ten Stage C checks passed. [Verification](./docs/verification/ftb-041.md#visible-number-follow-up). No sequencing change.
 11. [FTB-070](./TICKETS.md#ftb-070) — Filament component/variant coverage umbrella. Recommended child order: [FTB-071](./TICKETS.md#ftb-071) inventory and variant editing seams → [FTB-072](./TICKETS.md#ftb-072) chart CSS appearance → [FTB-073](./TICKETS.md#ftb-073) series palettes and chart types → [FTB-074](./TICKETS.md#ftb-074) variants/fixtures and structured Inspector targets; [FTB-075](./TICKETS.md#ftb-075) export follows FTB-073 and coordinates with FTB-024/025/026. Charts are first because canvas rendering exposes the selector gap most clearly; non-chart family controls remain follow-up scope. FTB-071 metadata feeds the FTB-032 manifest, but FTB-039 remains the final coverage closure.
+
+    **2026-12-21:** [FTB-071](https://github.com/Azab-Inc/filament-theme-builder/issues/73) passed the first authorized Luna run. [Current checkpoint and history](./docs/verification/ftb-071.md).
 
 ## 3. Export, sharing, and operations
 

@@ -6,6 +6,7 @@ import { formRegistryEntries } from '@/registry/theme-registry-catalog-forms'
 import { showcaseRegistryEntries } from '@/registry/theme-registry-catalog-showcases'
 import paddingCatalog from '@/registry/filament-padding-targets.json'
 import { validatePaddingCatalog, validatePaddingTarget } from '@/registry/padding-registry-validation'
+import { attachComponentCapabilities } from '@/registry/component-variant-catalog'
 
 const validatedPaddingCatalog = validatePaddingCatalog(paddingCatalog)
 
@@ -29,5 +30,5 @@ export function createRegistryCatalog(): readonly RegistryEntry[] {
     ...formRegistryEntries,
     ...showcaseRegistryEntries,
   ] satisfies FilamentRegistry['entries']
-  return attachPaddingTargets(entries, validatedPaddingCatalog)
+  return attachPaddingTargets(entries.map(attachComponentCapabilities), validatedPaddingCatalog)
 }

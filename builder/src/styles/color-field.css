@@ -1,6 +1,14 @@
 .color-field {
   @apply grid [gap:.35rem] min-w-0;
 }
+.preview-shell .component-variant-editor {
+  .color-field__controls {
+    @apply grid grid-cols-[auto_minmax(0,1fr)];
+  }
+  .color-field__trigger, .color-field__token-select {
+    @apply col-span-2;
+  }
+}
 .color-field__text-label {
   @apply [font-size:.875rem] font-medium;
 }

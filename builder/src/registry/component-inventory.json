@@ -1,0 +1,1705 @@
+[
+  {
+    "id": "widget.custom",
+    "declaredRoots": "`.fi-wi`",
+    "variantAxes": "custom view",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.chart",
+    "declaredRoots": "`.fi-wi-chart`, `.fi-wi-chart-frame`, `.fi-wi-chart-canvas-ctn`",
+    "variantAxes": "chart type: line, bar, pie, doughnut, polarArea, radar, scatter, bubble; collapsible; has filter select; has filter schema; empty",
+    "declaredStates": [
+      "default",
+      "empty",
+      "collapsed",
+      "filtered",
+      "dark"
+    ],
+    "mechanism": [
+      "css",
+      "css-variable",
+      "renderer",
+      "runtime-config"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.chart.series",
+    "declaredRoots": "canvas dataset (not DOM)",
+    "variantAxes": "dataset 1..N; by index; optional label match",
+    "declaredStates": [
+      "default",
+      "hover"
+    ],
+    "mechanism": [
+      "renderer"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.chart.axes",
+    "declaredRoots": "canvas",
+    "variantAxes": "x, y, secondary y (`yAxisID`), radial (`r`)",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "renderer"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.chart.legend",
+    "declaredRoots": "canvas",
+    "variantAxes": "position (Chart.js option), labels",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "renderer"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.chart.tooltip",
+    "declaredRoots": "canvas",
+    "variantAxes": "enabled/disabled, border on/off",
+    "declaredStates": [
+      "hover"
+    ],
+    "mechanism": [
+      "css",
+      "css-variable"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.stats",
+    "declaredRoots": "`.fi-wi-stats-overview`",
+    "variantAxes": "columns, heading/description",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.stats.stat",
+    "declaredRoots": "`.fi-wi-stats-overview-stat`",
+    "variantAxes": "color, icon, description icon position, placeholder, chart sparkline",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.stats.sparkline",
+    "declaredRoots": "`.fi-wi-stats-overview-stat-chart`, sentinels",
+    "variantAxes": "fill: start/end/origin/stack/none; line tension; border width",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css",
+      "css-variable"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "dashboard.table",
+    "declaredRoots": "`.fi-wi-table`",
+    "variantAxes": "table variants",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "account.widget",
+    "declaredRoots": "`.fi-account-widget`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "filament-info.widget",
+    "declaredRoots": "`.fi-filament-info-widget`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.section",
+    "declaredRoots": "`.fi-section`, `.fi-sc-section`",
+    "variantAxes": "contained / not contained, aside, compact, secondary, collapsible, divided, has header, has footer, color",
+    "declaredStates": [
+      "default",
+      "collapsed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.callout",
+    "declaredRoots": "`.fi-callout`",
+    "variantAxes": "color, icon present, footer present",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.empty-state",
+    "declaredRoots": "`.fi-empty-state`",
+    "variantAxes": "contained / not contained, compact, color, icon background",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.fieldset",
+    "declaredRoots": "`.fi-fieldset`",
+    "variantAxes": "contained / not contained, label hidden",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.flex",
+    "declaredRoots": "`.fi-sc-flex`",
+    "variantAxes": "direction, dense, wrap, align/justify, gap, responsive from-*",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.form",
+    "declaredRoots": "`.fi-sc-form`",
+    "variantAxes": "dense",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.fused-group",
+    "declaredRoots": "`.fi-sc-fused-group`",
+    "variantAxes": "columns, invalid",
+    "declaredStates": [
+      "default",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.grid",
+    "declaredRoots": "`.fi-grid`, `.fi-grid-ctn`",
+    "variantAxes": "columns, direction, order/start, responsive",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.icon",
+    "declaredRoots": "`.fi-sc-icon`",
+    "variantAxes": "size, color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.image",
+    "declaredRoots": "`.fi-sc-image`",
+    "variantAxes": "size, alignment, circular",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.text",
+    "declaredRoots": "`.fi-sc-text`",
+    "variantAxes": "size, weight, color, badge, copyable",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.unordered-list",
+    "declaredRoots": "`.fi-sc-unordered-list`",
+    "variantAxes": "size, bulleted",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.tabs",
+    "declaredRoots": "`.fi-tabs`, `.fi-tabs-item`",
+    "variantAxes": "contained, vertical",
+    "declaredStates": [
+      "default",
+      "active"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.wizard",
+    "declaredRoots": "`.fi-sc-wizard`",
+    "variantAxes": "contained, vertical, completed",
+    "declaredStates": [
+      "default",
+      "active",
+      "completed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.layout.actions",
+    "declaredRoots": "`.fi-sc-actions`",
+    "variantAxes": "alignment, vertical alignment, sticky, full width",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.text",
+    "declaredRoots": "`.fi-fo-text-input`, `.fi-input`",
+    "variantAxes": "revealable, inline prefix/suffix",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.textarea",
+    "declaredRoots": "`.fi-fo-textarea`",
+    "variantAxes": "autosizable, inline label",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.select",
+    "declaredRoots": "`.fi-fo-select`, `.fi-select-input`",
+    "variantAxes": "inline prefix/suffix, inline label",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.checkbox",
+    "declaredRoots": "`.fi-checkbox-input`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.radio",
+    "declaredRoots": "`.fi-fo-radio`, `.fi-radio-input`",
+    "variantAxes": "inline",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.toggle",
+    "declaredRoots": "`.fi-fo-toggle`, `.fi-toggle`",
+    "variantAxes": "on/off",
+    "declaredStates": [
+      "default",
+      "on",
+      "off",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.toggle-buttons",
+    "declaredRoots": "`.fi-fo-toggle-buttons`, `.fi-btn-group`",
+    "variantAxes": "grouped, inline, full width",
+    "declaredStates": [
+      "default",
+      "active",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.checkbox-list",
+    "declaredRoots": "`.fi-fo-checkbox-list`",
+    "variantAxes": "grid direction, searchable",
+    "declaredStates": [
+      "default",
+      "selected",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.slider",
+    "declaredRoots": "`.fi-fo-slider`",
+    "variantAxes": "pips, tooltips, vertical",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.color-picker",
+    "declaredRoots": "`.fi-fo-color-picker`",
+    "variantAxes": "empty, panel open",
+    "declaredStates": [
+      "default",
+      "focus",
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.date",
+    "declaredRoots": "`.fi-fo-date-time-picker`",
+    "variantAxes": "calendar, time, month select, year input",
+    "declaredStates": [
+      "default",
+      "selected",
+      "today",
+      "focus",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.file-upload",
+    "declaredRoots": "`.fi-fo-file-upload`",
+    "variantAxes": "avatar/circular, image editor, crop-only, multiple, reorderable, alignment",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.key-value",
+    "declaredRoots": "`.fi-fo-key-value`",
+    "variantAxes": "inline label, has action",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.repeater",
+    "declaredRoots": "`.fi-fo-repeater`",
+    "variantAxes": "table layout, compact, collapsible, reorderable, alignment",
+    "declaredStates": [
+      "default",
+      "collapsed",
+      "selected"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.builder",
+    "declaredRoots": "`.fi-fo-builder`",
+    "variantAxes": "block picker, collapsible, preview, add-between, not contained, alignment",
+    "declaredStates": [
+      "default",
+      "collapsed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.tags-input",
+    "declaredRoots": "`.fi-fo-tags-input`",
+    "variantAxes": "reorderable",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.code-editor",
+    "declaredRoots": "`.fi-fo-code-editor`",
+    "variantAxes": "editor theme/focus",
+    "declaredStates": [
+      "default",
+      "focus",
+      "active line",
+      "folded"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.markdown-editor",
+    "declaredRoots": "`.fi-fo-markdown-editor`",
+    "variantAxes": "toolbar, modes",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.rich-editor",
+    "declaredRoots": "`.fi-fo-rich-editor`",
+    "variantAxes": "toolbar with labels, resizable",
+    "declaredStates": [
+      "default",
+      "focus",
+      "active",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.modal-table-select",
+    "declaredRoots": "`.fi-fo-modal-table-select`",
+    "variantAxes": "multiple, badges",
+    "declaredStates": [
+      "default",
+      "selected",
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.control.one-time-code",
+    "declaredRoots": "`.fi-one-time-code-input-ctn`",
+    "variantAxes": "single/multiple groups",
+    "declaredStates": [
+      "default",
+      "focus",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "form.field",
+    "declaredRoots": "`.fi-fo-field`",
+    "variantAxes": "inline label, hint, help, error, required mark",
+    "declaredStates": [
+      "default",
+      "focus",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.text",
+    "declaredRoots": "`.fi-in-text`",
+    "variantAxes": "size, weight, color, badge, bulleted, numeric, copyable, placeholder",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.icon",
+    "declaredRoots": "`.fi-in-icon`",
+    "variantAxes": "size, color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.image",
+    "declaredRoots": "`.fi-in-image`",
+    "variantAxes": "circular, stacked, size",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.color",
+    "declaredRoots": "`.fi-in-color`",
+    "variantAxes": "copyable",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.code",
+    "declaredRoots": "`.fi-in-code`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.key-value",
+    "declaredRoots": "`.fi-in-key-value`",
+    "variantAxes": "inline label",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.entry.repeatable",
+    "declaredRoots": "`.fi-in-repeatable`, `.fi-in-table-repeatable`",
+    "variantAxes": "table repeatable, contained",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "infolist.layout.flex",
+    "declaredRoots": "`.fi-sc-flex`",
+    "variantAxes": "direction, dense, wrap, align/justify",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.container",
+    "declaredRoots": "`.fi-ta`, `.fi-ta-ctn`",
+    "variantAxes": "filters above/below content, header adaptive actions, width, loading",
+    "declaredStates": [
+      "default",
+      "loading"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.header",
+    "declaredRoots": "`.fi-ta-header`",
+    "variantAxes": "grouped",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.header-cell",
+    "declaredRoots": "`.fi-ta-header-cell`",
+    "variantAxes": "sortable/sorted, grouped, wrap, alignment",
+    "declaredStates": [
+      "default",
+      "sorted",
+      "hover"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.row",
+    "declaredRoots": "`.fi-ta-row`",
+    "variantAxes": "selected, clickable, striped, collapsible, group header",
+    "declaredStates": [
+      "default",
+      "selected",
+      "hover",
+      "collapsed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell",
+    "declaredRoots": "`.fi-ta-cell`",
+    "variantAxes": "selection, individual search, summary, group selection, alignment, vertical alignment, wrap",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.text",
+    "declaredRoots": "`.fi-ta-text`",
+    "variantAxes": "size, weight, color, badge, bulleted, numeric, copyable, wrap, alignment",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.image",
+    "declaredRoots": "`.fi-ta-image`",
+    "variantAxes": "circular, stacked, overlap 1-7, size",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.icon",
+    "declaredRoots": "`.fi-ta-icon`",
+    "variantAxes": "color, line breaks",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.color",
+    "declaredRoots": "`.fi-ta-color`",
+    "variantAxes": "copyable, alignment",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.checkbox",
+    "declaredRoots": "`.fi-ta-checkbox`",
+    "variantAxes": "alignment",
+    "declaredStates": [
+      "default",
+      "checked",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.toggle",
+    "declaredRoots": "`.fi-ta-toggle`",
+    "variantAxes": "alignment",
+    "declaredStates": [
+      "default",
+      "on",
+      "off"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.select",
+    "declaredRoots": "`.fi-ta-select`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default",
+      "focus"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.cell.text-input",
+    "declaredRoots": "`.fi-ta-text-input`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default",
+      "focus"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.column.layout.split",
+    "declaredRoots": "`.fi-ta-split`",
+    "variantAxes": "responsive from-*",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.column.layout.stack",
+    "declaredRoots": "`.fi-ta-stack`",
+    "variantAxes": "alignment, gap",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.column.layout.grid",
+    "declaredRoots": "`.fi-ta-grid`",
+    "variantAxes": "columns, gap, responsive",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.column.layout.panel",
+    "declaredRoots": "`.fi-ta-panel`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.summary.text",
+    "declaredRoots": "`.fi-ta-summary-row`, `.fi-ta-summary-header-row`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.summary.icon-count",
+    "declaredRoots": "summary icon cell",
+    "variantAxes": "color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.summary.range",
+    "declaredRoots": "summary range cell",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.summary.values",
+    "declaredRoots": "summary values cell",
+    "variantAxes": "bulleted",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.pagination",
+    "declaredRoots": "`.fi-pagination`",
+    "variantAxes": "compact",
+    "declaredStates": [
+      "active",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.column-manager",
+    "declaredRoots": "`.fi-ta-col-manager`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.empty-state",
+    "declaredRoots": "`.fi-ta-empty-state`",
+    "variantAxes": "contained/compact",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.grouping",
+    "declaredRoots": "`.fi-ta-group-header-row`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.reordering",
+    "declaredRoots": "`.fi-ta-reordering`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "dragging"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "table.stacked-mobile",
+    "declaredRoots": "`.fi-ta-table-stacked-on-mobile`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.button",
+    "declaredRoots": "`.fi-btn`, `.fi-ac`",
+    "variantAxes": "color: primary, danger, success, warning, info, gray, neutral; outlined; size xs-xl; icon-only; labeled-from breakpoints; grouped; link",
+    "declaredStates": [
+      "default",
+      "hover",
+      "focus",
+      "disabled",
+      "processing"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.link",
+    "declaredRoots": "`.fi-link`",
+    "variantAxes": "color, size, weight",
+    "declaredStates": [
+      "default",
+      "hover",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.icon-button",
+    "declaredRoots": "`.fi-icon-btn`",
+    "variantAxes": "color, size",
+    "declaredStates": [
+      "default",
+      "hover",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.badge",
+    "declaredRoots": "`.fi-badge`",
+    "variantAxes": "color, size, icon, delete",
+    "declaredStates": [
+      "default",
+      "hover",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.group",
+    "declaredRoots": "`.fi-ac`, `.fi-btn-group`",
+    "variantAxes": "alignment, wrapped, sticky, vertical alignment",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.dropdown",
+    "declaredRoots": "`.fi-dropdown`, `.fi-dropdown-panel`",
+    "variantAxes": "width, scrollable, placement",
+    "declaredStates": [
+      "open",
+      "closed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.modal",
+    "declaredRoots": "`.fi-modal-*`",
+    "variantAxes": "width xs-7xl/container, slide-over, sticky header/footer, close button, alignment",
+    "declaredStates": [
+      "open",
+      "closing"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.confirmation",
+    "declaredRoots": "modal variant",
+    "variantAxes": "default",
+    "declaredStates": [
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "action.form",
+    "declaredRoots": "modal + form",
+    "variantAxes": "default",
+    "declaredStates": [
+      "open",
+      "submitting"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "notification.container",
+    "declaredRoots": "`.fi-no`",
+    "variantAxes": "position: top/bottom-start/center/end",
+    "declaredStates": [
+      "visible"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "notification.item",
+    "declaredRoots": "`.fi-no-notification`",
+    "variantAxes": "success, danger, warning, info; icon; actions; date",
+    "declaredStates": [
+      "visible",
+      "persistent",
+      "transient"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "notification.database",
+    "declaredRoots": "`.fi-no-database`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "unread",
+      "read"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "notification.inline",
+    "declaredRoots": "inline notification root",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.avatar",
+    "declaredRoots": "`.fi-avatar`",
+    "variantAxes": "circular, size",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.badge",
+    "declaredRoots": "`.fi-badge`",
+    "variantAxes": "color, size, icon, delete",
+    "declaredStates": [
+      "default",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.breadcrumbs",
+    "declaredRoots": "`.fi-breadcrumbs`",
+    "variantAxes": "ltr/rtl",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.button",
+    "declaredRoots": "`.fi-btn`",
+    "variantAxes": "see action.button",
+    "declaredStates": [
+      "see action.button"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.callout",
+    "declaredRoots": "`.fi-callout`",
+    "variantAxes": "color, icon, footer",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.dropdown",
+    "declaredRoots": "`.fi-dropdown-*`",
+    "variantAxes": "width, scrollable",
+    "declaredStates": [
+      "open",
+      "closed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.empty-state",
+    "declaredRoots": "`.fi-empty-state`",
+    "variantAxes": "contained, compact, color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.fieldset",
+    "declaredRoots": "`.fi-fieldset`",
+    "variantAxes": "contained, label hidden",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.grid",
+    "declaredRoots": "`.fi-grid`",
+    "variantAxes": "columns, direction, order/start, responsive",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.icon-button",
+    "declaredRoots": "`.fi-icon-btn`",
+    "variantAxes": "color, size",
+    "declaredStates": [
+      "default",
+      "hover",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.icon",
+    "declaredRoots": "`.fi-icon`",
+    "variantAxes": "size xs-2xl, color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.input",
+    "declaredRoots": "`.fi-input-wrp`, `.fi-input`",
+    "variantAxes": "prefix/suffix, inline, invalid",
+    "declaredStates": [
+      "default",
+      "focus",
+      "disabled",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.link",
+    "declaredRoots": "`.fi-link`",
+    "variantAxes": "color, size, weight",
+    "declaredStates": [
+      "default",
+      "hover",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.loading-indicator",
+    "declaredRoots": "`.fi-loading-indicator`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "loading"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.loading-section",
+    "declaredRoots": "`.fi-loading-section`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "loading"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.modal",
+    "declaredRoots": "`.fi-modal-*`",
+    "variantAxes": "see action.modal",
+    "declaredStates": [
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.pagination",
+    "declaredRoots": "`.fi-pagination`",
+    "variantAxes": "compact",
+    "declaredStates": [
+      "active",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.section",
+    "declaredRoots": "`.fi-section`",
+    "variantAxes": "see form.section",
+    "declaredStates": [
+      "default",
+      "collapsed"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.tabs",
+    "declaredRoots": "`.fi-tabs`",
+    "variantAxes": "contained, vertical",
+    "declaredStates": [
+      "active"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.toggle",
+    "declaredRoots": "`.fi-toggle`",
+    "variantAxes": "on/off",
+    "declaredStates": [
+      "on",
+      "off",
+      "disabled"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "support.tooltip",
+    "declaredRoots": "`.fi-tooltip`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "visible"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "panel.body",
+    "declaredRoots": "`.fi-body`",
+    "variantAxes": "has topbar, has top navigation, sidebar collapsible/fully-collapsible",
+    "declaredStates": [
+      "dark",
+      "light"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.sidebar",
+    "declaredRoots": "`.fi-sidebar`, `.fi-sidebar-item`, `.fi-sidebar-group`",
+    "variantAxes": "grouped, collapsible, active-child, badge",
+    "declaredStates": [
+      "active",
+      "hover",
+      "collapsed",
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.sidebar-badge",
+    "declaredRoots": "`.fi-sidebar-item-badge-ctn`",
+    "variantAxes": "color",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.topbar",
+    "declaredRoots": "`.fi-topbar`, `.fi-topbar-item`",
+    "variantAxes": "groups, start/end",
+    "declaredStates": [
+      "active",
+      "hover"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.user-menu",
+    "declaredRoots": "`.fi-user-menu`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.tenant-menu",
+    "declaredRoots": "`.fi-tenant-menu`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "open"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.theme-switcher",
+    "declaredRoots": "`.fi-theme-switcher`",
+    "variantAxes": "light, dark, system",
+    "declaredStates": [
+      "active"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.global-search",
+    "declaredRoots": "`.fi-global-search*`",
+    "variantAxes": "results, groups, detail, actions, no-results",
+    "declaredStates": [
+      "open",
+      "loading",
+      "empty"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.login",
+    "declaredRoots": "`.fi-simple-layout`, `.fi-simple-main`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default",
+      "invalid"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "navigation.auth.simple",
+    "declaredRoots": "`.fi-simple-layout`",
+    "variantAxes": "login, register, password reset, email verification, edit profile",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "page.header",
+    "declaredRoots": "`.fi-header`",
+    "variantAxes": "heading, subheading, breadcrumbs, actions",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "page.sub-navigation",
+    "declaredRoots": "`.fi-page-sub-navigation-*`",
+    "variantAxes": "sidebar, tabs, dropdown",
+    "declaredStates": [
+      "active"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "page.resource",
+    "declaredRoots": "`.fi-page`, `.fi-main`",
+    "variantAxes": "list, create, edit, view, manage-related",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  },
+  {
+    "id": "page.relation-manager",
+    "declaredRoots": "`.fi-resource-relation-manager`",
+    "variantAxes": "default",
+    "declaredStates": [
+      "default"
+    ],
+    "mechanism": [
+      "css"
+    ],
+    "source": "docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md"
+  }
+]

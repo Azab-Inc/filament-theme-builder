@@ -1,5 +1,5 @@
-export const actualAiModels: { readonly deepseek: string; readonly luna: string }
-export function resolveActualAiPolicy(options?: { requestedModel?: string; catalogModels?: string[] }): { requestedModel: string; catalogModel: string; initialModel: string; fallbackModel: string }
+export const actualAiModels: { readonly deepseek: string; readonly luna: string; readonly free: string }
+export function resolveActualAiPolicy(options?: { requestedModel?: string; catalogModels?: string[]; maxAttempts?: number }): { requestedModel: string; catalogModel: string; initialModel: string; fallbackModel: string; maxAttempts?: number }
 export function sanitizeActualAiAttempt(attempt?: { requestedModel?: string; catalogModel?: string; observedModel?: string; failure?: string; sideEffect?: boolean }): { requestedModel: string; catalogModel: string; observedModel: string; failure: string; sideEffect: boolean }
 export function classifyActualAiFailure(output: string, exitCode: number | null): string
 export function nextActualAiAttempt(options: { policy: { initialModel: string; fallbackModel: string; requestedModel: string; catalogModel: string }; attempts?: Array<{ model: string }>; failure?: string; sideEffect?: boolean }): { action: string; model?: string; reason: string }

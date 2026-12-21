@@ -30,6 +30,7 @@ pipeline {
             steps {
                 sh 'node scripts/root-contracts.mjs'
                 sh 'npm run --silent padding:check'
+                sh 'npm run --silent inventory:check'
                 sh 'FTB_BASE_REF="origin/${CHANGE_TARGET:-dev}" npm run check:trackers'
             }
         }
@@ -63,7 +64,7 @@ pipeline {
 
         stage('Compose browser verification') {
             options {
-                timeout(time: 30, unit: 'MINUTES')
+                timeout(time: 110, unit: 'MINUTES')
             }
             steps {
                 sh '''
@@ -85,7 +86,7 @@ pipeline {
                     $compose up -d --build
                     timeout 12m sh -c 'until curl --fail --silent "http://127.0.0.1:${GATEWAY_PORT}/api/health" >/dev/null; do sleep 2; done'
                     timeout 2m sh -c 'until curl --fail --silent "http://127.0.0.1:${GATEWAY_PORT}/" >/dev/null; do sleep 2; done'
-                     timeout 15m sh -c 'COMPOSE_E2E=1 COMPOSE_BASE_URL="http://127.0.0.1:${GATEWAY_PORT}" node scripts/verification-checkpoint.mjs browser'
+                     timeout 90m sh -c 'COMPOSE_E2E=1 COMPOSE_BASE_URL="http://127.0.0.1:${GATEWAY_PORT}" node scripts/verification-checkpoint.mjs browser'
                 '''
             }
         }

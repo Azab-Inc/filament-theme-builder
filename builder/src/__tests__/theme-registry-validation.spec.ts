@@ -32,7 +32,7 @@ describe('theme registry validation', () => {
   })
 
   it('rejects registries whose candidates declare conflicting compatibility baselines', () => {
-    expect(() => validateRegistry([buttonEntry, { ...buttonEntry, id: 'button.secondary', filamentCompatibility: '4.x' }])).toThrow(/compatibility.*consistent/i)
+    expect(() => validateRegistry([buttonEntry, { ...buttonEntry, id: 'button.secondary', selectors: ['.fi-test-secondary'], filamentCompatibility: '4.x' }])).toThrow(/compatibility.*consistent/i)
   })
 
   it('rejects duplicate padding identities and active mappings without evidence', () => {

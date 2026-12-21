@@ -22,12 +22,27 @@ class ServeLocalThemeMcpTest extends TestCase
 
     public function test_phpunit_defaults_override_host_environment_in_a_subprocess(): void
     {
-        $process = new Process([PHP_BINARY, base_path('vendor/bin/phpunit'), '--filter', 'test_phpunit_defaults_keep_local_relay_disabled_and_localhost_url'], base_path(), [
-            'APP_URL' => 'http://hostile.example', 'FTB_LOCAL_MCP_ENABLED' => 'true',
-        ]);
-        $process->run();
-        self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-        self::assertStringContainsString('"passed":1', $process->getOutput());
+        $report = tempnam(sys_get_temp_dir(), 'ftb-phpunit-env-');
+        self::assertIsString($report);
+        try {
+            $test = 'test_phpunit_defaults_keep_local_relay_disabled_and_localhost_url';
+            $process = new Process([PHP_BINARY, base_path('vendor/bin/phpunit'), '--filter', $test, '--log-junit', $report], base_path(), [
+                'APP_URL' => 'http://hostile.example', 'FTB_LOCAL_MCP_ENABLED' => 'true',
+            ]);
+            $process->run();
+            self::assertSame(0, $process->getExitCode(), $process->getErrorOutput().$process->getOutput());
+            $xml = simplexml_load_file($report);
+            self::assertNotFalse($xml);
+            $cases = $xml->xpath('//testcase');
+            self::assertIsArray($cases);
+            self::assertCount(1, $cases);
+            self::assertSame($test, (string) $cases[0]['name']);
+            $defects = $xml->xpath('//failure|//error');
+            self::assertIsArray($defects);
+            self::assertCount(0, $defects);
+        } finally {
+            unlink($report);
+        }
     }
 
     public function test_command_is_not_registered_in_production_even_when_enabled(): void

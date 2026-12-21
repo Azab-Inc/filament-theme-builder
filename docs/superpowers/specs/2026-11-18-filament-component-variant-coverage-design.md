@@ -241,6 +241,10 @@ All roots below are verified in `demo/vendor/filament/forms/resources/css/compon
 
 ## Variant model
 
+### FTB-071 inventory acceptance clarification
+
+Approved 2026-12-20 for [FTB-071](https://github.com/Azab-Inc/filament-theme-builder/issues/73): use the fixed 132-row inventory above and preserve the two later manifest additions. Each target has an explicit acceptance level (`verified`, `open`, `blocked`, or `not-applicable` with a reason) alongside its coverage status and declared axes/states. Absent or blocked targets remain explicit; inventory presence does not claim their controls are implemented. Canvas-only targets have no invented DOM selector. Shared primitive selectors use explicit owner-bound aliases instead of ambiguous duplicate ownership. Only verified CSS-addressable variants/states are exposed for editing; renderer/runtime functionality remains in its existing later slices. This interpretation does not waive final evidence, complete-component coverage or release gates.
+
 The existing `ThemeOverride` already carries `componentId`, `variantId`, and `stateId`, and inheritance resolves Global → Component → Variant → State. The missing pieces are registry metadata and editor affordances.
 
 ### Registry extensions

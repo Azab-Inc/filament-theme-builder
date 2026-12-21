@@ -6,6 +6,7 @@ import type { ThemeValue } from '@/models/theme.model'
 import { SUPPORTED_FILAMENT_COMPATIBILITY } from '@/registry/theme-registry'
 import { parseUserTokenReference } from '@/utils/user-token-validation'
 import { isBuiltinPaletteReference } from '@/utils/color-reference-options'
+import { hasProjection } from '@/registry/component-capability-validation'
 
 export function failure(context: ThemeValidationContext, error: string): ThemeOverrideValidationFailure {
   return { ...context, valid: false, error }
@@ -54,6 +55,7 @@ export function validateScope(override: ThemeOverride, entry: RegistryEntry): st
   if (hasComponent && override.componentId !== entry.family) return `Unknown component: ${override.componentId}`
   if (hasVariant && !entry.variants.includes(override.variantId!)) return `Unsupported variant: ${override.variantId}`
   if (hasState && !entry.states.includes(override.stateId!)) return `Unsupported state: ${override.stateId}`
+  if (!hasProjection(entry, override.variantId, override.stateId)) return 'Unsupported variant or state projection'
   return undefined
 }
 

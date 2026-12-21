@@ -141,10 +141,11 @@ export function getChangedPaths(baseRef = process.env.FTB_BASE_REF || 'HEAD^', c
     .filter((name) => ((name.startsWith('builder/src/') && (name.endsWith('.ts') || name.endsWith('.vue') || name.endsWith('.css'))) || (name.startsWith('e2e/') && name.endsWith('.ts'))) && !name.endsWith('.d.ts'))
 }
 
-export function runStandardsGuard() {
+export function runStandardsGuard(paths) {
   const baseRef = process.env.FTB_BASE_REF || 'HEAD^'
   const baselineRef = process.env.FTB_STANDARDS_BASELINE_REF || resolveBaseRef(baseRef)
-  const names = getChangedPaths(baseRef)
+  const names = paths === undefined ? getChangedPaths(baseRef) : [...new Set(paths)]
+  if (paths && (!names.length || names.some(name => !/^(?:builder\/src\/[\w./-]+\.(?:vue|ts|css)|e2e\/[\w./-]+\.ts)$/.test(name) || name.includes('..') || !existsSync(join(repositoryRoot, name))))) throw new Error('Expected existing repository-relative builder/src or e2e source paths')
   const violations = []
   for (const filename of names) {
     if (!existsSync(join(repositoryRoot, filename))) continue
@@ -296,4 +297,4 @@ function utilityImportIdentity(file) {
   return file.statements.filter((statement) => ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)).map((statement) => statement.moduleSpecifier.text).filter((moduleName) => moduleName === 'vue' || moduleName.includes('/composables/') || moduleName.startsWith('@/composables/')).sort().join('|')
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runStandardsGuard()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runStandardsGuard(process.argv[2] === '--files' ? process.argv.slice(3) : undefined)

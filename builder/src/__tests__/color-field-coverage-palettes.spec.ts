@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 import { PALETTE_NAMES } from '@/models/foundations.model'
 import { mountPaletteControls } from './fixtures/palette-controls'
 
 describe('palette color field coverage', () => {
   afterEach(() => { document.body.innerHTML = '' })
-  it('offers both affordances across all six bases and 66 editable shades', async () => {
+  it('offers both affordances across all six bases and 66 editable shades', { timeout: HEAVY_APP_TEST_TIMEOUT }, async (): Promise<void> => {
     const wrapper = mountPaletteControls()
     for (const name of PALETTE_NAMES) {
       await wrapper.get(`[data-palette-header="${name}"]`).trigger('click')

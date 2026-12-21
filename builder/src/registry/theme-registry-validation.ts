@@ -10,9 +10,22 @@ export function validateRegistry(entries: readonly RegistryEntry[]): FilamentReg
   }
   const ids = new Set<string>()
   const paddingIds = new Set<string>()
-  const validatedEntries = entries
+  const selectors: Map<string, string> = new Map<string, string>()
+  for (const entry of entries) {
+    for (const [selector, ownerId] of Object.entries(entry.selectorAliases ?? {})) {
+      const owner: RegistryEntry | undefined = entries.find((candidate: RegistryEntry): boolean => candidate.id === ownerId)
+      if (!entry.selectors.includes(selector) || !owner?.selectors.includes(selector) || ownerId === entry.id || owner.selectorAliases?.[selector]) throw new Error(`Invalid selector alias for ${entry.id}`)
+    }
+  }
+  const validatedEntries: RegistryEntry[] = entries
     .map((entry) => {
       validateEntry(entry, ids, compatibilityPattern, paddingIds)
+      for (const selector of entry.selectors) {
+        if (entry.selectorAliases?.[selector]) continue
+        const owner: string | undefined = selectors.get(selector)
+        if (owner && entry.selectorAliases?.[selector] !== owner) throw new Error(`Duplicate registry selector: ${selector}; use an explicit alias`)
+        if (!owner) selectors.set(selector, entry.id)
+      }
       ids.add(entry.id)
       return freezeEntry(entry)
     })

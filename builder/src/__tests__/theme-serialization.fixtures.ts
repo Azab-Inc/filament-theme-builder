@@ -6,7 +6,7 @@ export const registry = createThemeRegistry()
 export const expandedRegistry: FilamentRegistry = validateRegistry(registry.entries.map((entry) => entry.id === 'button.primary'
   ? {
       ...entry,
-      controls: [...entry.controls, { id: 'label', valueType: 'string' as const, defaultValue: 'Primary button' }],
+      controls: [...entry.controls, { id: 'label', valueType: 'string' as const, controlKind: 'css' as const, supportLevel: 'verified' as const, projection: ['preview-css', 'export-css'] as const, defaultValue: 'Primary button' }],
     }
   : entry))
 export const primaryScope: ResolveRequest = {

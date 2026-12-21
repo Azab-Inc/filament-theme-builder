@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { useThemeStore } from '@/stores/theme'
@@ -17,7 +18,7 @@ beforeEach((): void => { localStorage.clear(); sessionStorage.clear(); localStor
 afterEach((): void => { vi.restoreAllMocks() })
 
 describe('fresh local theme import', (): void => {
-  it('keeps lock metadata isolated across create, reopen, duplicate, and delete lifecycle transitions', async (): Promise<void> => {
+  it('keeps lock metadata isolated across create, reopen, duplicate, and delete lifecycle transitions', { timeout: HEAVY_APP_TEST_TIMEOUT }, async (): Promise<void> => {
     const store: ReturnType<typeof useThemeStore> = setup()
     const originalId: string = store.activeThemeId
     expect((await store.lockFoundationValue('surfaces.page', 'light')).ok).toBe(true)

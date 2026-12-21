@@ -1,4 +1,5 @@
 import type { FilamentRegistry } from '@/models/theme-registry.model'
+import { hasProjection } from '@/registry/component-capability-validation'
 import type { ResolveRequest } from '@/models/theme.model'
 import type { ResolveRequestValidationResult } from '@/models/resolve-request-validation-result.model'
 import { isObject, nonEmptyString, validOptionalIdentifiers } from '@/utils/theme-validation-helpers'
@@ -24,5 +25,6 @@ export function validateResolveRequest(request: unknown, registry: FilamentRegis
   if (hasComponent && componentId !== entry.family) return { valid: false, targetId, controlId, error: `Unknown component: ${componentId}` }
   if (hasVariant && !entry.variants.includes(variantId!)) return { valid: false, targetId, controlId, error: `Unsupported variant: ${variantId}` }
   if (hasState && !entry.states.includes(stateId!)) return { valid: false, targetId, controlId, error: `Unsupported state: ${stateId}` }
+  if (!hasProjection(entry, variantId, stateId)) return { valid: false, targetId, controlId, error: 'Unsupported variant or state projection' }
   return { valid: true, request: request as ResolveRequest }
 }

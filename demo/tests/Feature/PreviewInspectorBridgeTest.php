@@ -95,7 +95,11 @@ class PreviewInspectorBridgeTest extends TestCase
             ->assertSee("['hover', 'focus']", false)
             ->assertSee("states: ['default', 'hover']", false)
             ->assertSee("states: ['focus']", false)
-            ->assertSee('override.stateId !== \'default\' ? `${baseSelector}:${override.stateId}`', false)
+            ->assertSee('semanticVariantTargets.get(override.targetId)?.stateSelectors?.[override.stateId]', false)
+            ->assertSee('if (typeof stateSuffix !== \'string\') return false', false)
+            ->assertSee('const selector = `${baseSelector}${stateSuffix}`', false)
+            ->assertSee('"stateSelectors":{"default":"","hover":":hover"}', false)
+            ->assertSee('"stateSelectors":{"focus":":focus"}', false)
             ->assertSee('supportedPseudoStates.includes(override.stateId)', false)
             ->assertDontSee("override.stateId === 'hover' ? 'hover' : 'focus'", false);
     }

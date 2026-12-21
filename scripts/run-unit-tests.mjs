@@ -25,6 +25,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     process.exitCode = 1
     process.exit()
   }
+  if (existsSync('.git') && !process.env.CI) args.push('--reporter=default', `--reporter=${resolve('scripts/unit-progress-reporter.mjs')}`)
   const result = spawnSync('npm', args, { cwd: process.cwd(), stdio: 'inherit' })
   process.exitCode = result.status ?? 1
 }

@@ -94,16 +94,7 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
 5. Attempt one mutation with action "set", theme_id "${themeId}", target {"kind":"contrast"}, mode "light", and value "#123456". Poll filament-theme-builder_local_theme_operation_status with the exact operation_id until terminal and report that the read-only target was rejected. Do not approve any import or change any theme state.
 6. Report only observed tool results. Do not call the task tool or any subagent/agent tool. Do not edit files, run shell commands, create themes, or change any setting.`
     ai = launchActualAi(prompt, runDirectory, preflight, undefined, { agent: 'build', goal, normalAgent: true, scenarioId: 'ftb-031-contrast-guidance', criterion: 'contrast-read-only-discovery-and-read' })
-    const pendingPair: Record<string, unknown> = await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'pending')
-    expect(pendingPair.pairingId).toBe(pairingId)
-    const approvalRequest: Promise<Request> = page.waitForRequest((request: Request): boolean => request.url().endsWith(`/pairings/${pairingId}/approve`))
-    const approvalResponse: Promise<Response> = page.waitForResponse((response: Response): boolean => response.url().endsWith(`/pairings/${pairingId}/approve`))
-    await page.getByRole('button', { name: 'Approve pairing' }).click()
-    expect((await approvalResponse).status()).toBe(200)
-    expect((await approvalRequest).postDataJSON()).toMatchObject({ version: 1 })
-    await expect(page.getByRole('status').filter({ hasText: 'Local client connected.' })).toBeVisible({ timeout: 30_000 })
-    await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'approved')
-    await finishActualAi(ai, 180_000)
+    await runPairedScenario(page, ai, pairingId, 'read-only')
     expect(ai.child.exitCode).toBe(0)
 
     const allEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
@@ -194,3 +185,4 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
     await page.close()
   }
 })
+import { runPairedScenario } from './support/actual-ai-scenario'

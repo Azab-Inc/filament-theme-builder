@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { builderBaseUrl, composeBaseUrl } from './urls'
 import { resetBuilderStorage } from './support/reset-builder-storage'
+import { runPairedScenario } from './support/actual-ai-scenario'
 import {
   awaitAiPhase,
   captureSanitizedFailure,
@@ -58,15 +59,7 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
 6. Call the same tool with action "reset" for the same target in dark mode. Reuse the returned operation_id and wait for browser approval.
 7. Report only the observed operation results. Do not edit files, run shell commands, create themes, or change any other setting.`
     ai = launchActualAi(prompt, runDirectory, preflight, undefined, { agent: 'build', goal, normalAgent: true, scenarioId: 'ftb-056-text-color', criterion: 'set-read-reset-text-color' })
-    const pendingPair: Record<string, unknown> = await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'pending')
-    expect(pendingPair.pairingId).toBe(pairingId)
-    const approvalResponse: Promise<Response> = page.waitForResponse((response: Response): boolean => response.url().endsWith(`/pairings/${pairingId}/approve`))
-    await page.getByRole('button', { name: 'Approve pairing' }).click()
-    expect((await approvalResponse).status()).toBe(200)
-    await expect(page.getByRole('status').filter({ hasText: 'Local client connected.' })).toBeVisible({ timeout: 30_000 })
-    await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'approved')
-    const approvalResult: ActualAiApprovalLoopResult = await runActualAiApprovalLoop(page, ai, { deadlineMs: 300_000 })
-    await finishActualAi(ai)
+    const approvalResult: ActualAiApprovalLoopResult = await runPairedScenario(page, ai, pairingId, { deadlineMs: 300_000 })
     expect(approvalResult.approvedOperationIds.length).toBeGreaterThanOrEqual(3)
 
     const phaseEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi, type TestContext } from 'vitest'
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 import { applyApprovedImport } from '@/utils/theme-relay-apply'
@@ -12,11 +12,14 @@ describe('approved relay import', () => {
     expect(Number.isSafeInteger(before)).toBe(true); expect(store.revision).not.toBe(before)
   })
 
-  it('commits only after validating the grant and creates one fresh theme on retry', async () => {
+  it('commits only after validating the grant and creates one fresh theme on retry', async ({ onTestFinished }: TestContext): Promise<void> => {
+    // Both deliveries belong to the same unexpired grant, independent of host load.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished((): void => { vi.useRealTimers() })
     const store = useThemeStore(); const first = await approvedRelayImport(store)
     if (!first.ok) throw new Error(first.error)
     expect(first).toMatchObject({ ok: true }); expect(store.activeThemeName).toBe(relayImportName)
-    expect((await approvedRelayImport(store)).ok).toBe(true)
+    expect(await approvedRelayImport(store)).toMatchObject({ ok: true })
     expect(store.themes.filter((theme) => theme.id === `import-${'a'.repeat(64)}`)).toHaveLength(1)
   })
 

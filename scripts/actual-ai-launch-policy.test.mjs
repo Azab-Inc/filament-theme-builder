@@ -3,6 +3,24 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import test from 'node:test'
 import { classifyActualAiFailure, createModelSupervisor, resolveActualAiPolicy } from './actual-ai-launch-policy.mjs'
+import { nextActualAiAttempt } from './actual-ai-launch-policy.mjs'
+
+test('a free-only client cannot retry or switch to a paid provider', () => {
+  const model = 'opencode/deepseek-v4.1-flash-free'
+  const policy = resolveActualAiPolicy({ requestedModel: model })
+  for (const failure of ['model_unavailable', 'rate_limit', 'timeout', 'credentials_unavailable']) {
+    assert.equal(nextActualAiAttempt({ policy, attempts: [{ model }], failure }).action, 'stop')
+  }
+})
+
+test('an explicitly single-attempt paid run cannot retry or fall back', () => {
+  for (const model of ['opencode-go/gpt-5.6-luna', 'opencode-go/deepseek-v4.1-flash']) {
+    const policy = resolveActualAiPolicy({ requestedModel: model, maxAttempts: 1 })
+    for (const failure of ['model_unavailable', 'timeout', 'rate_limit']) {
+      assert.equal(nextActualAiAttempt({ policy, attempts: [{ model }], failure }).action, 'stop')
+    }
+  }
+})
 
 test('failure classification does not treat application output or exit-zero timeout text as provider failures', () => {
   assert.equal(classifyActualAiFailure('resource not found in application', 7), 'deterministic_failure')

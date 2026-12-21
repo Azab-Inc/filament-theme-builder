@@ -4,5 +4,6 @@ set -eu
 git diff --cached --check
 npm run --silent check:trackers
 npm run --silent padding:check
+npm run --silent inventory:check -- --staged
 npm run --silent lint:changed
 npm run --silent precommit

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 import { createPinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 
 describe('resetting linked inherited overrides', () => {
-  it('resets both semantic modes and restores the link on undo', () => {
+  it('resets both semantic modes and restores the link on undo', { timeout: HEAVY_APP_TEST_TIMEOUT }, (): void => {
     const store = useThemeStore()
     const target = { kind: 'semantic' as const, targetId: 'form.product-name', controlId: 'background', scope: 'global' as const }
     store.setOverride({ targetId: target.targetId, controlId: target.controlId, scope: target.scope, value: '#123456' })

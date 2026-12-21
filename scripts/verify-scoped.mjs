@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process'
 import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPlanDrift } from './handoff-preflight.mjs'
+import { atomicJson, progressPath } from './verification-progress.mjs'
+import { checkEnvironment, checkInputs, deadline, deadlines, inventoryDigest } from './verification-policy.mjs'
 import { commandMetadata, computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan, reuseDecision } from './verification-checkpoint.mjs'
 
 const modulePath = fileURLToPath(import.meta.url)
@@ -87,7 +89,12 @@ function currentState(options, plan, checkpoint) {
   return { ok, complete: ok, base: checkpoint.base, patchIdentity: checkpoint.patchIdentity, currentIdentity, stage: options.stage, criteriaFile: options.criteriaFile }
 }
 
-function recordCheck(entry, sessionID, verbose) {
+export function recorderArguments(entry, sessionID, invocation) {
+  const timeoutMs = deadline(entry)
+  return [recordExecutionPath, '--repo', process.cwd(), '--session', sessionID, '--invocation', invocation, '--check-id', entry.id, '--timeout-ms', String(timeoutMs), '--output-mode', 'full', '--', entry.command, ...entry.args]
+}
+
+function recordCheck(entry, sessionID, verbose, announce) {
   const started = process.hrtime.bigint()
   const dir = resolve('.git', 'opencode-execution', sessionID)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
@@ -97,7 +104,8 @@ function recordCheck(entry, sessionID, verbose) {
   let result
   let excerpt
   try {
-    result = spawnSync(process.execPath, [recordExecutionPath, '--repo', process.cwd(), '--session', sessionID, '--invocation', invocation, '--check-id', entry.id, '--', entry.command, ...entry.args], { cwd: process.cwd(), env: { ...process.env, ...entry.env }, stdio: ['ignore', fd, fd] })
+    announce(log)
+    result = spawnSync(process.execPath, recorderArguments(entry, sessionID, invocation), { cwd: process.cwd(), timeout: deadline(entry) + deadlines.supervisorGrace, env: { ...checkEnvironment(entry.env), ...(entry.id === 'units' ? { FTB_TIMING_ID: sessionID } : {}) }, stdio: ['ignore', fd, fd] })
     const bytes = fstatSync(fd).size
     excerpt = Buffer.alloc(Math.min(bytes, 4096))
     readSync(fd, excerpt, 0, excerpt.length, bytes - excerpt.length)
@@ -149,8 +157,10 @@ export function reusableRecord(saved, metadata, entry, root = process.cwd(), fil
     if (saved.id !== entry.id || !reuseDecision(saved, metadata, recordPath, entry).reusable) return null
     const record = readJson(recordPath)
     const recorded = record.before?.files
-    if (!recorded || Object.keys(recorded).length !== Object.keys(files).length ||
-      Object.entries(files).some(([path, hash]) => recorded[path] !== hash)) return null
+    const inputs = checkInputs(entry.id)
+    if (!recorded || record.environment?.reusable === false || inventoryDigest(recorded, inputs) !== inventoryDigest(files, inputs)) return null
+    if (record.after && inventoryDigest(record.after.files, inputs) !== inventoryDigest(recorded, inputs)) return null
+    if (record.timeoutMs !== undefined && record.timeoutMs !== deadline(entry)) return null
     if (record.sessionID !== saved.sessionID || `${record.invocationID}.json` !== saved.outputArtifact || record.repo !== root || record.cwd !== resolve(root, entry.cwd)) return null
     const log = resolve(dir, `${record.invocationID}.log`)
     if (record.checkID !== entry.id || record.exit !== 0 || JSON.stringify(record.argv) !== JSON.stringify(metadata.argv) ||
@@ -164,6 +174,8 @@ function checkerFor({ options, plan, currentStateArgv, supplemental }) {
     id: entry.id,
     argv: [entry.command, ...entry.args],
     cwd: entry.cwd,
+    timeoutMs: deadline(entry),
+    inputs: checkInputs(entry.id),
     assertionRefs: plan.criteria.filter(({ checks }) => checks.includes(entry.id)).flatMap(({ assertions }) => assertions),
   }))
   return {
@@ -192,32 +204,48 @@ function runScoped(options) {
   const sessionID = prior[0]?.sessionID ?? `ftb-scoped-${randomUUID()}`
   const records = []
   const reuse = []
-  for (const entry of plan.commands) {
-    const metadata = commandMetadata(entry, patchIdentity, { base })
-    const saved = prior.find(({ id }) => id === entry.id)
-    const result = reusableRecord(saved, metadata, entry, process.cwd(), files) ?? recordCheck(entry, sessionID, options.verbose)
-    records.push(result)
-    const passed = result.exit === 0 && result.record.exit === 0
-    console.log(`${entry.id}: ${result.reused ? 'reused' : passed ? 'passed' : 'failed'} ${Math.round(result.durationMs)}ms ${relative(process.cwd(), result.log)}`)
-    if (!passed) break
-    const bytes = readFileSync(result.recordPath)
-    reuse.push({ ...metadata, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
-      outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
-  }
-  const endIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
-  const success = reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
-  const checkpoint = {
-    repo: process.cwd(), sessionID, base, patchIdentity, endIdentity, stale: patchIdentity !== endIdentity,
-    reuse, planHash: verificationPlan().hash, completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: plan.commands.length,
+  const progress = progressPath(options.criteriaFile)
+  const started = Date.now()
+  const timing = resolve('.git', `${sessionID}-units.json`)
+  function report(status, current = null, log = null) {
+    const state = { status, started, updated: Date.now(), pid: process.pid, current, log, timing, completed: reuse.map(r => r.id), remaining: plan.commands.slice(reuse.length).map(c => c.id) }
+    atomicJson(progress, state)
+    atomicJson(progressPath(), state)
   }
   const currentStateArgv = [process.execPath, modulePath, '--check', '--stage', options.stage, '--criteria-file', options.criteriaFile, '--checkpoint', options.checkpoint]
   const supplemental = supplementalEvidence(document, process.cwd())
   const checker = checkerFor({ options, plan, currentStateArgv, supplemental })
   const drift = checkPlanDrift({ checker, stage: options.stage, projectRoot: process.cwd(), plan: { ...verificationPlan(), checks: plan.commands.map((entry) => ({ id: entry.id, argv: [entry.command, ...entry.args], cwd: entry.cwd })) } })
   if (drift.length > 0) throw new Error(`generated scoped checker drift: ${drift.map(({ message }) => message).join('; ')}`)
-  writeFileSync(options.checkpoint, `${JSON.stringify(checkpoint, null, 2)}\n`)
-  writeFileSync(options.checker, `${JSON.stringify(checker, null, 2)}\n`)
-  writeFileSync(options.manifest, `${JSON.stringify({ version: 1, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash: sha256(readFileSync(options.criteriaFile)) }, null, 2)}\n`)
+  const planHash = verificationPlan().hash
+  function persist(endIdentity, success = false) {
+    const checkpoint = { repo: process.cwd(), sessionID, base, patchIdentity, endIdentity, stale: patchIdentity !== endIdentity, reuse, planHash, completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: plan.commands.length }
+    atomicJson(options.checker, checker)
+    atomicJson(options.checkpoint, checkpoint)
+    atomicJson(options.manifest, { version: 1, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash })
+  }
+  report('running')
+  for (const entry of plan.commands) {
+    const metadata = commandMetadata(entry, patchIdentity, { base, environment: checkEnvironment(entry.env) })
+    const saved = prior.find(({ id }) => id === entry.id)
+    const result = reusableRecord(saved, metadata, entry, process.cwd(), files) ?? recordCheck(entry, sessionID, options.verbose, log => {
+      report('running', entry.id, log)
+      console.log(`[${records.length + 1}/${plan.commands.length}] ${entry.id} started (limit ${deadline(entry) / 1000}s)`)
+    })
+    records.push(result)
+    const passed = result.exit === 0 && result.record.exit === 0
+    if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); break }
+    const bytes = readFileSync(result.recordPath)
+    reuse.push({ ...metadata, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
+      outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
+    persist(patchIdentity)
+    report('running')
+    console.log(`${entry.id}: ${result.reused ? 'reused' : 'passed'} ${Math.round(result.durationMs)}ms ${relative(process.cwd(), result.log)}`)
+  }
+  const endIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
+  const success = reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
+  persist(endIdentity, success)
+  report(success ? 'passed' : 'failed')
   console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, passed: reuse.length, skipped: plan.commands.slice(records.length).map(({ id }) => id), manifest: options.manifest }))
   return success ? 0 : 1
 }
@@ -254,7 +282,7 @@ function runHandoff(options) {
   const manifest = readJson(options.manifest)
   const plan = readCriteriaFile(options.criteriaFile)
   const { checker } = assertManifestIntegrity(options, manifest, plan)
-  const result = spawnSync(process.execPath, [sharedVerifierPath, '--checkpoint', manifest.checkpoint, '--checker', manifest.checker, '--stage', options.stage, ...manifest.records.flatMap((record) => ['--execution-record', record])], { cwd: process.cwd(), stdio: 'inherit' })
+  const result = spawnSync(process.execPath, [sharedVerifierPath, '--checkpoint', manifest.checkpoint, '--checker', manifest.checker, '--stage', options.stage, ...manifest.records.flatMap((record) => ['--execution-record', record])], { cwd: process.cwd(), env: checkEnvironment(), stdio: 'inherit' })
   return result.status ?? 1
 }
 

@@ -4,7 +4,6 @@ import type {
   SemanticComponentValueChange,
 } from './semantic-component-controls.dto'
 import type {
-  SemanticComponentControlsProps,
   SemanticComponentRow,
 } from './semantic-component-controls.model'
 import ColorField from '@/components/ColorField.vue'
@@ -13,14 +12,13 @@ import type { ModeLinkTarget } from '@/models/mode-link-target.model'
 import { computed, type ComputedRef } from 'vue'
 import { useColorFieldResets } from '@/composables/use-color-field-resets'
 import PaddingHierarchyPanel from './PaddingHierarchyPanel.vue'
-import type { PaddingMutation, PaddingReadResult, PaddingContext } from '@/models/padding.model'
-import type { RegistryPaddingTarget } from '@/models/padding-registry.model'
-import type { ThemeMode } from '@/models/foundations.model'
+import type { SemanticComponentPanelProps } from '@/models/semantic-component-panel-props.model'
 import BorderEdgeControls from '@/components/BorderEdgeControls.vue'
 import ThemeValueLock from '@/components/ThemeValueLock.vue'
 import { semanticLockIdentity } from '@/utils/theme-lock-adapters'
+import ComponentVariantEditor from '@/components/ComponentVariantEditor.vue'
 
-const props = defineProps<SemanticComponentControlsProps & { activeMode?: ThemeMode; paddingTargets?: readonly RegistryPaddingTarget[]; paddingRead?: (request: { targetId: string; selectedContext: PaddingContext }) => PaddingReadResult; paddingSet?: (mutation: PaddingMutation & { operation: 'set' }) => void; paddingReset?: (mutation: PaddingMutation & { operation: 'reset' }) => void }>()
+const props: Readonly<SemanticComponentPanelProps> = defineProps<SemanticComponentPanelProps>()
 
 const emit: {
   (event: 'set-value', change: SemanticComponentValueChange): void
@@ -61,6 +59,7 @@ function resetValue(row: SemanticComponentRow): void {
     data-editor-section="components"
   >
     <h2 id="component-controls-heading">Component controls</h2>
+    <ComponentVariantEditor v-if="props.visible" :active-mode="props.activeMode ?? 'light'" />
     <p>Product name input · <code>.fi-fo-text-input .fi-input</code> · background color</p>
     <fieldset class="editor-control-surface gap-2">
       <legend>Global → Component → Variant → State</legend>

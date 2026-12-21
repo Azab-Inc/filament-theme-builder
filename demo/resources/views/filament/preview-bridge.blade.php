@@ -46,6 +46,8 @@
             window.history.replaceState(window.history.state, '', url.href);
         });
         const paddingCatalog = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-padding-targets.json')), true));
+        const componentVariantCatalog = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-component-variants.json')), true));
+        const semanticVariantTargets = new Map(componentVariantCatalog.targets.map((target) => [target.id, target]));
         const paddingTargets = new Map(paddingCatalog.targets.map((target) => [target.id, target]));
         const paletteShades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
         const paletteNames = ['primary', 'success', 'warning', 'danger', 'info', 'gray'];
@@ -763,15 +765,23 @@
                 else if (candidate.property === 'borderWidth') rules.push(`${selectors} { border-width: ${candidate.value}px; }`);
                 else if (candidate.property === 'shadow') rules.push(`${selectors} { box-shadow: ${shadowValues[candidate.value]}; }`);
             }
-              const semanticOverrides = [...message.theme.overrides].sort((left, right) => [left.targetId, left.controlId, left.scope, left.componentId ?? '', left.variantId ?? '', left.stateId ?? ''].join('\u0000').localeCompare([right.targetId, right.controlId, right.scope, right.componentId ?? '', right.variantId ?? '', right.stateId ?? ''].join('\u0000')));
+              const semanticScopeOrder = { global: 0, component: 1, variant: 2, state: 3 };
+              const semanticOverrides = [...message.theme.overrides].sort((left, right) => [left.targetId, left.controlId, semanticScopeOrder[left.scope], left.componentId ?? '', left.variantId ?? '', left.stateId ?? ''].join('\u0000').localeCompare([right.targetId, right.controlId, semanticScopeOrder[right.scope], right.componentId ?? '', right.variantId ?? '', right.stateId ?? ''].join('\u0000')));
                for (const override of semanticOverrides) {
                    if ((override.mode ?? 'light') !== message.activeMode && !(message.activeMode === 'dark' && override.mode === undefined)) continue;
                    const mapping = semanticOverrideMappings.get(`${override.targetId}\u0000${override.controlId}`);
                    if (!mapping) return false;
-                   const baseSelector = override.scope === 'global' ? (mapping.globalSelector ?? mapping.selector) : override.scope === 'component' ? (mapping.componentSelector ?? mapping.selector) : mapping.selector;
+                    let baseSelector = override.scope === 'global' ? (mapping.globalSelector ?? mapping.selector) : override.scope === 'component' ? (mapping.componentSelector ?? mapping.selector) : mapping.selector;
+                    if (override.scope === 'variant' || override.scope === 'state') {
+                        const variantTarget = semanticVariantTargets.get(override.targetId);
+                        if (!variantTarget || !Object.prototype.hasOwnProperty.call(variantTarget.variantSelectors, override.variantId)) return false;
+                        baseSelector = variantTarget.variantSelectors[override.variantId];
+                    }
                     const definition = controlDefinitions.get(`${override.targetId}\u0000${override.controlId}`);
                     if (override.scope === 'state' && (!definition?.states.includes(override.stateId) || (override.stateId !== 'default' && !supportedPseudoStates.includes(override.stateId)))) return false;
-                    const selector = override.scope === 'state' && override.stateId !== 'default' ? `${baseSelector}:${override.stateId}` : baseSelector;
+                     const stateSuffix = override.scope === 'state' ? semanticVariantTargets.get(override.targetId)?.stateSelectors?.[override.stateId] : '';
+                     if (typeof stateSuffix !== 'string') return false;
+                     const selector = `${baseSelector}${stateSuffix}`;
                      const value = resolveUserToken(message.activeMode === 'dark' ? (override.darkValue ?? override.value) : override.value, tokens, message.activeMode);
                     if (typeof value !== 'string') continue;
                    rules.push(`${selector} { ${mapping.property}: ${value} !important; }`);

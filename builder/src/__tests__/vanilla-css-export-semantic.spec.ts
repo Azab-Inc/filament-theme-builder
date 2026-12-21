@@ -59,7 +59,7 @@ describe('vanilla CSS semantic overrides', () => {
 
     expect(css).toContain('.fi-btn { background-color: #111111 !important; }')
     expect(css).toContain('.fi-btn { background-color: #222222 !important; }')
-    expect(css).toContain('.fi-btn.fi-color-primary { background-color: #333333 !important; }')
+    expect(css).toContain('.fi-btn.fi-color-primary:not(.fi-outlined) { background-color: #333333 !important; }')
   })
 
   it.each([
@@ -143,7 +143,7 @@ describe('vanilla CSS semantic overrides', () => {
       value: '#111111',
     }]
 
-    expect(exportVanillaCss(theme).css).toContain('.fi-btn.fi-color-primary { background-color: #111111 !important; }')
+    expect(exportVanillaCss(theme).css).toContain('.fi-btn.fi-color-primary:not(.fi-outlined) { background-color: #111111 !important; }')
     expect(exportVanillaCss(theme).errors).toEqual([])
   })
 

@@ -19,17 +19,23 @@ function handlePreviewLoad(): void {
   window.dispatchEvent(new Event('ftb:preview-ready'))
 }
 function handlePreviewError(): void { previewReady.value = false }
-provide('user-token-options', computed(() => {
-  const tokens = shell.theme.theme.foundations.userTokens
-  return [...Object.keys(tokens?.colors ?? {}).map((name) => `user.color.${name}`), ...Object.entries(tokens?.palettes ?? {}).flatMap(([name, palette]) => Object.keys(palette.shades).map((shade) => `user.palette.${name}.${shade}`))]
+provide('user-token-options', computed((previous?: string[]): string[] => {
+  const tokens: typeof shell.theme.theme.foundations.userTokens = shell.theme.theme.foundations.userTokens
+  const names: string[] = [...Object.keys(tokens.colors).map((name: string): string => `user.color.${name}`)]
+  for (const [name, palette] of Object.entries(tokens.palettes)) {
+    for (const shade of Object.keys(palette.shades)) names.push(`user.palette.${name}.${shade}`)
+  }
+  return previous && previous.length === names.length && names.every((name: string, index: number): boolean => previous[index] === name) ? previous : names
 }))
 provide('mode-link-binding', (target: ModeLinkTarget) => shell.theme.bindingForModeTarget(target, shell.activeMode))
-provide('theme-color-values', computed(() => {
+provide('theme-color-values', computed((previous?: Record<string, string>): Record<string, string> => {
   const colors: Record<string, string> = {}
   for (const name of PALETTE_NAMES) for (const shade of PALETTE_SHADES) colors[`var(--ftb-palette-${name}-${shade})`] = shell.palettes[name].shades[shade] ?? shell.palettes[name].base
   const tokens = shell.theme.theme.foundations.userTokens
   for (const [name, pair] of Object.entries(tokens.colors)) colors[`user.color.${name}`] = pair[shell.activeMode] ?? pair.light
   for (const [name, palette] of Object.entries(tokens.palettes)) for (const shade of PALETTE_SHADES) colors[`user.palette.${name}.${shade}`] = palette.shades[shade][shell.activeMode] ?? palette.shades[shade].light
+  // Whole-theme replacements also occur on unrelated spacing and history edits.
+  if (previous && Object.keys(previous).length === Object.keys(colors).length && Object.keys(colors).every((key: string): boolean => previous[key] === colors[key])) return previous
   return colors
 }))
 </script>

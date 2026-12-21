@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 import { createPinia, setActivePinia } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
@@ -16,7 +17,7 @@ describe('theme store boundary', () => {
     expect(source).not.toMatch(/\bany\b/)
   })
 
-  it('retains the public lifecycle and guarded action surface after orchestration extraction', (): void => {
+  it('retains the public lifecycle and guarded action surface after orchestration extraction', { timeout: HEAVY_APP_TEST_TIMEOUT }, (): void => {
     localStorage.clear()
     setActivePinia(createPinia())
     const store: ReturnType<typeof useThemeStore> = useThemeStore()

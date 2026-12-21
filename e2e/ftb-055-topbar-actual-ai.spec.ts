@@ -57,15 +57,7 @@ Use only the native filament-theme-builder MCP tools, in this exact order, and n
 5. Call filament-theme-builder_local_theme_token_operation with action "reset" and target {"kind":"panel-branding","setting":"topbar"}. Reuse the returned operation_id and wait for approval.
 6. Report only the operation results you observed. Do not edit files, run shell commands, create themes, or change any other setting.`
       ai = launchActualAi(prompt, runDirectory, preflight, undefined, { agent: 'build', goal: topbarGoal, normalAgent: true, scenarioId: 'ftb-055-topbar-visibility', criterion: 'topbar-hide-and-reset' })
-    const pendingPair: Record<string, unknown> = await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'pending')
-    expect(pendingPair.pairingId).toBe(pairingId)
-    const approvalResponse: Promise<Response> = page.waitForResponse((response: Response): boolean => response.url().endsWith(`/pairings/${pairingId}/approve`))
-    await page.getByRole('button', { name: 'Approve pairing' }).click()
-    expect((await approvalResponse).status()).toBe(200)
-    await expect(page.getByRole('status').filter({ hasText: 'Local client connected.' })).toBeVisible({ timeout: 30_000 })
-    await awaitAiPhase(ai, (event: Record<string, unknown>): boolean => event.tool === 'filament-theme-builder_local_theme_pair' && event.status === 'approved')
-    const approvalResult: ActualAiApprovalLoopResult = await runActualAiApprovalLoop(page, ai, { deadlineMs: 300_000 })
-    await finishActualAi(ai)
+    const approvalResult: ActualAiApprovalLoopResult = await runPairedScenario(page, ai, pairingId, { deadlineMs: 300_000 })
     expect(approvalResult.approvedOperationIds.length).toBeGreaterThanOrEqual(2)
 
     const phaseEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
@@ -102,3 +94,4 @@ Use only the native filament-theme-builder MCP tools, in this exact order, and n
     await page.close()
   }
 })
+import { runPairedScenario } from './support/actual-ai-scenario'

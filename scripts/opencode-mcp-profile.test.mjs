@@ -3,6 +3,20 @@ import test from 'node:test'
 
 const { actualAiConfigContent, actualAiGoal, actualAiNormalConfigContent, opencodeMcpEnv, opencodeMcpProfile, runOpenCodeMcpStartup } = await import('./opencode-mcp-profile.mjs')
 
+test('free-only Build pins both model routes and excludes paid providers and ordinary tools', () => {
+  const model = 'opencode/deepseek-v4.1-flash-free'
+  const config = JSON.parse(actualAiNormalConfigContent({ mcp: { laravel: {} } }, { model }))
+  assert.equal(config.model, model)
+  assert.equal(config.small_model, model)
+  assert.equal(config.agent.build.model, model)
+  assert.deepEqual(config.enabled_providers, ['opencode'])
+  assert.deepEqual(config.provider.opencode.whitelist, ['deepseek-v4.1-flash-free'])
+  assert.equal(config.permission['*'], 'deny')
+  assert.equal(config.permission.filament_theme_builder, undefined)
+  assert.equal(config.permission['filament-theme-builder_local_theme_token_operation'], 'allow')
+  assert.equal(config.mcp.laravel.enabled, false)
+})
+
 test('actual OpenCode MCP profile has bounded startup and required project tools', () => {
   assert.equal(opencodeMcpProfile.server, 'filament-theme-builder')
   assert.ok(opencodeMcpProfile.expectedTools.includes('filament-theme-builder_local_theme_pair'))

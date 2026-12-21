@@ -1,7 +1,7 @@
 import { expect, type Browser, type Frame, type Page } from '@playwright/test'
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { actualAiModels, createModelSupervisor, resolveActualAiPolicy, sanitizeActualAiAttempt } from '../../scripts/actual-ai-launch-policy.mjs'
 
@@ -35,6 +35,7 @@ export type ActualAiLaunchOptions = {
   authorizationId?: string
   addedAllowance?: number
   model?: string
+  maxAttempts?: number
 }
 
 export type ActualAiApprovalLoopOptions = {
@@ -105,6 +106,7 @@ export async function runActualAiApprovalLoop(page: Page, ai: { child: { readonl
   const dialog: import('@playwright/test').Locator = page.getByRole('dialog', { name: 'Import preview', exact: true })
   while (Date.now() < deadline) {
     const phaseEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
+    checkProvider(phaseEvents, ai.output())
     for (const event of phaseEvents) if (event.status === 'rejected' && typeof event.operationId === 'string' && !rejectedOperationIds.includes(event.operationId)) rejectedOperationIds.push(event.operationId)
     const candidates: string[] = pendingActualAiApprovalIds(phaseEvents, approvedIds)
     if (ai.child.exitCode !== null) {
@@ -172,7 +174,7 @@ export function launchActualAi(prompt: string, runDirectory: string, preflight: 
     spawnProcess: spawn,
   }
   const launchDependencies: ActualAiLaunchDependencies = { ...defaultDependencies, ...dependencies }
-  const policy: { requestedModel: string; catalogModel: string; initialModel: string; fallbackModel: string } = resolveActualAiPolicy({ requestedModel: options.model ?? process.env.FTB_MCP_TEST_MODEL ?? actualAiModels.deepseek })
+  const policy: ReturnType<typeof resolveActualAiPolicy> = resolveActualAiPolicy({ requestedModel: options.model ?? process.env.FTB_MCP_TEST_MODEL ?? actualAiModels.deepseek, maxAttempts: options.maxAttempts })
   const goal: string = options.goal ?? launchDependencies.resolveGoal()
   const scenarioId: string = options.scenarioId ?? process.env.FTB_ACTUAL_AI_SCENARIO_ID ?? 'ftb-055-cyberpunk-neon'
   const criterion: string = options.criterion ?? 'browser-approved-canonical-mutation'
@@ -188,6 +190,11 @@ export function launchActualAi(prompt: string, runDirectory: string, preflight: 
     const profile: { config: string; goal: string } = options.normalAgent
       ? launchDependencies.loadNormalProfile(config, model)
       : launchDependencies.loadProfile(config, model)
+    if (policy.initialModel === actualAiModels.free) {
+      if (model !== actualAiModels.free || !options.normalAgent) throw new Error('free_profile_required')
+      // Isolate saved credentials and omit paid provider keys from the child.
+      return { PATH: process.env.PATH, HOME: process.env.HOME, XDG_DATA_HOME: resolve(runDirectory, 'data'), OPENCODE_CONFIG_CONTENT: profile.config, FTB_MCP_TEST_MODEL: model, FTB_ACTUAL_AI_GOAL: goal, FTB_ACTUAL_AI_SCENARIO_ID: scenarioId, FTB_ACTUAL_AI_EVIDENCE: createHash('sha256').update(profile.config).digest('hex'), FTB_ACTUAL_AI_PHASE_PATH: phasePath, FTB_ACTUAL_AI_GUARD_PATH: resolve('.git/ftb-actual-ai-task-budget.json') }
+    }
     if (!options.normalAgent && profile.goal !== goal) throw new Error('actual_ai_goal_mismatch')
     return { ...process.env, OPENCODE_CONFIG_CONTENT: profile.config, FTB_MCP_TEST_MODEL: model, FTB_ACTUAL_AI_GOAL: options.normalAgent ? goal : profile.goal, FTB_ACTUAL_AI_SCENARIO_ID: scenarioId, FTB_ACTUAL_AI_EVIDENCE: createHash('sha256').update(profile.config).digest('hex'), FTB_ACTUAL_AI_PHASE_PATH: phasePath, FTB_ACTUAL_AI_GUARD_PATH: resolve('.git/ftb-actual-ai-task-budget.json') }
   }
@@ -217,22 +224,34 @@ export function launchActualAi(prompt: string, runDirectory: string, preflight: 
   return { child, phasePath, output: (): string => output }
 }
 
+export function checkProvider(events: Record<string, unknown>[], output: string): void {
+  const failure: Record<string, unknown> | undefined = events.find((e: Record<string, unknown>): boolean => e.phase === 'provider_error')
+  if (failure) throw new Error(`actual_ai_${failure.category === 'quota' ? 'quota' : failure.category === 'authentication' ? 'authentication' : 'client_error'}`)
+  if (!events.length && /free usage limit reached|quota exceeded/i.test(output)) throw new Error('actual_ai_quota')
+  if (!events.length && /authentication failed|invalid api key/i.test(output)) throw new Error('actual_ai_authentication')
+}
+
 export async function awaitAiPhase(ai: ReturnType<typeof launchActualAi>, predicate: (event: Record<string, unknown>) => boolean): Promise<Record<string, unknown>> {
-  let match: Record<string, unknown> | undefined
-  await expect.poll((): boolean => {
-    if (existsSync(ai.phasePath)) {
-      const events: Record<string, unknown>[] = readFileSync(ai.phasePath, 'utf8').trim().split('\n').filter(Boolean).map((line: string): Record<string, unknown> => JSON.parse(line) as Record<string, unknown>)
-      match = events.find(predicate)
-    }
-    if (!match && ai.child.exitCode !== null) throw new Error(`AI exited ${ai.child.exitCode}: ${ai.output().slice(-3000)}`)
-    return match !== undefined
-  }, { timeout: 180_000, intervals: [100, 250, 500] }).toBe(true)
-  return match!
+  const end: number = Date.now() + 180_000
+  while (Date.now() < end) {
+    const events: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
+    checkProvider(events, ai.output())
+    const match: Record<string, unknown> | undefined = events.find(predicate)
+    if (match) return match
+    if (ai.child.exitCode !== null || ai.child.signalCode) throw new Error('actual_ai_exit_before_phase')
+    await new Promise<void>((done: () => void): void => { setTimeout(done, 200) })
+  }
+  throw new Error('actual_ai_phase_timeout')
 }
 
 export async function finishActualAi(ai: ReturnType<typeof launchActualAi>, timeoutMs: number = 60_000): Promise<void> {
   await expect.poll((): number | null => ai.child.exitCode, { timeout: timeoutMs }).not.toBeNull()
   expect(ai.child.exitCode).toBe(0)
+  checkProvider(readActualAiPhaseEvents(ai.phasePath), ai.output())
+  const metadataPath: string = resolve(dirname(ai.phasePath), 'session-metadata.json')
+  if (!existsSync(metadataPath)) throw new Error('actual_ai_metadata_missing')
+  const metadata: Record<string, unknown> = JSON.parse(readFileSync(metadataPath, 'utf8'))
+  if (metadata.complete !== true || !metadata.toolCalls) throw new Error('actual_ai_metadata_incomplete')
 }
 
 export async function assertActualAiEndState(page: Page, expected: { themeName: string; schemaVersion: number; activeThemeId?: string }): Promise<{ activeId: string; name: string; state: Record<string, unknown> }> {

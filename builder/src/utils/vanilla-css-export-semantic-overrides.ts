@@ -1,10 +1,11 @@
-import type { ThemeStateInput } from '@/models/theme.model'
+import type { ThemeStateInput, ThemeScope } from '@/models/theme.model'
 import type { SemanticMapping } from '@/models/vanilla-css-export-semantic-mapping.model'
 import { SUPPORTED_PSEUDO_STATES } from '@/models/theme-registry.model'
 import { createThemeRegistry } from '@/registry/theme-registry'
 import { projectPadding } from '@/utils/padding-projection'
 import { userTokenCssValue } from '@/utils/user-token-css'
 import { projectBorderEdges } from '@/utils/border-edge-projection'
+import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.model'
 
 const semanticMappings: Map<string, SemanticMapping> = new Map<string, SemanticMapping>([
   ['button.primary\u0000background', { selector: '.fi-btn.fi-color-primary', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
@@ -82,6 +83,7 @@ const semanticMappings: Map<string, SemanticMapping> = new Map<string, SemanticM
   ['navigation.topbar.navigation-text\u0000color', { selector: '.fi-topbar-item-label', property: 'color' }],
   ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
 ])
+const scopeOrder: Readonly<Record<ThemeScope, number>> = { global: 0, component: 1, variant: 2, state: 3 }
 
 export function renderSemanticOverrides(theme: ThemeStateInput, errors: string[]): string {
   const semantic = theme.overrides.slice().sort((left, right) => semanticOverrideKey(left).localeCompare(semanticOverrideKey(right)))
@@ -122,16 +124,25 @@ function renderPadding(theme: import('@/models/theme.model').ThemeStateCurrent, 
 }
 
 function semanticSelector(override: ThemeStateInput['overrides'][number], mapping: SemanticMapping): string {
-  const baseSelector = override.scope === 'global' ? mapping.globalSelector ?? mapping.selector
-    : override.scope === 'component' ? mapping.componentSelector ?? mapping.selector : mapping.selector
+  const registryEntry: RegistryEntry | undefined = createThemeRegistry().entries.find(({ id }: RegistryEntry): boolean => id === override.targetId)
+  const control: RegistryControl | undefined = registryEntry?.controls.find(({ id }: RegistryControl): boolean => id === override.controlId)
+  if (control?.controlKind === 'renderer' || control?.controlKind === 'runtime-config' || control?.supportLevel === 'unverified') throw new Error(`Non-CSS semantic control: ${override.targetId}.${override.controlId}`)
+  let baseSelector: string = override.scope === 'global' ? mapping.globalSelector ?? mapping.selector
+     : override.scope === 'component' ? mapping.componentSelector ?? mapping.selector : mapping.selector
+  if ((override.scope === 'variant' || override.scope === 'state') && override.variantId) {
+    const variantSelector: string | undefined = registryEntry?.variantSelectors?.[override.variantId]
+    if (!variantSelector) throw new Error(`Unsupported semantic override variant: ${override.targetId}.${override.variantId}`)
+    baseSelector = variantSelector
+  }
   if (override.scope !== 'state') return baseSelector
-  const registryEntry = createThemeRegistry().entries.find(({ id }) => id === override.targetId)
   if (!override.stateId || !registryEntry?.states.includes(override.stateId) || (override.stateId !== 'default' && !(SUPPORTED_PSEUDO_STATES as readonly string[]).includes(override.stateId))) {
     throw new Error(`Unsupported semantic override state: ${override.targetId}.${override.controlId}.${override.stateId ?? 'missing'}`)
   }
-  return override.stateId === 'default' ? baseSelector : `${baseSelector}:${override.stateId}`
+  const suffix: string | undefined = registryEntry.stateSelectors?.[override.stateId]
+  if (suffix === undefined) throw new Error(`Unsupported semantic override state: ${override.stateId}`)
+  return `${baseSelector}${suffix}`
 }
 
 function semanticOverrideKey(override: ThemeStateInput['overrides'][number]): string {
-  return [override.targetId, override.controlId, override.scope, override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000')
+  return [override.targetId, override.controlId, scopeOrder[override.scope], override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000')
 }

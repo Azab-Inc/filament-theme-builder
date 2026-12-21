@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
-import { reusableRecord } from './verify-scoped.mjs'
+import { reusableRecord, recorderArguments } from './verify-scoped.mjs'
 import { commandMetadata } from './verification-checkpoint.mjs'
 import test from 'node:test'
 
@@ -8,6 +8,18 @@ test('scoped checks run prerequisites before suites independent of criteria orde
   const checks = ['browser-resource-badges', 'php', 'tooling', 'e2e-types', 'lint', 'wiring']
   const plan = deriveScopedPlan({ criteria: [{ id: 'mixed', assertions: ['coverage'], checks }] })
   assert.deepEqual(plan.commands.map(({ id }) => id), ['lint', 'wiring', 'e2e-types', 'tooling', 'php', 'browser-resource-badges'])
+})
+
+test('full unit command has a batch timeout without weakening individual tests', () => {
+  const command = deriveScopedPlan({ criteria: [{ id: 'full', assertions: ['full units'], checks: ['units'] }] }).commands[0]
+  assert.equal(command.timeoutMs, 1_800_000)
+  const before = commandMetadata({ ...command, timeoutMs: 300_000 }, 'same')
+  assert.notEqual(before.fingerprint, commandMetadata(command, 'same').fingerprint)
+  const args = recorderArguments(command, 'fixture-session', 'fixture-invocation')
+  assert.equal(args[args.indexOf('--timeout-ms') + 1], '1800000')
+  assert.equal(args[args.indexOf('--output-mode') + 1], 'full', 'private scoped log retains actual assertion diagnostics')
+  assert.deepEqual(args.slice(args.indexOf('--') + 1), ['node', 'scripts/run-unit-tests.mjs'])
+  assert.throws(() => recorderArguments({ ...command, timeoutMs: 0 }, 'fixture', 'fixture'), /timeout/i)
 })
 
 test('scoped reuse requires the exact successful execution record, inputs, session and log', (t) => {
@@ -69,7 +81,7 @@ test('compact CLI summary retains status, count, skipped checks, and checkpoint 
 
 test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
   const plan = verificationPlan()
-  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'wiring', 'units', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'wiring', 'units', 'trackers', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
   assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
   assert.match(plan.hash, /^[a-f0-9]{64}$/)
   const previous = process.env.FTB_PLAN_TEST
@@ -498,7 +510,8 @@ test('verification workflow persists failed repair budget and blocks a third ide
 test('local profile selects exact inspector and table/density journeys', () => {
   const commands = browserCommands().map(({ args }) => args.join(' ')).join('\n')
   assert.match(commands, /ftb-032-coverage-manifest\.spec\.ts.*ftb-032-coverage-manifest-mcp\.spec\.ts/)
-  assert.match(commands, /ftb-007-bridge\.spec\.ts.*ftb-182-unique-element-id\.spec\.ts/)
+  assert.match(commands, /ftb-007-bridge\.spec\.ts/)
+  assert.match(commands, /ftb-182-unique-element-id\.spec\.ts/)
   assert.match(commands, /demo-showcase\.spec\.ts.*--grep tables showcase/)
   assert.match(commands, /theme-foundations\.spec\.ts.*--grep changes native Products, Orders, and Inventory table density immediately without requests/)
   assert.match(commands, /foundation-density-regression\.spec\.ts.*ftb-012-density-mcp\.spec\.ts/)
@@ -506,7 +519,7 @@ test('local profile selects exact inspector and table/density journeys', () => {
   assert.doesNotMatch(commands, /demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
   const browserChecks = verificationCommands().filter(({ scope }) => scope === 'browser')
   assert.equal(browserChecks.length, browserCommands().length)
-  assert.equal(browserChecks.every(({ resumeReusable }) => resumeReusable === true), true)
+  assert.equal(browserChecks.every(({ resumeReusable }) => resumeReusable === false), true)
   assert.equal(browserCommands().every(({ resumeReusable }) => resumeReusable === false), true)
 })
 

@@ -38,6 +38,11 @@ export function actualAiNormalConfigContent(inheritedConfig, { guardPath = `${pr
   const requestedModel = model ?? process.env.FTB_MCP_TEST_MODEL
   const selectedModel = requestedModel === undefined ? undefined : normalizeActualAiModel(requestedModel)
   return JSON.stringify({
+    ...(selectedModel === actualAiModels.free ? {
+      model: selectedModel, small_model: selectedModel, enabled_providers: ['opencode'],
+      provider: { opencode: { whitelist: ['deepseek-v4.1-flash-free'] } },
+      permission: { '*': 'deny', 'filament-theme-builder_local_theme_pair': 'allow', 'filament-theme-builder_local_theme_token_operation': 'allow', 'filament-theme-builder_local_theme_operation_status': 'allow' },
+    } : {}),
     $schema: 'https://opencode.ai/config.json',
     plugin: [guardPath],
     mcp,

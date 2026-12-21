@@ -16,8 +16,9 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
     foundationTargets.push({ target: { kind: 'foundation', path }, type: foundationType(path), modes: foundationModes(path), provenance: ['explicit', 'inherited', 'registry-default'], actions: ['read', 'preview', 'set', 'reset'], ...(inventory ? { mapping: inventory.mapping, property: inventory.property, selectors: inventory.selectors } : {}) })
   }
   const semanticTargets: Array<Record<string, unknown>> = registry.entries.flatMap((entry: typeof registry.entries[number]): Array<Record<string, unknown>> => entry.controls.flatMap((control: typeof entry.controls[number]): Array<Record<string, unknown>> => {
-    const componentId: string = entry.id.split('.')[0] ?? entry.id
-    const contexts: Array<Record<string, string>> = [{ scope: 'global' }, { scope: 'component', componentId }, ...entry.variants.flatMap((variant: string): Array<Record<string, string>> => [{ scope: 'variant', componentId, variantId: variant }, ...entry.states.map((stateId: string): Record<string, string> => ({ scope: 'state', componentId, variantId: variant, stateId }))])]
+    if (control.supportLevel === 'unverified' || control.controlKind === 'renderer' || control.controlKind === 'runtime-config') return []
+    const componentId: string = entry.family
+    const contexts: Array<Record<string, string>> = [{ scope: 'global' }, { scope: 'component', componentId }, ...entry.variants.filter((variant: string): boolean => Boolean(entry.variantSelectors?.[variant])).flatMap((variant: string): Array<Record<string, string>> => [{ scope: 'variant', componentId, variantId: variant }, ...entry.states.filter((stateId: string): boolean => entry.stateSelectors?.[stateId] !== undefined).map((stateId: string): Record<string, string> => ({ scope: 'state', componentId, variantId: variant, stateId }))])]
      return contexts.map((scopeTarget: Record<string, string>): Record<string, unknown> => ({ target: { kind: 'semantic', targetId: entry.id, controlId: control.id, ...scopeTarget }, type: control.valueType, modes: ['light', 'dark'], provenance: ['explicit', 'inherited', control.defaultValue === undefined ? 'unresolved' : 'registry-default'], actions: ['read', 'preview', 'set', 'reset'], ...(control.constraints ? { constraints: control.constraints } : {}) }))
   }))
   return {
@@ -28,6 +29,7 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
     target_kinds: ['semantic', 'semantic-border', 'raw', 'foundation', 'palette-base', 'palette-shade', 'user-color', 'user-palette-base', 'user-palette-shade', 'panel-branding', 'contrast', 'coverage'],
     actions: ['read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove'],
     semantic_targets: semanticTargets,
+    component_inventory: registry.inventory ?? [],
     foundation_targets: foundationTargets,
     palette_targets: {
       names: PALETTE_NAMES,

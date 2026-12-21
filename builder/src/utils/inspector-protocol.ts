@@ -1,4 +1,5 @@
 import type { FilamentRegistry } from '@/models/theme-registry.model'
+import { hasProjection } from '@/registry/component-capability-validation'
 import { SUPPORTED_PSEUDO_STATES } from '@/models/theme-registry.model'
 import type { InspectorCommand } from '@/models/inspector-command.model'
 import type { InspectorEvent } from '@/models/inspector-event.model'
@@ -67,6 +68,7 @@ export function isInspectorTargetEvidence(value: unknown): value is InspectorTar
 }
 
 export function resolveInspectorTarget(registry: FilamentRegistry, evidence: InspectorTargetEvidence): InspectorResolution {
+  if (evidence.variantId || evidence.stateId) registry = { ...registry, entries: registry.entries.filter((entry: FilamentRegistry['entries'][number]): boolean => hasProjection(entry, evidence.variantId, evidence.stateId)) }
   if (evidence.targetSelector === null) return { status: 'no-match', breadcrumb: evidence.semanticBreadcrumb ?? 'Detected preview element' }
   if (evidence.targetSelector) {
     const targetEntry: FilamentRegistry['entries'][number] | undefined = findPreferredRegistryEntry(registry, evidence.targetSelector, evidence.targetId)

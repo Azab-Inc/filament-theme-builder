@@ -72,7 +72,27 @@ export function checkStagedCoverageParity({ root = resolve(new URL('..', import.
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
   try {
     const result = checkCoverageFiles()
-    console.log(JSON.stringify(result))
+    const flags = process.argv.slice(2)
+    const target = flags.includes('--target') ? flags[flags.indexOf('--target') + 1] : null
+    const entries = parseCoverageEntries(readFileSync(new URL('../COVERAGE.md', import.meta.url), 'utf8')).filter(row => target === null || row.id === target)
+    if (!entries.length) throw new Error('Unknown or missing coverage target')
+    const counts = {}
+    for (const { family, status } of entries) {
+      const row = counts[family] ??= { missing: 0, partial: 0, supported: 0 }
+      if (Object.hasOwn(row, status)) row[status]++
+    }
+    const reasons = {}
+    const issues = (result.readinessIssues ?? []).filter(issue => target === null || issue.startsWith(`entry ${target} `))
+    for (const issue of issues) {
+      const reason = issue.replace(/^entry \S+ /, '')
+      reasons[reason] = (reasons[reason] ?? 0) + 1
+    }
+    const { readinessIssues, ...summary } = result
+    if (flags.includes('--json')) console.log(JSON.stringify({ ...result, entries, counts, reasons, readinessIssues: issues }))
+    else {
+      console.log(JSON.stringify({ ...summary, counts, reasons, ...(target ? { entries } : {}) }))
+      if (flags.includes('--verbose')) for (const issue of issues) console.log(issue)
+    }
     process.exitCode = result.ok ? 0 : 1
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

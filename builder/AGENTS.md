@@ -50,6 +50,8 @@ Every Vue single-file component must keep its sections in this order:
 
 ## Filament Theme Builder Context
 
+For registry changes, mode/reset issues, preview/export drift or MCP discovery, follow the [component edit map](../ARCHITECTURE.md#component-edit-map). For immediate diagnostics run `npm run lint:files -- builder/src/path/to/file.ts` from the repository root.
+
 The application builds themes for Filament PHP. Name models, DTOs, components, pages, and composables after the domain concept they represent. Keep PHP/API transfer concerns at the DTO or integration boundary rather than leaking them into reusable UI components.
 
 For text-color controls, follow the eight-seam checklist and acceptance levels in

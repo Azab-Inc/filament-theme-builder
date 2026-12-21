@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "testedRevision": "92c5377baa5bb612ee0989d28b4fd1aec9dbbe24",
+  "testedWorkingIdentity": "0f4d99f6d1b1273afa99b1e4c43f5e4dcd2e9234e26ee71b71acac55af257784",
+  "record": ".git/opencode-execution/ftb-071-luna-1/client.json",
+  "privateEvidence": ".git/ftb-071-client-yGHv21/",
+  "requestedModel": "opencode-go/gpt-5.6-luna",
+  "observedProvider": "opencode-go",
+  "observedModel": "gpt-5.6-luna",
+  "modelSession": "ses_d67773786ffel5DSLrSLriLlgf",
+  "attributionSource": "OpenCode session export: all 25 assistant messages identify opencode-go/gpt-5.6-luna",
+  "attributionArtifact": "docs/verification/ftb-071-model-session.json",
+  "reportedCostUsd": 0.01563526,
+  "paidAttempts": 1,
+  "furtherAttempts": "Stopped after first Luna success; no remaining authorized attempt was used",
+  "approvedOperations": [
+    "cb261e24d62246b0a75abcf21277a925eec11d5f0e63f4edbe4fe89be4966be1",
+    "f441b847aefc02e70ef142c4b2bbbb21e5146b11e8132fb3e0697858dc0dc43e",
+    "0ea8de222af71463896e1fd7d577c3e45581ea09e6890d158bd66788ae6b5b8d"
+  ],
+  "target": { "kind": "semantic", "targetId": "button.primary", "controlId": "color", "scope": "variant", "componentId": "button", "variantId": "secondary" },
+  "observedReads": [
+    { "mode": "light", "effective": "#123456", "provenance": "explicit" },
+    { "mode": "dark", "effective": "#aabbcc", "provenance": "explicit" },
+    { "mode": "dark", "effective": "#123456", "provenance": "explicit", "after": "dark reset; sparse saved state falls back to light" }
+  ],
+  "persistedAfterReload": { "targetId": "button.primary", "controlId": "color", "scope": "variant", "componentId": "button", "variantId": "secondary", "value": "#123456" },
+  "computedOutlinedColor": "rgb(18, 52, 86)",
+  "assertions": ["Browser-approved pairing", "Native Build tools, not simulated calls", "Discovery", "Three distinct browser confirmations", "No mutation before confirmation", "Actual MCP read results", "Independent light/dark values", "Sparse dark reset", "Saved state after reload", "Rendered outlined button color"],
+  "exit": 0
+}

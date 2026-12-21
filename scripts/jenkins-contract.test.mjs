@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { deadlines } from './verification-policy.mjs'
 
 const jenkinsfile = readFileSync(new URL('../Jenkinsfile', import.meta.url), 'utf8')
 
@@ -14,7 +15,9 @@ test('Jenkins installs locked dependencies before source checks', () => {
 
 test('Jenkins declares bounded, isolated, and archived browser execution', () => {
   assert.match(jenkinsfile, /disableConcurrentBuilds\(\)/)
-  assert.match(jenkinsfile, /options \{\s*timeout\(time: 30, unit: 'MINUTES'\)/s)
+  const stageMinutes = Number(jenkinsfile.split("stage('Compose browser verification')")[1].match(/timeout\(time: (\d+), unit: 'MINUTES'/)[1])
+  const browserMinutes = Number(jenkinsfile.match(/timeout (\d+)m sh -c [^\n]*verification-checkpoint\.mjs browser/)[1])
+  assert.ok(stageMinutes > 12 + 2 + browserMinutes)
   assert.match(jenkinsfile, /archiveArtifacts artifacts: 'artifacts\/\*\*,playwright-report\/\*\*,test-results\/\*\*'/)
   assert.match(jenkinsfile, /COMPOSE_PROJECT_NAME/)
   assert.match(jenkinsfile, /timeout\s+12m/)
@@ -22,6 +25,7 @@ test('Jenkins declares bounded, isolated, and archived browser execution', () =>
   assert.match(jenkinsfile, /node scripts\/root-contracts\.mjs/)
   assert.match(jenkinsfile, /FTB_BASE_REF="origin\/\$\{CHANGE_TARGET:-dev\}" npm run check:trackers/)
   assert.doesNotMatch(jenkinsfile, /--testTimeout=20000|--hookTimeout=20000/)
-  assert.match(jenkinsfile, /timeout 15m sh -c .*verification-checkpoint\.mjs browser/s)
+  assert.ok(browserMinutes * 60000 > deadlines.browser + deadlines.supervisorGrace)
+  assert.match(jenkinsfile, /npm run --silent inventory:check/)
   assert.doesNotMatch(jenkinsfile, /playwright test e2e\/demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
 })

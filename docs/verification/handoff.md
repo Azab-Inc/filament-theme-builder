@@ -7,9 +7,15 @@ and forwards the stage plus checkpoint and checker to the shared script.
 
 ## Scoped handoff
 
-The shared verifier binds the entire Git-visible checkout, including documentation. Even a docs-only edit invalidates recorded successes. Use `--resume` for a failed check on the same checkout; after edits, expect fresh records. Use the same CLI flags and environment for reproducible fingerprints.
+Run `npm run verify:status` for the latest run or append `-- --criteria-file .git/name.json` for a scoped run. Check elapsed time, last activity, remaining IDs, and unit file count/p50/p95 before interrupting. `npm run verify:recovery` exercises interruption and resume with the installed host recorder. A partial checkpoint never passes handoff.
 
-Selected checks run in cost order, stopping at the first failure. The default output lists result, time, private log path, and a bounded failure excerpt. Use `--verbose` for full check output. Add `--resume` to the **run** command with the same stage and criteria path to reuse eligible successes. The runner compares revision, plan, criteria, scope, command, runtime, environment, record and log fingerprints. The original execution records stay bound to the same session; fresh attempts get new invocation IDs. Missing or invalid evidence forces a fresh check. Always validate the resulting handoff separately.
+Use `--resume` with the original stage and criteria file. The scoped runner checks source inputs declared in `scripts/verification-policy.mjs`, configuration and lockfiles, revision, effective environment, timeout, record and log. Browser checks always need fresh execution. Full-tree checks and unknown commands stay conservative. When verification starts consuming a new input, update its contract before recording. Use `trackers` for a tracker-only handoff. Avoid concurrent writers to one criteria file.
+
+`browser-bridge-inspector`, `browser-unique-id`, `browser-topbar-relay`, `browser-pairing` and `browser-ai-harness` are independently selectable. Older criteria that covered the combined batches need all corresponding IDs. `verify:changed` also follows the explicit dependency map. Use the existing heavy-app timeout constants for production editor mounts and expensive lifecycle fixtures; inspect the slowest files before increasing limits.
+
+`TICKETS.md` owns local status. Add `**Index summary:**` and a matching `<!-- summary:FTB-123 -->` in the scope column of an existing Phase 1 issue row to opt into `npm run trackers:sync`. `npm run check:trackers` validates the generated rows and next-candidate block without writing. Review live issue prerequisites separately. `npm run coverage:check -- --target dashboard.chart` shows a single gap; use `--verbose` or `--json` for details.
+
+Selected checks run in cost order and stop at the first failure. Original execution records stay bound to the same session; fresh attempts get new invocation IDs. Missing or invalid evidence forces a fresh check. Always validate the resulting handoff separately.
 
 Controllers can write a concise criteria file containing only stable check IDs
 and the assertions they cover. Command argv and cwd are always derived from the

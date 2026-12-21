@@ -1,5 +1,8 @@
 import type { ThemeValue } from '@/models/theme.model'
 import type { RegistryPaddingTarget } from '@/models/padding-registry.model'
+import type { RegistryControlKind } from '@/models/registry-control-kind.model'
+import type { RegistryCoverageStatus } from '@/models/registry-coverage-status.model'
+import type { ComponentInventoryEntry } from '@/models/component-inventory-entry.model'
 
 export type RegistryValueType = 'color' | 'string' | 'number' | 'boolean'
 
@@ -17,6 +20,9 @@ export type RegistryControl = {
   constraints?: RegistryControlConstraints
   defaultValue?: ThemeValue
   globalValue?: 'primary'
+  controlKind?: RegistryControlKind
+  supportLevel?: 'verified' | 'unverified'
+  projection?: readonly ('preview-css' | 'preview-renderer' | 'export-css' | 'export-php' | 'export-js')[]
 }
 
 export type RegistryEntry = {
@@ -30,10 +36,16 @@ export type RegistryEntry = {
   filamentCompatibility: string
   requiredTargetId?: string
   paddingTargets?: readonly RegistryPaddingTarget[]
+  coverageStatus?: RegistryCoverageStatus
+  variantSelectors?: Readonly<Record<string, string>>
+  stateSelectors?: Readonly<Record<string, string>>
+  variantAxis?: 'color' | 'size' | 'layout' | 'chart-type' | 'state' | 'custom'
+  selectorAliases?: Readonly<Record<string, string>>
 }
 
 export type FilamentRegistry = {
   entries: readonly RegistryEntry[]
+  inventory?: readonly ComponentInventoryEntry[]
 }
 
 export type RegistryLookupEvidence = {

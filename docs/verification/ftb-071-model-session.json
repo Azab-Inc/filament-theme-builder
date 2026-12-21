@@ -1,0 +1,17 @@
+{
+  "source": "Native OpenCode session export metadata, captured after successful actual-client test",
+  "sessionID": "ses_d67773786ffel5DSLrSLriLlgf",
+  "exportExit": 0,
+  "models": ["opencode-go/gpt-5.6-luna"],
+  "reportedCostUsd": 0.015635260000000005,
+  "assistantMessages": 25,
+  "toolNames": [
+    "filament-theme-builder_local_theme_pair",
+    "filament-theme-builder_local_theme_token_operation",
+    "filament-theme-builder_local_theme_operation_status"
+  ],
+  "toolCalls": 24,
+  "onlyNativeFtbTools": true,
+  "capture": "opencode export ses_d67773786ffel5DSLrSLriLlgf under script -q -c with /dev/null transcript destination; JSON parsed in memory and only metadata retained",
+  "exportNote": "Direct pipe export truncated in this installation. The pseudo-terminal export exited 0 and parsed completely; no complete prompts, tool payloads or credentials are preserved here."
+}

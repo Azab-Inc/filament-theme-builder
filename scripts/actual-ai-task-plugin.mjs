@@ -1,12 +1,15 @@
 import { appendFileSync, mkdirSync, existsSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createActualAiGuard } from './actual-ai-task-guard.mjs'
+import { findSemanticRead } from './actual-ai-semantic-read.mjs'
+import { clientMetadata } from './actual-ai-metadata.mjs'
 
 export function parseActualAiToolResult(raw) {
   const text = typeof raw === 'string' ? raw : JSON.stringify(raw ?? '')
   const parsed = parseJson(raw)
   const contrastRead = findContrastRead(parsed)
   const coverageRead = findCoverageRead(parsed)
+  const semanticRead = findSemanticRead(parsed)
   return {
     status: text.match(/\\?"status\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1],
     operationId: text.match(/\\?"operation_id\\?"\s*:\s*\\?"([a-f0-9]{64})\\?"/)?.[1],
@@ -15,6 +18,7 @@ export function parseActualAiToolResult(raw) {
     mutationResult: safeMutationResult(findMutationResult(parsed)),
     ...(contrastRead ? { contrastRead } : {}),
     ...(coverageRead ? { coverageRead } : {}),
+    ...(semanticRead ? { semanticRead } : {}),
   }
 }
 
@@ -205,6 +209,7 @@ function sanitizeDiagnostic(value) {
 }
 
 export default async function actualAiPlugin() {
+  const metadata = clientMetadata(process.env.FTB_ACTUAL_AI_PHASE_PATH)
   const guard = await createActualAiGuard()()
   const emit = (event) => {
     const path = process.env.FTB_ACTUAL_AI_PHASE_PATH
@@ -214,7 +219,15 @@ export default async function actualAiPlugin() {
     appendFileSync(path, `${JSON.stringify(event)}\n`, { mode: 0o600 })
   }
   return {
+    event: async ({ event }) => {
+      if (event.type === 'message.updated') metadata.message(event.properties?.info)
+      if (event.type === 'session.error') {
+        const code = event.properties?.error?.data?.statusCode
+        emit({ phase: 'provider_error', category: code === 429 ? 'quota' : [401, 403].includes(code) ? 'authentication' : 'client_error' })
+      }
+    },
     'tool.execute.before': async (input, output) => {
+      metadata.tool(input.tool)
       await guard['tool.execute.before'](input, output)
       if (input.tool === 'task') emit({ phase: 'dispatch', agent: output.args?.subagent_type })
       if (typeof input.tool === 'string' && input.tool.startsWith('filament-theme-builder_')) emit({ phase: 'tool_call', tool: input.tool, sessionId: typeof input.sessionID === 'string' ? input.sessionID : undefined, callId: typeof input.callID === 'string' ? input.callID : undefined, args: safeToolArgs(output.args) })

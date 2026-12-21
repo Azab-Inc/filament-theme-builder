@@ -5,6 +5,9 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { rootContractTestFiles, unitTestTimeoutMs } from './root-contracts.mjs'
 import { reserveRepairAttempt, resetRepairBudget } from './repair-budget.mjs'
 import { changedE2eSpecFiles, isE2eSpec } from './changed-e2e-specs.mjs'
+import { checkInputs, checkEnvironment, deadline, deadlines, relevantInventory } from './verification-policy.mjs'
+import { fileURLToPath } from 'node:url'
+import { atomicJson, progressPath } from './verification-progress.mjs'
 
 const repositoryRoot = process.cwd()
 const checkpointFilename = 'ftb-verification-checkpoint.json'
@@ -13,7 +16,7 @@ const fullUnitTimeoutMs = unitTestTimeoutMs
 const signalExitCodes = { SIGINT: 130, SIGTERM: 143, SIGKILL: 137 }
 const safeEnvironmentNames = new Set(['APP_ENV', 'APP_URL', 'CI', 'COMPOSE_BASE_URL', 'COMPOSE_E2E', 'FTB_BASE_REF', 'FTB_LOCAL_MCP_ENABLED', 'HOME', 'NODE_ENV', 'PATH', 'PLAYWRIGHT_BASE_URL', 'STANDARDS_BASE_REF'])
 const maxOutputBytes = 1_048_576
-const scopeVersion = 1
+const scopeVersion = 2
 export const verificationPlanVersion = 1
 export const reuseReason = Object.freeze({
   browserFreshnessRequired: 'browser_freshness_required',
@@ -31,7 +34,7 @@ export const reuseReason = Object.freeze({
   artifactMissingOrTampered: 'artifact_missing_or_tampered',
 })
 const orchestrationEnvironmentNames = new Set(['INIT_CWD', 'OLDPWD', 'PWD', 'SHLVL', '_', 'npm_config_user_agent', 'npm_execpath', 'npm_lifecycle_event', 'npm_lifecycle_script', 'npm_node_execpath', 'npm_command'])
-const supervisorSource = `import { createWriteStream, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; const spec = JSON.parse(process.argv[1]); const outputs = { stdout: createWriteStream(spec.stdout), stderr: createWriteStream(spec.stderr) }; const sizes = { stdout: 0, stderr: 0 }; let visible = 0; const child = spawn(spec.command, spec.args, { cwd: spec.cwd, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }); const copy = (name, stream) => { stream.on('data', (chunk) => { const room = spec.limit - sizes[name]; if (room > 0) { outputs[name].write(room >= chunk.length ? chunk : chunk.subarray(0, room)); sizes[name] += Math.min(room, chunk.length); } const visibleRoom = spec.limit - visible; if (visibleRoom > 0) { process[name].write(visibleRoom >= chunk.length ? chunk : chunk.subarray(0, visibleRoom)); visible += Math.min(visibleRoom, chunk.length); } }); }; copy('stdout', child.stdout); copy('stderr', child.stderr); child.on('close', (code, signal) => { outputs.stdout.end(); outputs.stderr.end(); writeFileSync(spec.status, JSON.stringify({ code, signal, sizes })); }); child.on('error', (error) => { writeFileSync(spec.status, JSON.stringify({ code: 1, signal: null, error: String(error.message).slice(0, 200), sizes })); });`
+const supervisorPath = fileURLToPath(new URL('./check-supervisor.mjs', import.meta.url))
 
 export function relevantPaths(cwd, base) {
   const baseline = gitNames(['ls-tree', '-r', '--name-only', base], cwd)
@@ -51,8 +54,11 @@ export function computePatchIdentity(paths, readFile) {
 
 export function computeWorkingIdentity({ cwd, base }) {
   const hash = createHash('sha256')
+  // One tree lookup instead of a subprocess for every file on every status update.
+  const tree = execFileSync('git', ['ls-tree', '-r', '-z', base], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const blobs = new Map(tree.split('\0').filter(Boolean).map(row => [row.slice(row.indexOf('\t') + 1), row.slice(0, row.indexOf('\t'))]))
   for (const path of relevantPaths(cwd, base)) {
-    const baseline = gitContent(cwd, base, path)
+    const baseline = blobs.get(path) ?? '<absent>'
     const current = existsSync(`${cwd}/${path}`) ? readFileSync(`${cwd}/${path}`) : Buffer.from('<deleted>')
     hash.update(path).update('\0').update(baseline).update('\0').update(current).update('\0')
   }
@@ -76,9 +82,15 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
   const existing = storagePath ? readCheckpoint(storagePath) : null
   const results = []
   const skipped = []
+  const started = Date.now()
+  const progress = (status, current) => {
+    if (runner !== execFileSync || cwd !== repositoryRoot || !existsSync('.git')) return
+    atomicJson(progressPath(), { status, started, updated: Date.now(), current, pid: process.pid, completed: results.filter(r => r.exit === 0).map(r => r.id), remaining: commands.slice(results.length).map(c => c.id), timing: current === 'units' ? resolve('.git/ftb-local-units.json') : undefined })
+  }
   const repairStatePath = storagePath ? `${storagePath}.repair-budget.json` : undefined
   persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity: undefined, commands: [], expectedCommandCount: commands.length, completed: false, success: false, running: true })
   for (const [index, entry] of commands.entries()) {
+    progress('running', entry.id)
     const currentIdentity = resume ? currentPatchIdentity() : patchIdentity
     const metadata = commandMetadata(entry, currentIdentity, { cwd, base })
     const previous = existing?.commands?.[index]
@@ -101,6 +113,7 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
   const endIdentity = currentPatchIdentity()
   const stale = isStaleCheckpoint(patchIdentity, endIdentity)
   const completed = !stale && results.length === commands.length && results.every(({ exit }) => exit === 0)
+  progress(completed ? 'passed' : 'failed', null)
   persistProgress(storagePath, { ...(existing ?? {}), base: base ?? existing?.base, patchIdentity, endIdentity, stale, commands: results, expectedCommandCount: commands.length, completed, success: completed, running: false })
   return { patchIdentity, endIdentity, stale, completed, commands: results, skipped }
 }
@@ -108,14 +121,26 @@ export function runVerification({ patchIdentity, currentPatchIdentity = () => pa
 export function commandMetadata(entry, patchIdentity, context = {}) {
   const argv = [entry.command, ...entry.args]
   const environment = safeEnvironment(entry.env)
-  const effectiveEnvironment = { ...process.env, ...entry.env }
+  const effectiveEnvironment = context.environment ?? { ...process.env, ...entry.env }
   const environmentFingerprint = hash(JSON.stringify(Object.entries(effectiveEnvironment).filter(([name]) => !orchestrationEnvironmentNames.has(name)).sort(([left], [right]) => left.localeCompare(right)).map(([name, value]) => [name, hash(normalizeEnvironmentValue(name, String(value), entry.cwd))])))
   const runtime = { node: process.version, execPath: process.execPath, platform: process.platform, arch: process.arch }
   const inputFingerprint = computeInputFingerprint(entry, patchIdentity, context)
-  return { id: entry.id, argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, scope: entry.scope ?? 'global', scopeVersion, inputFingerprint, fingerprint: hash(JSON.stringify({ inputFingerprint, argv, cwd: entry.cwd, environmentFingerprint, runtime, scopeVersion })) }
+  const timeoutMs = deadline(entry)
+  return { id: entry.id, argv, command: argv.join(' '), cwd: entry.cwd, environment, environmentFingerprint, runtime, timeoutMs, scope: entry.scope ?? 'global', scopeVersion, inputFingerprint, fingerprint: hash(JSON.stringify({ inputFingerprint, argv, cwd: entry.cwd, environmentFingerprint, runtime, scopeVersion, timeoutMs })) }
 }
 
 function computeInputFingerprint(entry, patchIdentity, { cwd = repositoryRoot, base } = {}) {
+  if (base && entry.id && verificationCommands().some(command => command.id === entry.id)) {
+    const paths = new Set([...gitNames(['ls-tree', '-r', '--name-only', base], cwd), ...gitNames(['ls-files', '-co', '--exclude-standard'], cwd)])
+    const inputs = checkInputs(entry.id)
+    const selected = Object.keys(relevantInventory(Object.fromEntries([...paths].map(path => [path, true])), inputs))
+    const digest = createHash('sha256').update(base)
+    for (const path of selected.sort()) {
+      const file = resolve(cwd, path)
+      digest.update(path).update('\0').update(existsSync(file) && lstatSync(file).isFile() ? readFileSync(file) : '<absent>').update('\0')
+    }
+    return digest.digest('hex')
+  }
   if (!entry.scope || !base) return hash(JSON.stringify({ scope: 'global', patchIdentity }))
   const paths = scopedPaths(cwd, base, entry.scope)
   return computePatchIdentity(paths, (path) => existsSync(resolve(cwd, path)) ? readFileSync(resolve(cwd, path)) : Buffer.from('<deleted>'))
@@ -166,7 +191,7 @@ function executeCommand(entry, runner, storagePath, index, metadata) {
 function executeRealCommand(entry, storagePath, index, metadata) {
   const started = process.hrtime.bigint()
   if (!storagePath) {
-    try { execFileSync(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } }); return { ...metadata, exit: 0 } }
+    try { execFileSync(entry.command, entry.args, { cwd: entry.cwd, stdio: 'inherit', timeout: deadline(entry), env: checkEnvironment(entry.env) }); return { ...metadata, exit: 0 } }
     catch (error) { const signal = error?.signal; return { ...metadata, exit: typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1, durationMs: Number(process.hrtime.bigint() - started) / 1e6, ...(signal ? { signal } : {}) } }
   }
   const directory = storagePath ? dirname(storagePath) : undefined
@@ -177,7 +202,7 @@ function executeRealCommand(entry, storagePath, index, metadata) {
   let exit = 0
   let signal
   try {
-    execFileSync(process.execPath, ['--input-type=module', '-e', supervisorSource, JSON.stringify({ command: entry.command, args: entry.args, cwd: entry.cwd, stdout: stdoutPath, stderr: stderrPath, status: statusPath, limit: maxOutputBytes })], { cwd: entry.cwd, stdio: 'inherit', env: { ...process.env, ...entry.env } })
+    execFileSync(process.execPath, [supervisorPath, JSON.stringify({ command: entry.command, args: entry.args, cwd: entry.cwd, stdout: stdoutPath, stderr: stderrPath, status: statusPath, limit: maxOutputBytes, timeout: deadline(entry) })], { cwd: entry.cwd, stdio: 'inherit', timeout: deadline(entry) + deadlines.supervisorGrace, env: checkEnvironment(entry.env) })
   } catch (error) {
     signal = error?.signal
     exit = typeof error?.status === 'number' ? error.status : signalExitCodes[signal] ?? 1
@@ -188,7 +213,7 @@ function executeRealCommand(entry, storagePath, index, metadata) {
     const status = JSON.parse(readFileSync(statusPath, 'utf8'))
     exit = typeof status.code === 'number' ? status.code : exit
     signal = status.signal ?? signal
-    if (signal && exit === 0) exit = signalExitCodes[signal] ?? 1
+    if (signal && status.code === null) exit = signalExitCodes[signal] ?? 1
   }
   if (stdoutPath) unlinkSync(stdoutPath)
   if (stderrPath) unlinkSync(stderrPath)
@@ -326,7 +351,8 @@ function fullVerificationCommands() {
     { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
     { id: 'tooling', command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
     { id: 'wiring', command: 'npm', args: ['run', 'check:e2e-wiring'], cwd: '.', scope: 'all' },
-    { id: 'units', command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.' },
+    { id: 'units', command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.', timeoutMs: deadlines.units, scope: 'all' },
+    { id: 'trackers', command: 'npm', args: ['run', 'check:trackers'], cwd: '.', scope: 'trackers' },
     { id: 'builder-types', command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
     { id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' },
     { id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' },
@@ -334,7 +360,7 @@ function fullVerificationCommands() {
     ...browserCommands().map((entry) => ({
       ...entry,
       scope: 'browser',
-      resumeReusable: true,
+      resumeReusable: false,
     })),
   ]
 }
@@ -347,6 +373,8 @@ export function verificationCommands({ changed = false, changedSpecs = null, cha
   if (!changed) return fullVerificationCommands()
   const paths = changedFiles ?? changedPaths(repositoryRoot, process.env.FTB_BASE_REF || 'HEAD').included
   const specs = changedSpecs ?? changedE2eSpecFiles({ baseRef: process.env.FTB_BASE_REF, cwd: repositoryRoot })
+  const impacted = affectedBrowserChecks(paths)
+  const covered = new Set(impacted.flatMap(entry => entry.args))
   const builderAffected = paths.some((path) => path.startsWith('builder/') || isChangedSharedPath(path))
   const e2eAffected = paths.some((path) => path.startsWith('e2e/'))
   const demoAffected = paths.some((path) => path.startsWith('demo/'))
@@ -362,7 +390,7 @@ export function verificationCommands({ changed = false, changedSpecs = null, cha
     ...(e2eAffected ? [{ id: 'e2e-types', command: 'npm', args: ['run', 'type-check:e2e'], cwd: '.', scope: 'paid-harness' }] : []),
     ...(builderOwnAffected ? [{ id: 'builder-build', command: 'npm', args: ['--prefix', 'builder', 'run', 'build'], cwd: '.', scope: 'builder' }] : []),
     ...(demoAffected ? [{ id: 'php', command: 'composer', args: ['--working-dir=demo', 'test'], cwd: '.', scope: 'demo' }] : []),
-    ...browserCommands({ changedSpecs: specs }),
+    ...[...impacted, ...browserCommands({ changedSpecs: specs.filter(spec => !covered.has(spec)) })].map(entry => ({ ...entry, scope: 'browser' })),
   ]
 }
 
@@ -372,6 +400,8 @@ export function verificationPlan() {
     argv: [entry.command, ...entry.args],
     cwd: entry.cwd,
     scope: entry.scope ?? 'global',
+    timeoutMs: deadline(entry),
+    inputs: checkInputs(entry.id),
     resumeReusable: entry.resumeReusable !== false,
     environmentNames: Object.keys(entry.env ?? {}).sort(),
   }))
@@ -411,6 +441,19 @@ export function readCriteriaFile(path) {
   return deriveScopedPlan({ criteria: document.criteria })
 }
 
+const browserDependencies = [
+  [/^(?:e2e\/support\/actual-ai|scripts\/(?:actual-ai|opencode-mcp-profile))/, ['browser-ai-harness']],
+  [/^builder\/src\/(?:registry\/(?:component-|filament-component|theme-registry)|components\/ComponentVariant|composables\/use-component-variant|utils\/vanilla-css-export-semantic)/, ['browser-component-variants', 'browser-bridge-inspector']],
+  [/^demo\/resources\/(?:views\/filament\/preview-bridge|theme-registry\/)/, ['browser-component-variants', 'browser-bridge-inspector', 'browser-unique-id']],
+  [/unique-element-id/, ['browser-unique-id']],
+  [/^builder\/src\/.*(?:theme-relay|ThemePairing)/, ['browser-pairing', 'browser-topbar-relay', 'browser-component-variants']],
+]
+
+export function affectedBrowserChecks(paths) {
+  const ids = new Set(browserDependencies.flatMap(([pattern, targets]) => paths.some(path => pattern.test(path)) ? targets : []))
+  return browserCommands().filter(entry => ids.has(entry.id))
+}
+
 export function browserCommands({ changedSpecs = null } = {}) {
   const env = { COMPOSE_E2E: '1' }
   if (changedSpecs !== null) {
@@ -419,13 +462,17 @@ export function browserCommands({ changedSpecs = null } = {}) {
   }
   const checks = [
     { id: 'browser-coverage-manifest', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-component-variants', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-071-component-variants.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-editor-layout', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { id: 'browser-bridge-inspector', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-bridge-inspector', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-unique-id', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-demo-tables', command: 'npx', args: ['playwright', 'test', 'e2e/demo-showcase.spec.ts', '--grep', 'tables showcase', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-density-native', command: 'npx', args: ['playwright', 'test', 'e2e/theme-foundations.spec.ts', '--grep', 'changes native Products, Orders, and Inventory table density immediately without requests', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-contrast-guidance', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-031-contrast-guidance.spec.ts', 'e2e/ftb-031-contrast-guidance-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-density-mcp', command: 'npx', args: ['playwright', 'test', 'e2e/foundation-density-regression.spec.ts', 'e2e/ftb-012-density-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { id: 'browser-topbar-relay', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-topbar-relay', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-055-topbar-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-pairing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-183-pair-approval-diagnostics.spec.ts', 'e2e/pairing-copy-countdown.spec.ts', 'e2e/relay-binding-status.spec.ts', 'e2e/relay-menu-persistence.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-ai-harness', command: 'npx', args: ['playwright', 'test', 'e2e/actual-ai-harness-preflight.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-text-editors-a', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-a.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-text-editors-b', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-b.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-text-editors-c', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-056-text-color-editors-c.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
@@ -439,7 +486,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { id: 'browser-theme-sharing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-resource-badges', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-041-resource-badges.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
-  return checks
+  return checks.map((entry) => ({ ...entry, timeoutMs: deadline(entry) }))
 }
 
 export function checkCheckpoint(options = {}) {
@@ -460,10 +507,6 @@ export function checkCheckpoint(options = {}) {
 
 function readCheckpoint(path) {
   try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return null }
-}
-
-function gitContent(cwd, base, path) {
-  try { return execFileSync('git', ['show', `${base}:${path}`], { cwd, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { return Buffer.from('<absent>') }
 }
 
 export function defaultStoragePath(cwd = repositoryRoot) {

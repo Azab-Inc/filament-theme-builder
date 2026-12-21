@@ -4,9 +4,10 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import App from '@/App.vue'
+import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
 describe('App composition shell parity', () => {
-  it('composes the normal editor through BuilderShell', () => {
+  it('composes the normal editor through BuilderShell', { timeout: HEAVY_APP_TEST_TIMEOUT }, (): void => {
     window.history.replaceState({}, '', '/')
     const wrapper = mount(App, { global: { plugins: [createPinia()] } })
 

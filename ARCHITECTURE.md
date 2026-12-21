@@ -63,6 +63,19 @@ still separate operational tickets and are not implied by this foundation.
 
 ## Verification and local MCP navigation
 
+### Component edit map
+
+| Change | Start here | Check the consumer |
+| --- | --- | --- |
+| Component metadata, aliases or states | `builder/src/registry/filament-component-variants.json`, `component-variant-catalog.ts` | `component-capability-validation.ts`, `npm run inventory:check` |
+| Inheritance and reset | `builder/src/composables/use-theme-override-actions.ts`, `builder/src/utils/theme-resolver.ts` | `theme-validation-helpers.ts`, `resolve-request-validation.ts`, schema-10 round trips |
+| Editor selection | `builder/src/components/ComponentVariantEditor.vue`, `builder/src/composables/use-component-variant-editor.ts` | `EditorSections.vue` owns remounts; check selection across mode switches |
+| Projection or matching | `demo/resources/views/filament/preview-bridge.blade.php`, `builder/src/utils/inspector-protocol.ts` | `vanilla-css-export-semantic-overrides.ts`, `component-variant-projection-parity.spec.ts` |
+| MCP | `builder/src/utils/theme-relay-{discovery,read,intent}.ts` | `e2e/ftb-071-component-variants.spec.ts`, `e2e/support/actual-ai-scenario.ts`; real model runs require separate authorization |
+| Verification recovery | [Handoff](docs/verification/handoff.md#scoped-handoff) | `npm run verify:status`, then inspect the named log before resuming |
+
+Use the Actions showcase at `/demo/admin/actions-showcase` with `e2e/support/ftb-056-text-fixture.ts`. Keep the catalog source in the builder and regenerate the preview copy with `npm run inventory:sync`.
+
 - **Browser specs:** register each spec in `browserCommands()` in `scripts/verification-checkpoint.mjs`. `npm run check:e2e-wiring` lists tests for each filtered spec to catch stale `--grep` patterns. Check that the selected titles include your journey; a nonempty subset may omit it.
 - **Desktop sidebar:** use `desktopPreview(page)` after authentication and builder setup. `reloadPreview(frame)` waits for that frame's navigation and theme injection. Assert the expected projected values afterward. See `e2e/support/desktop-preview.ts` and `e2e/support/ftb-056-text-fixture.ts`.
 

@@ -2613,11 +2613,14 @@ Track the verified Filament 5.9 component and variant inventory and the slices t
 
 ## FTB-071 — Add the component/variant inventory and variant-aware editing seams
 
-**Status:** ready-for-agent
+**Status:** Testing — first authorized Luna actual-client attempt passed (2026-12-21); final integrated verification/closure pending. Native model metadata reports $0.01563526. Further attempts stopped on success.
+**Index summary:** Luna actual-client acceptance passed. Final integrated verification and closure pending. [Evidence](./docs/verification/ftb-071.md)
 **Blocked by:** None
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Component and variant coverage](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md)
 **GitHub:** [#73](https://github.com/Azab-Inc/filament-theme-builder/issues/73)
+
+**2026-12-21 follow-up:** Uncommitted on `dev` over `92c5377`. The earlier 10-check Stage C pass includes 1,212 builder tests, PHP, build and 23 Compose tests. Actual native Luna Build-client pairing, discovery, confirmed light/dark variant edits, observed reads, dark reset, reload persistence and rendering now pass on the first authorized paid attempt. The earlier free quota failure is preserved. Final integrated criteria pin the successful client evidence; no further model attempt will run. [Evidence and criterion map](./docs/verification/ftb-071.md).
 
 ### What to build
 
@@ -2640,7 +2643,7 @@ Turn the verified inventory into registry metadata with an explicit coverage sta
 - [ ] Run builder type-check, focused unit tests, production build, and the focused Playwright journey on the settled change.
 - [ ] Verify the exported CSS contains variant-scoped rules only for CSS-addressable controls.
 
-**Related:** FTB-005, FTB-006, FTB-007, FTB-008, FTB-022, FTB-032.
+**Related:** [FTB-005](https://github.com/Azab-Inc/filament-theme-builder/issues/5), [FTB-006](https://github.com/Azab-Inc/filament-theme-builder/issues/6), [FTB-007](https://github.com/Azab-Inc/filament-theme-builder/issues/7), [FTB-008](https://github.com/Azab-Inc/filament-theme-builder/issues/8), [FTB-022](https://github.com/Azab-Inc/filament-theme-builder/issues/22), [FTB-032](https://github.com/Azab-Inc/filament-theme-builder/issues/32).
 
 ---
 

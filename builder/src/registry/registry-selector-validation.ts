@@ -21,4 +21,5 @@ export function isSafeRegistrySelector(value: unknown): value is string {
        || value === infolistKeySelector
        || value === infolistValueSelector
        || value === infolistFlexRawTextSelector)
+    || value === '.fi-btn.fi-color-primary:not(.fi-outlined)'
 }

@@ -5,7 +5,7 @@ import { exportVanillaCss } from '@/utils/vanilla-css-export'
 
 describe('vanilla CSS semantic states', () => {
   it.each([
-    { targetId: 'button.primary', controlId: 'background', componentId: 'button', variantId: 'primary', stateId: 'hover', selector: '.fi-btn.fi-color-primary:hover' },
+    { targetId: 'button.primary', controlId: 'background', componentId: 'button', variantId: 'primary', stateId: 'hover', selector: '.fi-btn.fi-color-primary:not(.fi-outlined):hover' },
     { targetId: 'form.product-name', controlId: 'background', componentId: 'form', variantId: 'default', stateId: 'focus', selector: '[id="form.product_name"]:focus' },
   ] as const)(
     'preserves the registered $stateId pseudo-state without rewriting it',
