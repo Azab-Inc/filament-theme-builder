@@ -5,6 +5,7 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPlanDrift } from './handoff-preflight.mjs'
 import { atomicJson, progressPath } from './verification-progress.mjs'
+import { metadataDelta, runSequence, runtimeIdentity } from './scoped-recovery.mjs'
 import { checkEnvironment, checkInputs, deadline, deadlines, inventoryDigest } from './verification-policy.mjs'
 import { commandMetadata, computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan, reuseDecision } from './verification-checkpoint.mjs'
 
@@ -25,6 +26,8 @@ function parseOptions(argv = process.argv.slice(2)) {
     }
     if (argument === '--check') options.mode = 'check'
     else if (argument === '--resume') options.resume = true
+    else if (argument === '--metadata-only') { options.resume = true; options.metadataOnly = true }
+    else if (argument === '--continue-on-failure') options.keepGoing = true
     else if (argument === '--verbose') options.verbose = true
     else if (argument === '--handoff') options.mode = 'handoff'
     else if (argument === '--stage') options.stage = value()
@@ -79,7 +82,7 @@ function supplementalEvidence(document, projectRoot) {
 
 function currentState(options, plan, checkpoint) {
   const currentIdentity = computeWorkingIdentity({ cwd: process.cwd(), base: checkpoint.base })
-  const ok = checkpoint.patchIdentity === currentIdentity
+  const ok = (!checkpoint.runtime || checkpoint.runtime === runtimeIdentity()) && checkpoint.patchIdentity === currentIdentity
     && checkpoint.endIdentity === currentIdentity
     && checkpoint.completed === true
     && checkpoint.success === true
@@ -99,13 +102,14 @@ function recordCheck(entry, sessionID, verbose, announce) {
   const dir = resolve('.git', 'opencode-execution', sessionID)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const invocation = `${entry.id}-${randomUUID()}`
+  const attempt = entry.id.startsWith('browser-') ? `${sessionID}/${invocation}` : undefined
   const log = resolve(dir, `${invocation}.log`)
   const fd = openSync(log, 'wx+', 0o600)
   let result
   let excerpt
   try {
     announce(log)
-    result = spawnSync(process.execPath, recorderArguments(entry, sessionID, invocation), { cwd: process.cwd(), timeout: deadline(entry) + deadlines.supervisorGrace, env: { ...checkEnvironment(entry.env), ...(entry.id === 'units' ? { FTB_TIMING_ID: sessionID } : {}) }, stdio: ['ignore', fd, fd] })
+    result = spawnSync(process.execPath, recorderArguments(entry, sessionID, invocation), { cwd: process.cwd(), timeout: deadline(entry) + deadlines.supervisorGrace, env: { ...checkEnvironment(entry.env), ...(attempt ? { FTB_BROWSER_ATTEMPT: attempt } : {}), ...(entry.id === 'units' ? { FTB_TIMING_ID: sessionID } : {}) }, stdio: ['ignore', fd, fd] })
     const bytes = fstatSync(fd).size
     excerpt = Buffer.alloc(Math.min(bytes, 4096))
     readSync(fd, excerpt, 0, excerpt.length, bytes - excerpt.length)
@@ -115,7 +119,7 @@ function recordCheck(entry, sessionID, verbose, announce) {
   const recordPath = resolve(dir, `${invocation}.json`)
   if (!existsSync(recordPath)) throw new Error(`record-execution did not create ${recordPath}`)
   const record = readJson(recordPath)
-  return { recordPath, record, log, exit: result.status ?? 1, durationMs: Number(process.hrtime.bigint() - started) / 1e6 }
+  return { recordPath, record, log, ...(attempt ? { artifacts: `test-results/scoped/${attempt}` } : {}), exit: result.status ?? 1, durationMs: Number(process.hrtime.bigint() - started) / 1e6 }
 }
 
 // The shared recorder binds ALL Git-visible files, including documentation.
@@ -165,7 +169,7 @@ export function reusableRecord(saved, metadata, entry, root = process.cwd(), fil
     const log = resolve(dir, `${record.invocationID}.log`)
     if (record.checkID !== entry.id || record.exit !== 0 || JSON.stringify(record.argv) !== JSON.stringify(metadata.argv) ||
       lstatSync(log).isSymbolicLink() || saved.logHash !== sha256(readFileSync(log))) return null
-    return { record, recordPath, log, exit: 0, durationMs: 0, reused: true }
+    return { record, recordPath, log, artifacts: saved.artifacts, exit: 0, durationMs: 0, reused: true }
   } catch { return null }
 }
 
@@ -202,13 +206,22 @@ function runScoped(options) {
   const prior = previousChecks(options, base, inputHash)
   const files = prior.length ? recorderFiles() : null
   const sessionID = prior[0]?.sessionID ?? `ftb-scoped-${randomUUID()}`
+  const browser = plan.commands.some(entry => entry.id.startsWith('browser-'))
+  const runtime = browser ? runtimeIdentity() : null
+  if (options.metadataOnly) {
+    if (!prior.length) throw new Error('Metadata refresh requires a matching completed plan')
+    const priorState = readJson(options.checkpoint)
+    if (!priorState.completed || !priorState.success || !metadataDelta(priorState.commands[0]?.before?.files, files, priorState.runtime, runtime)) throw new Error('Cannot prove tracker-only drift on an unchanged Compose runtime; use --resume')
+    const trackers = spawnSync('npm', ['run','check:trackers'], { stdio: 'inherit', env: checkEnvironment() })
+    if (trackers.status !== 0) throw new Error('Tracker validation failed')
+  }
   const records = []
   const reuse = []
   const progress = progressPath(options.criteriaFile)
   const started = Date.now()
   const timing = resolve('.git', `${sessionID}-units.json`)
   function report(status, current = null, log = null) {
-    const state = { status, started, updated: Date.now(), pid: process.pid, current, log, timing, completed: reuse.map(r => r.id), remaining: plan.commands.slice(reuse.length).map(c => c.id) }
+    const state = { status, started, updated: Date.now(), pid: process.pid, current, log, timing, completed: reuse.map(r => r.id), failed: records.filter(r => r.exit || r.record.exit).map(r => r.record.checkID), remaining: plan.commands.slice(records.length).map(c => c.id) }
     atomicJson(progress, state)
     atomicJson(progressPath(), state)
   }
@@ -220,33 +233,39 @@ function runScoped(options) {
   const planHash = verificationPlan().hash
   function persist(endIdentity, success = false) {
     const checkpoint = { repo: process.cwd(), sessionID, base, patchIdentity, endIdentity, stale: patchIdentity !== endIdentity, reuse, planHash, completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: plan.commands.length }
+    checkpoint.runtime = runtime
+    checkpoint.artifacts = records.flatMap(({ artifacts, record }) => artifacts ? [{ id: record.checkID, path: artifacts }] : [])
     atomicJson(options.checker, checker)
     atomicJson(options.checkpoint, checkpoint)
-    atomicJson(options.manifest, { version: 1, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash })
+    atomicJson(options.manifest, { version: 1, artifacts: checkpoint.artifacts, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash })
   }
   report('running')
-  for (const entry of plan.commands) {
+  const failed = runSequence(plan.commands, options.keepGoing, entry => {
     const metadata = commandMetadata(entry, patchIdentity, { base, environment: checkEnvironment(entry.env) })
     const saved = prior.find(({ id }) => id === entry.id)
-    const result = reusableRecord(saved, metadata, entry, process.cwd(), files) ?? recordCheck(entry, sessionID, options.verbose, log => {
+    const policy = options.metadataOnly && entry.id.startsWith('browser-') ? { ...entry, resumeReusable: true } : entry
+    const previous = reusableRecord(saved, metadata, policy, process.cwd(), files)
+    if (options.metadataOnly && entry.id.startsWith('browser-') && !previous) throw new Error(`Missing or invalid browser evidence: ${entry.id}; use --resume`)
+    const result = previous ?? recordCheck(entry, sessionID, options.verbose, log => {
       report('running', entry.id, log)
       console.log(`[${records.length + 1}/${plan.commands.length}] ${entry.id} started (limit ${deadline(entry) / 1000}s)`)
     })
     records.push(result)
     const passed = result.exit === 0 && result.record.exit === 0
-    if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); break }
+    if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); persist(patchIdentity); report('running'); return false }
     const bytes = readFileSync(result.recordPath)
-    reuse.push({ ...metadata, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
+    reuse.push({ ...metadata, artifacts: result.artifacts, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
       outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
     persist(patchIdentity)
     report('running')
     console.log(`${entry.id}: ${result.reused ? 'reused' : 'passed'} ${Math.round(result.durationMs)}ms ${relative(process.cwd(), result.log)}`)
-  }
+    return true
+  })
   const endIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
-  const success = reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
+  const success = (!runtime || runtime === runtimeIdentity()) && reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
   persist(endIdentity, success)
   report(success ? 'passed' : 'failed')
-  console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, passed: reuse.length, skipped: plan.commands.slice(records.length).map(({ id }) => id), manifest: options.manifest }))
+  console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, passed: reuse.length, failed: failed.map(entry => entry.id), skipped: plan.commands.slice(records.length).map(({ id }) => id), manifest: options.manifest }))
   return success ? 0 : 1
 }
 

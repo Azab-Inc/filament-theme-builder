@@ -4,9 +4,13 @@ import { resetBuilderStorage } from './support/reset-builder-storage'
 import { startStdioMcpClient } from './support/stdio-mcp-client'
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires the real Compose relay.')
+import { journeyBudget } from './support/verification-timeouts'
 
 for (const approve of [false, true]) {
   test(`closing Tools preserves ${approve ? 'approved waiting' : 'pending'} pairing until the client connects`, async ({ page }: { page: Page }): Promise<void> => {
+    // The intentional 13-second expiry wait, real stdio startup and relay polls
+    // share this journey budget; individual assertions and RPC limits are unchanged.
+    test.setTimeout(journeyBudget.pairing)
     await page.addInitScript(resetBuilderStorage)
     await page.goto(builderBaseUrl)
     const tools: Locator = page.getByLabel('Theme tools', { exact: true })

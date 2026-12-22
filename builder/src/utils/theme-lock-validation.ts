@@ -11,6 +11,7 @@ const MAX_LOCK_ENTRIES: number = 4096
 
 export function validateThemeLocks(value: unknown, state?: ThemeStateCurrent, registry?: FilamentRegistry): string | null {
   if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.entries) || value.entries.length > MAX_LOCK_ENTRIES || !exactKeys(value, ['version', 'entries'])) return 'Lock metadata must contain version 1 and a bounded entries array'
+  if (value.entries.length === 0) return null
   const identities: Set<string> = new Set<string>()
   const descriptors: ReturnType<typeof buildThemeLockInventory> = state && registry ? buildThemeLockInventory(state, registry) : []
   const knownIdentities: Set<string> | null = state && registry ? new Set(descriptors.map(({ identity }: { identity: string }): string => identity)) : null

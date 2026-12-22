@@ -11,7 +11,8 @@ test('scoped checks run prerequisites before suites independent of criteria orde
 })
 
 test('full unit command has a batch timeout without weakening individual tests', () => {
-  const command = deriveScopedPlan({ criteria: [{ id: 'full', assertions: ['full units'], checks: ['units'] }] }).commands[0]
+  const [registry, command] = deriveScopedPlan({ criteria: [{ id: 'full', assertions: ['full units'], checks: ['units'] }] }).commands
+  assert.equal(registry.id, 'registry')
   assert.equal(command.timeoutMs, 1_800_000)
   const before = commandMetadata({ ...command, timeoutMs: 300_000 }, 'same')
   assert.notEqual(before.fingerprint, commandMetadata(command, 'same').fingerprint)
@@ -81,7 +82,7 @@ test('compact CLI summary retains status, count, skipped checks, and checkpoint 
 
 test('canonical plan exposes stable IDs and a structural hash independent of invocation environment', () => {
   const plan = verificationPlan()
-  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'wiring', 'units', 'trackers', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
+  assert.deepEqual(plan.checks.map(({ id }) => id), ['lint', 'tooling', 'wiring', 'registry', 'units', 'trackers', 'builder-types', 'e2e-types', 'builder-build', 'php', ...browserCommands().map(({ id }) => id)])
   assert.equal(new Set(plan.checks.map(({ id }) => id)).size, plan.checks.length)
   assert.match(plan.hash, /^[a-f0-9]{64}$/)
   const previous = process.env.FTB_PLAN_TEST

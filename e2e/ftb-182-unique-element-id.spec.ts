@@ -1,5 +1,7 @@
-import { expect, test, type FrameLocator, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Frame, type FrameLocator, type Locator, type Page } from '@playwright/test'
 import { demoBaseUrl } from './urls'
+import { refreshFtb056Auth } from './support/ftb-056-text-fixture'
+import { openNativeCharts } from './support/native-chart-fixture'
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires a running Compose stack')
 
@@ -204,22 +206,35 @@ test('rejects an application-owned or duplicate ID without changing accepted pre
 test('fails closed when an application-owned ID collides with the accepted assignment', async ({ page }) => {
   test.setTimeout(60_000)
   await page.addInitScript(() => { localStorage.clear(); localStorage.setItem('ftb-onboarding-tour', JSON.stringify({ schemaVersion: 1, completedAt: new Date().toISOString() })) })
+  await refreshFtb056Auth(page)
   await page.goto('/')
   const frame = page.frameLocator('iframe[title="Filament preview"]')
+  await expect(frame.locator('.fi-section-header')).toHaveCount(2)
+  // The host-owned ID must survive the assertion window. Dashboard widgets poll
+  // and replace their server-rendered headers; these existing fixtures do not.
+  await openNativeCharts(page)
+  const headers: Locator = frame.locator('.fi-wi-chart .fi-section-header-text-ctn')
   await page.getByRole('button', { name: 'Inspector' }).click()
-  await frame.locator('.fi-section-header').nth(1).click()
+  // Select this container exactly; physical hit testing is covered separately.
+  await headers.nth(1).dispatchEvent('click')
   await page.locator('#unique-element-id-toggle').check()
   const id = await page.locator('#unique-element-id').inputValue()
-  const headers: import('@playwright/test').Locator = frame.locator('.fi-section-header-text-ctn')
   await expect(headers.nth(1)).toHaveAttribute('id', id)
   await expect(headers.nth(1)).toHaveAttribute('data-ftb-unique-id', 'true')
   await expect(headers.first()).not.toHaveAttribute('data-ftb-unique-id', 'true')
+  // Reproduce a morph with a cloned managed node, without racing a server poll
+  // that would also replace the independently simulated application-owned node.
+  await headers.nth(1).evaluate((element: Element): void => { element.replaceWith(element.cloneNode(true)) })
   await headers.first().evaluate((element: Element, value: string): void => { element.id = value }, id)
   await page.locator('#raw-background-color').fill('#fef3c7')
-  await expect(frame.locator('.fi-section-header-text-ctn').nth(0)).toHaveAttribute('id', id)
-  await expect(frame.locator('.fi-section-header-text-ctn').nth(1)).not.toHaveAttribute('id', id)
-  await expect(frame.locator('.fi-section-header-text-ctn').nth(0)).not.toHaveCSS('background-color', 'rgb(254, 243, 199)')
+  await expect(headers.first()).toHaveAttribute('id', id)
+  await expect(headers.nth(1)).not.toHaveAttribute('id', id)
+  await expect(headers.first()).not.toHaveCSS('background-color', 'rgb(254, 243, 199)')
   await expect.poll(() => page.evaluate(() => Object.values(localStorage).join('\n'))).toContain(`"id":"${id}"`)
+  await headers.first().evaluate((element: Element): void => { element.removeAttribute('id') })
+  await expect(headers.nth(1)).toHaveAttribute('id', id)
+  await expect(headers.nth(1)).toHaveAttribute('data-ftb-unique-id', 'true')
+  await expect(frame.locator(`#${id}`)).toHaveCount(1)
 })
 
 test('retries an accepted assignment after preview navigation away and back', async ({ page }) => {

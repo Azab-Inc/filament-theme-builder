@@ -4,7 +4,8 @@
   "scripts": {
     "setup": "npm ci && node scripts/setup.mjs",
     "dev": "concurrently --kill-others-on-fail --names builder,sail,demo-assets \"npm --prefix builder run dev -- --host 127.0.0.1 --port 5173 --strictPort\" \"cd demo && APP_PORT=${APP_PORT:-8000} ./vendor/bin/sail up\" \"npm --prefix demo run dev -- --host 127.0.0.1 --port 5174 --strictPort\"",
-    "test": "node scripts/root-contracts.mjs && node scripts/run-unit-tests.mjs && npm --prefix builder run type-check && composer --working-dir=demo run test",
+    "test": "npm run check:registry && node scripts/root-contracts.mjs && node scripts/run-unit-tests.mjs && npm --prefix builder run type-check && composer --working-dir=demo run test",
+    "check:registry": "npm run inventory:check && npm --prefix builder run test:unit -- --run src/__tests__/theme-registry-catalog.spec.ts src/__tests__/theme-registry-forms.spec.ts src/__tests__/pure-service-migration.spec.ts src/__tests__/sparkline-coverage-ledger.spec.ts src/__tests__/chart-appearance-catalog.spec.ts src/__tests__/theme-lock-inventory-batch.spec.ts src/__tests__/theme-resolver-batch.spec.ts src/__tests__/theme-text-completeness.acceptance.spec.ts",
     "e2e": "playwright test",
     "type-check:e2e": "npm --prefix builder exec tsc -- --noEmit -p tsconfig.e2e.json",
     "lint:changed": "node scripts/changed-code-check.mjs",

@@ -31,6 +31,7 @@ pipeline {
                 sh 'node scripts/root-contracts.mjs'
                 sh 'npm run --silent padding:check'
                 sh 'npm run --silent inventory:check'
+                sh 'npm run --silent check:registry'
                 sh 'FTB_BASE_REF="origin/${CHANGE_TARGET:-dev}" npm run check:trackers'
             }
         }

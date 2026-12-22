@@ -117,4 +117,10 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
         $response->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->where('kind', 'export')->where('status', 'pending')->has('operation_id')->etc());
     }
+
+    public function test_token_schema_accepts_numeric_geometry_without_accepting_arbitrary_objects(): void
+    {
+        $tool = app(LocalThemeToolRegistry::class)->tool('local_theme_token_operation');
+        self::assertSame(['string', 'boolean', 'number'], array_column($tool['inputSchema']['properties']['value']['anyOf'], 'type'));
+    }
 }

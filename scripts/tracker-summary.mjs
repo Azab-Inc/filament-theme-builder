@@ -27,7 +27,22 @@ export function summarize(tickets, issues, order) {
       cells[4] = ` ${summary} ${marker} `
       issues = issues.replace(row[0], () => cells.join('|'))
     }
-    records.set(id, { dependencies, blockers, status, summary })
+    const acceptance = section.match(/^\*\*Acceptance requires:\*\* (.+)$/m)?.[1] ?? ''
+    const gates = [...new Set(acceptance.match(/FTB-\d{3}[A-Z]?/g) ?? [])]
+    records.set(id, { dependencies, blockers, status, summary, gates })
+  }
+  for (const [id, row] of records) for (const gate of row.gates) {
+    if (!statuses.has(gate)) throw new Error(`${id}: unknown acceptance dependency ${gate}`)
+    if (done(row.status) && !done(statuses.get(gate))) throw new Error(`${id}: unmet acceptance dependency ${gate}`)
+    const seen = new Set()
+    function check(current) {
+      if (current === id) throw new Error(`Acceptance dependency cycle: ${id} via ${gate}`)
+      if (seen.has(current)) return
+      seen.add(current)
+      const target = records.get(current)
+      if (target) [...target.dependencies, ...target.gates].forEach(check)
+    }
+    check(gate)
   }
   const sequence = order.split('## 1. ')[1]?.split('## 5. ')[0] ?? ''
   const candidates = sequence.split('\n').filter(line => /^\d+\. /.test(line)).flatMap(line => {
@@ -42,7 +57,9 @@ export function summarize(tickets, issues, order) {
   const entry = records.get(next)
   const text = entry ? `**Next local Phase 1 candidate:** [${next}](./TICKETS.md#${next.toLowerCase()}) — ${entry.status.split(' — ')[0]}. ${entry.summary ?? 'Recheck live status and prerequisites before starting.'}` : '**Next local Phase 1 candidate:** No confirmed eligible ticket. Review prerequisites.'
   if (order.split(start).length !== 2 || order.split(end).length !== 2 || order.indexOf(end) < order.indexOf(start)) throw new Error('Expected one generated next-task block')
-  return { issues, order: `${order.split(start)[0]}${start}\n${text}\n${end}${order.split(end)[1]}` }
+  const pending = entry?.gates.filter(id => !done(statuses.get(id))).map(id => `[${id}](./TICKETS.md#${id.toLowerCase()})`) ?? []
+  const gates = pending.length ? `\nAcceptance requires: ${pending.join(', ')}.` : ''
+  return { issues, order: `${order.split(start)[0]}${start}\n${text}${gates}\n${end}${order.split(end)[1]}` }
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

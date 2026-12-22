@@ -1,5 +1,6 @@
 import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.model'
 import variantCatalog from '@/registry/filament-component-variants.json'
+import { chartRegistryControls } from '@/registry/chart-appearance-catalog'
 
 // Persisted variant IDs are compatibility identities, not invented Filament classes.
 // Both mappings are emitted by support/resources/views/components/button/index.blade.php.
@@ -9,7 +10,7 @@ export function attachComponentCapabilities(entry: RegistryEntry): RegistryEntry
   return {
     ...entry,
     coverageStatus: entry.controls.length || entry.variants.length || entry.states.length ? 'partial' : 'surface',
-    controls: entry.controls.map((control: RegistryControl): RegistryControl => ({ ...control, controlKind: 'css', supportLevel: 'verified', projection: ['preview-css', 'export-css'] })),
+    controls: (chartRegistryControls(entry.id) ?? entry.controls).map((control: RegistryControl): RegistryControl => ({ ...control, controlKind: control.controlKind ?? 'css', supportLevel: 'verified', projection: ['preview-css', 'export-css'] })),
     variantAxis: button ? 'layout' : 'custom',
     variantSelectors: target ? Object.fromEntries(Object.entries(target.variantSelectors).filter((pair: [string, string | undefined]): pair is [string, string] => typeof pair[1] === 'string')) : {},
     stateSelectors: target ? Object.fromEntries(Object.entries(target.stateSelectors).filter((pair: [string, string | undefined]): pair is [string, string] => typeof pair[1] === 'string')) : {},

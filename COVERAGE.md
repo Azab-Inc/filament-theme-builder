@@ -18,14 +18,14 @@ readiness gate.
 | Coverage ID | Family | Status | Registry references | Showcase references | Evidence / gap |
 | --- | --- | --- | --- | --- | --- |
 | `widget.custom` | widgets | missing | none | `phase-1` | Spec lists a custom-view widget root; no registry entry or verified runtime fixture exists. |
-| `dashboard.chart` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | Registry has a chart root selector and color control only; canvas sub-parts, chart-type variants, and renderer projection remain missing. |
+| `dashboard.chart` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | FTB-072 adds seven CSS sentinel colors and nine native custom properties; chart-type variants and per-series renderer projection remain separate FTB-073 scope. |
 | `dashboard.chart.series` | widgets | missing | none | `dashboard.revenue-orders-chart` | Canvas dataset colors have no DOM selector, registry entry, or renderer projection contract yet. |
 | `dashboard.chart.axes` | widgets | missing | none | `dashboard.revenue-orders-chart` | Canvas axes have no registry entry or renderer projection contract yet. |
-| `dashboard.chart.legend` | widgets | missing | none | `dashboard.revenue-orders-chart` | Legend options and labels are canvas-rendered with no registry entry or renderer projection contract yet. |
-| `dashboard.chart.tooltip` | widgets | missing | none | `dashboard.revenue-orders-chart` | Tooltip sentinels, CSS variables, and states have no registry entry yet. |
+| `dashboard.chart.legend` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds native CSS swatch width/radius; renderer-backed position, labels and exhaustive states remain unverified. |
+| `dashboard.chart.tooltip` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds three sentinel colors and native corner/border width; exhaustive hover-state evidence remains separate. |
 | `dashboard.stats` | widgets | partial | `dashboard.stats` | `dashboard.stats` | Registry covers only the stat-value selector; columns, headings, and widget variants are not covered. |
 | `dashboard.stats.stat` | widgets | missing | none | `dashboard.stats` | Stat item root, color/icon/description variants, and placeholder state have no registry entry; only the value text is registered. |
-| `dashboard.stats.sparkline` | widgets | missing | none | `dashboard.stats` | Sparkline CSS variables, sentinels, and fill variants have no registry entry. |
+| `dashboard.stats.sparkline` | widgets | partial | `dashboard.stats.sparkline` | `dashboard.stats` | FTB-072 adds two sentinel colors and three native custom properties with a deterministic sparkline fixture; full acceptance remains pending review and actual-client evidence. |
 | `dashboard.table` | widgets | partial | `dashboard.table` | `dashboard.recent-orders` | Registry covers only a nested table text selector; dashboard table variants and controls are incomplete. |
 | `account.widget` | widgets | missing | none | `phase-1` | Account widget has no registry entry or verified showcase fixture. |
 | `filament-info.widget` | widgets | missing | none | `phase-1` | Filament info widget has no registry entry or verified showcase fixture. |

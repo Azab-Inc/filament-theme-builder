@@ -351,6 +351,7 @@ function fullVerificationCommands() {
     { id: 'lint', command: 'npm', args: ['run', 'lint:changed'], cwd: '.', scope: 'all' },
     { id: 'tooling', command: 'node', args: ['--test', ...rootContractTestFiles], cwd: '.', scope: 'all' },
     { id: 'wiring', command: 'npm', args: ['run', 'check:e2e-wiring'], cwd: '.', scope: 'all' },
+    { id: 'registry', command: 'npm', args: ['run', 'check:registry'], cwd: '.', scope: 'builder' },
     { id: 'units', command: 'node', args: ['scripts/run-unit-tests.mjs'], cwd: '.', timeoutMs: deadlines.units, scope: 'all' },
     { id: 'trackers', command: 'npm', args: ['run', 'check:trackers'], cwd: '.', scope: 'trackers' },
     { id: 'builder-types', command: 'npm', args: ['--prefix', 'builder', 'run', 'type-check'], cwd: '.', scope: 'builder' },
@@ -429,7 +430,11 @@ export function deriveScopedPlan({ criteria, plan = verificationPlan() } = {}) {
     }
     normalized.push({ id: criterion.id, assertions: [...criterion.assertions], checks })
   }
-  const order = ['lint', 'wiring', 'e2e-types', 'builder-types', 'tooling', 'units', 'builder-build', 'php']
+  if (checkIds.has('units') && !checkIds.has('registry')) {
+    checkIds.add('registry')
+    normalized.find(criterion => criterion.checks.includes('units')).checks.push('registry')
+  }
+  const order = ['lint', 'wiring', 'registry', 'e2e-types', 'builder-types', 'tooling', 'units', 'builder-build', 'php']
   const rank = (id) => order.includes(id) ? order.indexOf(id) : order.length
   const commandIds = [...checkIds].sort((a, b) => rank(a) - rank(b))
   return { version: 1, criteria: normalized, commands: commandIds.map((id) => ({ ...canonical.get(id), argv: [canonical.get(id).command, ...canonical.get(id).args] })), criteriaMap: Object.fromEntries(normalized.map(({ id, checks }) => [id, checks])) }
@@ -442,6 +447,7 @@ export function readCriteriaFile(path) {
 }
 
 const browserDependencies = [
+  [/^(?:builder\/src\/(?:components\/ChartAppearance|composables\/use-chart-|registry\/(?:chart-|filament-chart-|theme-registry)|utils\/(?:theme-relay-|vanilla-css-export-semantic))|demo\/(?:resources\/(?:views\/filament\/preview-|theme-registry\/filament-chart-)|app\/(?:Mcp\/Tools\/LocalThemeTokenOperation|Filament\/Widgets\/))|e2e\/support\/chart-runtime)/, ['browser-chart-appearance']],
   [/^(?:e2e\/support\/actual-ai|scripts\/(?:actual-ai|opencode-mcp-profile))/, ['browser-ai-harness']],
   [/^builder\/src\/(?:registry\/(?:component-|filament-component|theme-registry)|components\/ComponentVariant|composables\/use-component-variant|utils\/vanilla-css-export-semantic)/, ['browser-component-variants', 'browser-bridge-inspector']],
   [/^demo\/resources\/(?:views\/filament\/preview-bridge|theme-registry\/)/, ['browser-component-variants', 'browser-bridge-inspector', 'browser-unique-id']],
@@ -463,6 +469,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
   const checks = [
     { id: 'browser-coverage-manifest', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-component-variants', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-071-component-variants.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-chart-appearance', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-072-chart-appearance.spec.ts', 'e2e/ftb-072-chart-rendering.spec.ts', 'e2e/ftb-072-chart-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-editor-layout', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-bridge-inspector', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-unique-id', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-182-unique-element-id.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
@@ -486,7 +493,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { id: 'browser-theme-sharing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-resource-badges', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-041-resource-badges.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
-  return checks.map((entry) => ({ ...entry, timeoutMs: deadline(entry) }))
+  return checks.map((entry) => ({ ...entry, args: entry.args.filter(arg => arg !== '--reporter=line'), timeoutMs: deadline(entry) }))
 }
 
 export function checkCheckpoint(options = {}) {

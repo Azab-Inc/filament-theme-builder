@@ -209,6 +209,8 @@ or root-cause claim is made. Live Jenkins remains an FTB-034 operational
 requirement, not an FTB-182 prerequisite. Concurrent toolbar/style edits are
 preserved outside these commits. [Environment evidence](./docs/verification/2026-11-27-agent-retrofit.md).
 
+**2026-12-22 uncommitted regression follow-up:** During [FTB-072](https://github.com/Azab-Inc/filament-theme-builder/issues/74) verification, the user explicitly approved restoring application-owned-ID collision behavior. The bridge now reconciles cloned managed nodes by accepted ID, preserves host-owned IDs and saved assignments, and qualifies preview ID rules without increasing specificity. Three deterministic ownership tests passed red/green; all seven real unique-ID journeys and the 15-check integrated local plan pass. The collision fixture uses existing authenticated non-polling chart widgets and a controlled managed-node clone, avoiding a server poll replacing its simulated host node. This does not replace the original completion commits or change the historical Closed / Done state; current follow-up work remains uncommitted and its independent review is blocked. [Current evidence and remaining gates](./docs/verification/ftb-072.md).
+
 ### Out of scope
 
 MCP mutation support, arbitrary custom selectors, automatic IDs for all DOM
@@ -2651,11 +2653,16 @@ Turn the verified inventory into registry metadata with an explicit coverage sta
 
 ## FTB-072 — Add chart surface, geometry, legend, and tooltip controls
 
-**Status:** ready-for-agent
+**Acceptance requires:** [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25)
+**Status:** Testing — all 15 selected local Stage C checks and handoff validation pass; independent review, actual-client and Tailwind acceptance remain open.
+**Index summary:** Uncommitted 21-control CSS/MCP slice; 15 local checks and handoff pass: 1,278 builder tests, 321 PHP tests and 44 browsers. Collision and pairing-fixture regressions are settled; review, actual-client and Tailwind acceptance remain open. [Evidence](./docs/verification/ftb-072.md)
+**Fixture budget evidence:** The metadata-only replay later exhausted the 60-second whole-test budgets in two extensive text-surface journeys, near their final actions. Both pass with 120-second whole-journey budgets; all 30-second computed-style assertions, mode/reset/non-aliasing checks and the other seven 60-second cases remain unchanged. No application code changed for this recovery.
 **Blocked by:** [FTB-071](#ftb-071)
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Chart widget theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md)
 **GitHub:** [#74](https://github.com/Azab-Inc/filament-theme-builder/issues/74)
+
+**2026-12-22 local verification:** All 15 selected Stage C checks pass, and handoff validation returns `valid: true`, stage C, 15 checks. Results: 204 builder files / 1,278 tests; 321 PHP tests / 3,139 assertions with Pint/PHPStan; 234 tooling tests; both type-checks, production build, lint/wiring; 44 real Compose browser tests across chart/MCP, text surfaces, variants, Inspector, unique IDs, pairing and topbar. All 21 controls, rendered points, explicit-series preservation, modes/reset/history/JSON/vanilla download and persistence are covered. The five unit failures were repaired without dropping exact catalog/export assertions; the missing sparkline ledger entry is non-text with five controls retained. The explicitly approved [FTB-182](https://github.com/Azab-Inc/filament-theme-builder/issues/184) follow-up uses independent ID bookkeeping/live-node cleanup and ownership-qualified zero-added-specificity preview selectors, with three paired red/green regressions and 7/7 native unique-ID cases. The collision fixture uses authenticated non-polling charts and an explicit clone, preserving all assertions; pairing-menu journeys retain their 13-second wait/assertion/RPC limits with a 60-second whole-test budget. Original failures are retained and explained. Work over `c8a941c` remains uncommitted; no model call or push occurred. Independent review cannot recover its checkpoint and has not run, so local test success is not whole-issue VERIFIED acceptance. Actual-client acceptance and the original Tailwind requirement for [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) remain open. [Exact commands, criterion map and records](./docs/verification/ftb-072.md). Keep this issue Open / Testing and [FTB-073](https://github.com/Azab-Inc/filament-theme-builder/issues/75) blocked.
 
 ### What to build
 
@@ -2676,7 +2683,7 @@ Expose the chart appearance Filament 5.9 makes CSS-addressable: surface, border,
 - [ ] Create and run a failing Playwright CLI test that reads computed sentinel colors and custom properties in the real iframe, switches mode, and confirms independence.
 - [ ] Run builder type-check, focused units, production build, and the focused Playwright test on the settled change.
 
-**Related:** FTB-005, FTB-006, FTB-008, FTB-024, FTB-026.
+**Related:** [FTB-005](https://github.com/Azab-Inc/filament-theme-builder/issues/5), [FTB-006](https://github.com/Azab-Inc/filament-theme-builder/issues/6), [FTB-008](https://github.com/Azab-Inc/filament-theme-builder/issues/8), [FTB-024](https://github.com/Azab-Inc/filament-theme-builder/issues/24), [FTB-026](https://github.com/Azab-Inc/filament-theme-builder/issues/26).
 
 ---
 

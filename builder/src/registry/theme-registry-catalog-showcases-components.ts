@@ -72,6 +72,7 @@ export const componentShowcaseEntries: readonly RegistryEntry[] = [
     ['default'],
     [{ id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } }],
   ),
+  showcaseEntry('dashboard.stats.sparkline', 'Stats sparkline', 'dashboard', ['.fi-wi-stats-overview-stat-chart'], [], ['default']),
   showcaseEntry(
     'dashboard.table',
     'Dashboard table widget',

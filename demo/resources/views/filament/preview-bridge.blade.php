@@ -274,6 +274,7 @@
              ['infolist.layout.flex\u0000color', { selector: '.fi-sc-flex > .fi-growable:not(:has(.fi-in-text)) > span', property: 'color' }],
             ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
         ]);
+        @include('filament.preview-chart-controls')
         const overrideIdentities = new Set(controlDefinitions.keys());
         const resolveColorReference = (value) => {
             if (typeof value !== 'string') return null;
@@ -338,7 +339,7 @@
             if (override.scope === 'state') return hasComponent && hasVariant && hasState && override.componentId === definition.component && definition.variants.includes(override.variantId) && definition.states.includes(override.stateId);
             return false;
         };
-        const isValidOverrideValue = (value, definition, tokens) => definition.type === 'color' && typeof value === 'string' && (value.toLowerCase() === 'transparent' || isHexColor(value) || /^var\(--(?:ftb-palette-)?(?:primary|success|warning|danger|info|gray)-(?:50|100|200|300|400|500|600|700|800|900|950)\)$/.test(value) || (value.startsWith('user.') && resolveUserToken(value, tokens, 'light') !== null));
+        const isValidOverrideValue = (value, definition, tokens) => definition.chartControl && definition.type !== 'color' ? validChartControlValue(value, definition.chartControl) : definition.type === 'color' && typeof value === 'string' && (value.toLowerCase() === 'transparent' || isHexColor(value) || /^var\(--(?:ftb-palette-)?(?:primary|success|warning|danger|info|gray)-(?:50|100|200|300|400|500|600|700|800|900|950)\)$/.test(value) || (value.startsWith('user.') && resolveUserToken(value, tokens, 'light') !== null));
         const isSafeOverride = (override, tokens) => {
              if (!isRecord(override) || !isSafeToken(override.targetId) || !isSafeToken(override.controlId) || !['global', 'component', 'variant', 'state'].includes(override.scope) || Object.keys(override).some((key) => !['targetId', 'controlId', 'scope', 'componentId', 'variantId', 'stateId', 'value', 'darkValue', 'mode'].includes(key))) return false;
             const identity = `${override.targetId}\u0000${override.controlId}`;
@@ -674,47 +675,14 @@
         const radiusVariableRule = (value) => `:root { --radius-xs: ${value}; --radius-sm: ${value}; --radius-md: ${value}; --radius-lg: ${value}; --radius-xl: ${value}; --radius-2xl: ${value}; --radius-3xl: ${value}; --radius-4xl: ${value}; }`;
         const shadowValues = { none: 'none', sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)', md: '0 4px 6px -1px rgb(0 0 0 / 0.1)', lg: '0 10px 15px -3px rgb(0 0 0 / 0.1)', xl: '0 20px 25px -5px rgb(0 0 0 / 0.1)' };
         const cssValue = (value) => typeof value === 'number' ? `${value}px` : value;
-          let bridgeAssignedTargets = [];
-         let lastAcceptedTheme = null;
-         let uniqueIdReapplyInProgress = false;
-         const hasApplicationOwnedIdCollision = (id, target) => [...document.querySelectorAll(`[id="${CSS.escape(id)}"]`)].some((node) => node !== target && node.getAttribute('data-ftb-unique-id') !== 'true');
-         const applyUniqueElementIds = (assignments) => {
-              bridgeAssignedTargets.forEach((node) => { if (node.getAttribute('data-ftb-unique-id') === 'true') { node.removeAttribute('id'); node.removeAttribute('data-ftb-unique-id'); } });
-              bridgeAssignedTargets = [];
-             assignments.forEach((assignment) => {
-                 const target = document.querySelectorAll(assignment.sourceSelector)[assignment.matchIndex];
-                 if (!target || hasApplicationOwnedIdCollision(assignment.id, target) || (target.id && target.id !== assignment.id) || (target.id === assignment.id && target.getAttribute('data-ftb-unique-id') !== 'true')) return;
-                  target.id = assignment.id; target.setAttribute('data-ftb-unique-id', 'true'); bridgeAssignedTargets.push(target);
-             });
-         };
-         const ensureUniqueIdsAfterMorph = () => {
-             if (!lastAcceptedTheme || uniqueIdReapplyInProgress) return;
-             const assignments = lastAcceptedTheme.theme?.uniqueElementIds ?? [];
-             if (assignments.length === 0) return;
-             const collision = assignments.some((assignment) => {
-                 const target = document.querySelectorAll(assignment.sourceSelector)[assignment.matchIndex];
-                 return target !== undefined && hasApplicationOwnedIdCollision(assignment.id, target);
-             });
-             if (collision) {
-                 uniqueIdReapplyInProgress = true;
-                 applyUniqueElementIds([]);
-                 uniqueIdReapplyInProgress = false;
-                 return;
-             }
-             const missing = assignments.some((assignment) => {
-                 const target = document.querySelectorAll(assignment.sourceSelector)[assignment.matchIndex];
-                 return !target || target.id !== assignment.id || target.getAttribute('data-ftb-unique-id') !== 'true';
-             });
-             if (!missing) return;
-             uniqueIdReapplyInProgress = true;
-             applyUniqueElementIds(assignments);
-             uniqueIdReapplyInProgress = false;
-         };
+         {{-- Inline the trusted factory so the classic bridge installs synchronously. --}}
+         const createPreviewOwnership = {!! \Illuminate\Support\Str::after(file_get_contents(resource_path('js/preview-ownership.mjs')), 'export default ') !!};
+         const ownership = createPreviewOwnership(document, CSS);
+         const { apply: applyUniqueElementIds, reconcile: ensureUniqueIdsAfterMorph, selector: uniquePreviewSelector, hasApplicationOwnedIdCollision } = ownership;
          new MutationObserver(ensureUniqueIdsAfterMorph).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
          setInterval(ensureUniqueIdsAfterMorph, 500);
          const updateTheme = (message) => {
             if (!isAcceptedTheme(message)) return false;
-              lastAcceptedTheme = message;
               const root = document.documentElement;
               applyUniqueElementIds(message.theme.uniqueElementIds ?? []);
              root.classList.toggle('dark', message.projection.mode === 'dark');
@@ -782,8 +750,9 @@
                      const stateSuffix = override.scope === 'state' ? semanticVariantTargets.get(override.targetId)?.stateSelectors?.[override.stateId] : '';
                      if (typeof stateSuffix !== 'string') return false;
                      const selector = `${baseSelector}${stateSuffix}`;
-                     const value = resolveUserToken(message.activeMode === 'dark' ? (override.darkValue ?? override.value) : override.value, tokens, message.activeMode);
-                    if (typeof value !== 'string') continue;
+                      const rawValue = message.activeMode === 'dark' ? (override.darkValue ?? override.value) : override.value;
+                      const value = definition.type === 'color' ? resolveUserToken(rawValue, tokens, message.activeMode) : rawValue;
+                     if (typeof value !== 'string' && typeof value !== 'number') continue;
                    rules.push(`${selector} { ${mapping.property}: ${value} !important; }`);
                }
               const expandRawSelector = (selector) => {
@@ -791,7 +760,7 @@
                   if (!match) return [selector];
                   return [selector, `${match[1] ? `${match[1]} ` : ''}.fi-sidebar-item-icon`];
               };
-                const appliedUniqueIds = new Set(bridgeAssignedTargets.map((target) => target.id));
+                 const appliedUniqueIds = ownership.ids();
                 const rawOverrideRules = [...message.theme.rawOverrides].filter((override) => !override.selector.startsWith('#') || appliedUniqueIds.has(uniqueSelectorId(override.selector))).sort((left, right) => {
                    const leftUnique = left.selector.startsWith('#');
                    const rightUnique = right.selector.startsWith('#');
@@ -805,7 +774,10 @@
                           const projectedProperties = index === 0 ? properties : Object.fromEntries(Object.entries(properties).filter(([property]) => property === 'color'));
                           if (!Object.keys(projectedProperties).length) return '';
                           const ringBacked = ringBackedRawSelectors.has(selector) && Object.keys(projectedProperties).some((property) => physicalRawBorderProperties.has(property));
-                          const projectedSelector = ringBacked ? `${selector}:not(:focus):not(:focus-within):not(:focus-visible)` : selector;
+                           // Keep generated ID rules off application-owned collisions;
+                           // :where() preserves the portable selector's specificity.
+                           const ownedSelector = uniquePreviewSelector(selector);
+                           const projectedSelector = ringBacked ? `${ownedSelector}:not(:focus):not(:focus-within):not(:focus-visible)` : ownedSelector;
                           const declarations = Object.entries(projectedProperties).sort(([left], [right]) => left.localeCompare(right)).map(([property, value]) => `${property}: ${resolveUserToken(value, tokens, message.activeMode)};`).join(' ');
                           return `${projectedSelector} { ${declarations}${ringBacked ? ' --tw-ring-shadow: 0 0 #0000;' : ''} }`;
                       }).filter(Boolean) : [];
@@ -838,7 +810,7 @@
              style.id = styleId;
              style.textContent = rules.join('\n');
              document.head.append(style);
-             document.querySelectorAll('.fi-wi-chart-canvas-ctn[x-data], .fi-wi-chart-canvas-ctn [x-data]').forEach((root) => {
+             document.querySelectorAll('.fi-wi-chart-canvas-ctn[x-data], .fi-wi-chart-canvas-ctn [x-data], .fi-wi-stats-overview-stat-chart[x-data]').forEach((root) => {
                  try {
                      const chartComponent = window.Alpine?.$data(root);
                      if (chartComponent && typeof chartComponent.updateChartTheme === 'function') chartComponent.updateChartTheme();

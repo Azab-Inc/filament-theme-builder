@@ -7,6 +7,7 @@ import { PALETTE_NAMES, PALETTE_SHADES } from '@/models/foundations.model'
 import { KNOWN_EXPLICIT_PATHS } from '@/utils/foundation-validation-constants.util'
 import type { CoverageManifestResult } from '@/models/coverage-manifest-result.model'
 import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
+import { chartControlDiscovery } from '@/registry/chart-appearance-catalog'
 
 export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<string, unknown> {
   const coverage: CoverageManifestResult = loadCoverageManifest()
@@ -19,7 +20,7 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
     if (control.supportLevel === 'unverified' || control.controlKind === 'renderer' || control.controlKind === 'runtime-config') return []
     const componentId: string = entry.family
     const contexts: Array<Record<string, string>> = [{ scope: 'global' }, { scope: 'component', componentId }, ...entry.variants.filter((variant: string): boolean => Boolean(entry.variantSelectors?.[variant])).flatMap((variant: string): Array<Record<string, string>> => [{ scope: 'variant', componentId, variantId: variant }, ...entry.states.filter((stateId: string): boolean => entry.stateSelectors?.[stateId] !== undefined).map((stateId: string): Record<string, string> => ({ scope: 'state', componentId, variantId: variant, stateId }))])]
-     return contexts.map((scopeTarget: Record<string, string>): Record<string, unknown> => ({ target: { kind: 'semantic', targetId: entry.id, controlId: control.id, ...scopeTarget }, type: control.valueType, modes: ['light', 'dark'], provenance: ['explicit', 'inherited', control.defaultValue === undefined ? 'unresolved' : 'registry-default'], actions: ['read', 'preview', 'set', 'reset'], ...(control.constraints ? { constraints: control.constraints } : {}) }))
+      return contexts.map((scopeTarget: Record<string, string>): Record<string, unknown> => ({ target: { kind: 'semantic', targetId: entry.id, controlId: control.id, ...scopeTarget }, type: control.valueType, modes: ['light', 'dark'], provenance: ['explicit', 'inherited', control.defaultValue === undefined ? 'unresolved' : 'registry-default'], actions: ['read', 'preview', 'set', 'reset'], ...chartControlDiscovery(entry.id, control.id), ...(control.constraints ? { constraints: control.constraints } : {}) }))
   }))
   return {
     version: 1,

@@ -9,7 +9,7 @@ describe('theme registry catalog', (): void => {
     const registry: FilamentRegistry = createThemeRegistry()
     expect(registry.entries.find((entry) => entry.id === 'button.primary')?.label).toBe('Primary button')
     expect(registry.entries.map((entry) => entry.id)).toEqual([
-      'action.button', 'action.group', 'button.primary', 'button.secondary', 'dashboard.chart', 'dashboard.stats', 'dashboard.table',
+      'action.button', 'action.group', 'button.primary', 'button.secondary', 'dashboard.chart', 'dashboard.stats', 'dashboard.stats.sparkline', 'dashboard.table',
       'form.contact-phone-placeholder', 'form.control.builder', 'form.control.checkbox', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.color-picker',
       'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.markdown-editor', 'form.control.modal-table-select',
       'form.control.one-time-code', 'form.control.radio', 'form.control.rich-editor', 'form.control.select', 'form.control.slider',
@@ -70,11 +70,13 @@ describe('theme registry catalog', (): void => {
 
   it('classifies verified icon/image entries as non-text without promoting color controls', (): void => {
     const registry: FilamentRegistry = createThemeRegistry()
-    expect(nonTextTargetIds).toEqual(['action.group', 'global.primary', 'form.layout.image', 'form.layout.icon', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'modal.window', 'navigation.sidebar', 'navigation.topbar', 'notification.container', 'table.container'])
+    expect(nonTextTargetIds).toEqual(['action.group', 'dashboard.stats.sparkline', 'global.primary', 'form.layout.image', 'form.layout.icon', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'modal.window', 'navigation.sidebar', 'navigation.topbar', 'notification.container', 'table.container'])
     for (const id of nonTextTargetIds) {
       const entry: RegistryEntry | undefined = registry.entries.find((candidate: RegistryEntry): boolean => candidate.id === id)
       if (id === 'global.primary') {
         expect(entry?.controls).toEqual([expect.objectContaining({ id: 'primary', valueType: 'color' })])
+      } else if (id === 'dashboard.stats.sparkline') {
+        expect(entry?.controls.map((control: RegistryEntry['controls'][number]): string => control.id)).toEqual(['background', 'border-color', 'border-width', 'line-tension', 'fill'])
       } else {
         expect(entry?.controls).toEqual([])
       }

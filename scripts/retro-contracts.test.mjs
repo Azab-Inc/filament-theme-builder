@@ -7,6 +7,33 @@ import { clientMetadata } from './actual-ai-metadata.mjs'
 import { timingSummary } from './unit-progress-reporter.mjs'
 import { summarize } from './tracker-summary.mjs'
 import { commandMetadata } from './verification-checkpoint.mjs'
+import { metadataDelta, runSequence } from './scoped-recovery.mjs'
+
+test('only tracker drift and identical runtime permit metadata refresh', () => {
+  const before = { 'TICKETS.md': 'a', 'builder/src/App.vue': 'v1' }
+  const after = { ...before, 'TICKETS.md': 'b' }
+  assert.ok(metadataDelta(before, after, 'runtime', 'runtime'))
+  for (const path of ['builder/src/App.vue', 'e2e/test.ts', 'package-lock.json', 'SPECS.md', 'docs/verification/ftb-056-inventory.md']) {
+    assert.ok(!metadataDelta(before, { ...after, [path]: 'changed' }, 'runtime', 'runtime'))
+  }
+  assert.ok(!metadataDelta(before, after, 'runtime', 'other'))
+  assert.ok(!metadataDelta(before, after, null, null))
+})
+
+test('independent checks continue serially only on request; all failures survive', () => {
+  for (const keepGoing of [false, true]) {
+    const seen = []
+    const failed = runSequence(['a','b','c'], keepGoing, id => { seen.push(id); return id === 'b' })
+    assert.deepEqual(seen, keepGoing ? ['a','b','c'] : ['a'])
+    assert.deepEqual(failed, keepGoing ? ['a','c'] : ['a'])
+  }
+})
+
+test('chart changes select native chart regression coverage', () => {
+  for (const path of ['builder/src/components/ChartAppearanceField.vue','builder/src/registry/filament-chart-controls.json','demo/app/Mcp/Tools/LocalThemeTokenOperation.php','demo/resources/views/filament/preview-bridge.blade.php']) {
+    assert.ok(verificationCommands({ changed: true, changedPaths: [path], changedSpecs: [] }).some(c => c.id === 'browser-chart-appearance'), path)
+  }
+})
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,6 +47,14 @@ test('tracker summaries preserve manual content and skip a dependency until its 
   assert.match(initial.issues, /Working .*Manual/)
   assert.deepEqual(summarize(tickets, initial.issues, initial.order), initial)
   assert.match(summarize(tickets.replace('Testing', 'Done'), issues, order).order, /candidate:\*\* \[FTB-072\]/)
+})
+
+test('acceptance dependencies stay visible without blocking independent implementation', () => {
+  const tickets = '<a id="ftb-072"></a>\n**Status:** Testing\n**Blocked by:** None\n**Acceptance requires:** [FTB-025](#ftb-025)\n<a id="ftb-025"></a>\n**Status:** Todo\n**Blocked by:** None'
+  const order = '<!-- generated:next -->\n<!-- /generated:next -->\n## 1. Work\n1. [FTB-072](./TICKETS.md#ftb-072)\n2. [FTB-025](./TICKETS.md#ftb-025)'
+  assert.match(summarize(tickets, '', order).order, /candidate:\*\* \[FTB-072\].*Acceptance requires.*FTB-025/s)
+  assert.throws(() => summarize(tickets.replace('Todo','Todo\n**Acceptance requires:** FTB-072'), '', order), /cycle/)
+  assert.throws(() => summarize(tickets.replace('Testing','Done'), '', order), /unmet/)
 })
 
 test('canonical fingerprints distinguish consumed inventory from unrelated ticket edits', t => {

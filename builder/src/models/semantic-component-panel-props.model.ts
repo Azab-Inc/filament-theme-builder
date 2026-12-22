@@ -6,6 +6,7 @@ import type { PaddingMutation, PaddingReadResult, PaddingContext } from '@/model
 export type SemanticComponentPanelProps = SemanticComponentControlsProps & {
   visible?: boolean
   activeMode?: ThemeMode
+  previewFrame?: HTMLIFrameElement
   paddingTargets?: readonly RegistryPaddingTarget[]
   paddingRead?: (request: { targetId: string; selectedContext: PaddingContext }) => PaddingReadResult
   paddingSet?: (mutation: PaddingMutation & { operation: 'set' }) => void

@@ -27,7 +27,7 @@ const migratedRuntimeExports: Record<string, readonly string[]> = {
   panelBrandingExport: ['exportPanelBrandingJson', 'exportPanelProviderBrandingPhp'],
   panelBrandingValidation: ['createDefaultPanelBrandingSettings', 'validatePanelBrandingSettings', 'classifyPanelBrandingSetting', 'panelBrandingWarnings', 'resetPanelBrandingSetting', 'updatePanelBrandingSetting'],
   rawOverrideValidation: ['ALL_RAW_VISUAL_PROPERTIES', 'validateRawSelector', 'classifyRawSelector', 'proposeRawSelector', 'validateRawElementOverride', 'validateRawOverrides'],
-  themeResolver: ['readPadding', 'resolvePadding', 'resolveThemeValue'],
+  themeResolver: ['readPadding', 'resolvePadding', 'resolveThemeValue', 'resolveThemeValues'],
   themeSerialization: ['serializeCanonicalTheme', 'serializeTheme', 'deserializeTheme'],
   themeValidation: ['validateThemeOverride', 'validateThemeState', 'validateResolveRequest'],
   vanillaCssExport: ['exportVanillaCss'],

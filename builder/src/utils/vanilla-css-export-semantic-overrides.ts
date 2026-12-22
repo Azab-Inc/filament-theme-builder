@@ -6,6 +6,9 @@ import { projectPadding } from '@/utils/padding-projection'
 import { userTokenCssValue } from '@/utils/user-token-css'
 import { projectBorderEdges } from '@/utils/border-edge-projection'
 import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.model'
+import { CHART_APPEARANCE_CONTROLS } from '@/registry/chart-appearance-catalog'
+import { validateThemeOverride } from '@/utils/theme-override-validation'
+import type { ChartAppearanceControl } from '@/models/chart-appearance-control.model'
 
 const semanticMappings: Map<string, SemanticMapping> = new Map<string, SemanticMapping>([
   ['button.primary\u0000background', { selector: '.fi-btn.fi-color-primary', globalSelector: '.fi-btn', componentSelector: '.fi-btn', property: 'background-color' }],
@@ -83,14 +86,16 @@ const semanticMappings: Map<string, SemanticMapping> = new Map<string, SemanticM
   ['navigation.topbar.navigation-text\u0000color', { selector: '.fi-topbar-item-label', property: 'color' }],
   ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
 ])
+CHART_APPEARANCE_CONTROLS.forEach((control: ChartAppearanceControl): void => { semanticMappings.set(`${control.targetId}\u0000${control.id}`, { selector: control.selector, property: control.property }) })
 const scopeOrder: Readonly<Record<ThemeScope, number>> = { global: 0, component: 1, variant: 2, state: 3 }
 
 export function renderSemanticOverrides(theme: ThemeStateInput, errors: string[]): string {
-  const semantic = theme.overrides.slice().sort((left, right) => semanticOverrideKey(left).localeCompare(semanticOverrideKey(right)))
+  const semantic: string = theme.overrides.slice().sort((left, right) => semanticOverrideKey(left).localeCompare(semanticOverrideKey(right)))
     .flatMap((override) => {
       const mapping = semanticMappings.get(`${override.targetId}\u0000${override.controlId}`)
       if (!mapping) { errors.push(`Unsupported semantic override: ${override.targetId}.${override.controlId}`); return [] }
-       if ((override.value !== undefined && typeof override.value !== 'string') || (override.darkValue !== undefined && typeof override.darkValue !== 'string')) { errors.push(`Unsupported semantic override value: ${override.targetId}.${override.controlId}`); return [] }
+       const chartControl: boolean = CHART_APPEARANCE_CONTROLS.some((control: ChartAppearanceControl): boolean => control.targetId === override.targetId && control.id === override.controlId)
+       if (chartControl ? !validateThemeOverride(override, createThemeRegistry()).valid : (override.value !== undefined && typeof override.value !== 'string') || (override.darkValue !== undefined && typeof override.darkValue !== 'string')) { errors.push(`Unsupported semantic override value: ${override.targetId}.${override.controlId}`); return [] }
        try {
           const lightValue = override.value === undefined ? undefined : userTokenCssValue(String(override.value), theme.foundations.userTokens)
           if (lightValue === null) throw new Error('Unknown named color in semantic override')

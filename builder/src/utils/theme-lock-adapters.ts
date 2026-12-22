@@ -49,6 +49,12 @@ export function materializeThemeLock(state: ThemeStateCurrent, identity: string,
   return adapters[category].materialize(state, namespacePath, mode, value, previous)
 }
 
+export function semanticLockRequest(identity: string): SemanticRequest | null {
+  if (!identity.startsWith('theme.semantic.')) return null
+  const { namespacePath, mode }: { namespacePath: string; mode: ThemeMode | 'shared' } = splitIdentity(identity)
+  return mode === 'light' || mode === 'dark' ? semanticRequest(namespacePath, mode) : null
+}
+
 function categoryFor(identity: string): ThemeLockInventoryCategory | null {
   const prefix: string = identity.split('.')[0] ?? ''
   if (prefix === 'foundation') return 'foundation'

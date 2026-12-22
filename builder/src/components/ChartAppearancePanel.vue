@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { toRef, type Ref } from 'vue'
+import type { ThemeMode } from '@/models/foundations.model'
+import type { ChartAppearanceControl } from '@/models/chart-appearance-control.model'
+import { CHART_APPEARANCE_CONTROLS } from '@/registry/chart-appearance-catalog'
+import { useChartPreviewTypes } from '@/composables/use-chart-preview-types'
+import ChartAppearanceField from '@/components/ChartAppearanceField.vue'
+
+const props: { activeMode: ThemeMode; previewFrame?: HTMLIFrameElement } = defineProps<{ activeMode: ThemeMode; previewFrame?: HTMLIFrameElement }>()
+const frame: Ref<HTMLIFrameElement | undefined> = toRef(props, 'previewFrame')
+const { types, selected, active }: ReturnType<typeof useChartPreviewTypes> = useChartPreviewTypes(frame)
+const groups: readonly string[] = ['Surface', 'Geometry', 'Axes', 'Legend', 'Tooltip', 'Sparkline']
+function controls(group: string): readonly ChartAppearanceControl[] { return CHART_APPEARANCE_CONTROLS.filter((control: ChartAppearanceControl): boolean => control.group === group) }
+</script>
+
+<template>
+  <section class="editor-control-surface grid min-w-0 gap-4" aria-labelledby="chart-appearance-heading">
+    <h3 id="chart-appearance-heading">Chart appearance</h3>
+    <p>CSS appearance for chart widgets and stats sparklines. Fallback colors do not replace explicit series colors or PHP options. Chart types and series palettes require later integration.</p>
+    <label v-if="types.length > 1" class="grid gap-1" for="chart-native-type">Inspect applicability for
+      <select id="chart-native-type" v-model="selected"><option v-for="type in types" :key="type" :value="type">{{ type }} (native preview)</option></select>
+    </label>
+    <p v-else role="status">{{ active ? `Native preview type: ${active}` : 'Open the dashboard preview to detect the native chart type.' }}</p>
+    <fieldset v-for="group in groups" :key="group" class="grid min-w-0 gap-3">
+      <legend>{{ group }}</legend>
+      <ChartAppearanceField v-for="control in controls(group)" :key="`${control.targetId}:${control.id}`" :control="control" :active-mode="activeMode" :chart-type="active" />
+    </fieldset>
+  </section>
+</template>

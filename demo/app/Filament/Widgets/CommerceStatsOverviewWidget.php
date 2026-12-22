@@ -26,6 +26,7 @@ class CommerceStatsOverviewWidget extends StatsOverviewWidget
         return [
             Stat::make('Total revenue', '$'.number_format($summary['revenue_cents'] / 100, 2))
                 ->description('Showcase order revenue')
+                ->chart(app(DashboardMetrics::class)->revenueAndOrdersSeries()['revenue_cents'])
                 ->color('success'),
             Stat::make('Orders', (string) $summary['orders_count'])
                 ->description('Placed showcase orders'),

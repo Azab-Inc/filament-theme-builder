@@ -17,12 +17,13 @@ export function checkEnvironment(overrides = {}, source = process.env) {
 const shared = ['scripts', 'docker', 'Jenkinsfile', 'Dockerfile', 'Dockerfile.dev', 'compose.dev.yaml', 'compose.prod.yaml', 'package.json', 'package-lock.json', 'playwright.config.ts', 'tsconfig.e2e.json', '.githooks', '.gitignore']
 const sources = [...shared, 'builder', 'demo', 'e2e', 'COVERAGE.md', 'docs/superpowers/specs']
 export function checkInputs(id) {
+  if (id?.startsWith('browser-')) return [...sources, 'SPECS.md', 'ARCHITECTURE.md', 'docs/verification/ftb-056-inventory.md', 'opencode.json']
   if (id === 'units' || id === 'units-changed') return [...sources, 'SPECS.md', 'ARCHITECTURE.md', 'docs/verification/ftb-056-inventory.md']
   if (id === 'builder-types' || id === 'builder-build') return [...shared, 'builder', 'demo/resources', 'COVERAGE.md']
   if (id === 'e2e-types') return sources
   if (id === 'php') return [...sources, 'SPECS.md']
   if (id === 'trackers') return [...sources, 'TICKETS.md', 'ISSUES.md', 'SPECS.md', 'implementation-order.md', 'docs/verification']
-  // Unknown commands, root contract tests and browser checks bind the whole checkout.
+  // Unknown commands and root contracts bind the whole checkout.
   return undefined
 }
 

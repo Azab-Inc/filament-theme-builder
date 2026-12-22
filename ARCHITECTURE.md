@@ -63,6 +63,8 @@ still separate operational tickets and are not implied by this foundation.
 
 ## Verification and local MCP navigation
 
+For chart controls, rendering delays, or DOM ownership fixtures, follow the [chart edit map](docs/theme-chart-controls.md).
+
 ### Component edit map
 
 | Change | Start here | Check the consumer |

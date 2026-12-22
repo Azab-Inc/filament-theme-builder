@@ -1,11 +1,11 @@
-import type { ThemeStateCurrent, ResolveRequest } from '@/models/theme.model'
+import type { ThemeStateCurrent, ResolveRequest, ResolveResult, ThemeScope } from '@/models/theme.model'
 import type { ThemeLockInventoryCategory } from '@/models/theme-lock-inventory-category.model'
 import type { ThemeLockInventoryEntry } from '@/models/theme-lock-inventory-entry.model'
 import type { ThemeLockMode } from '@/models/theme-lock-mode.model'
 import type { ThemeLockValue } from '@/models/theme-lock-value.model'
 import type { ThemeLockValueType } from '@/models/theme-lock-value-type.model'
 import { PALETTE_NAMES, PALETTE_SHADES } from '@/models/foundations.model'
-import type { FilamentRegistry } from '@/models/theme-registry.model'
+import type { FilamentRegistry, RegistryControl } from '@/models/theme-registry.model'
 import type { RegistryPaddingTarget } from '@/models/padding-registry.model'
 import type { RawElementOverride } from '@/models/raw-overrides.model'
 import type { PaddingRecord, PaddingContext, PaddingEdge } from '@/models/padding.model'
@@ -15,8 +15,7 @@ import { borderEdgeIdentity } from '@/utils/border-edge-validation'
 import { rawSelectorDigest, semanticLockIdentity, paddingLockIdentity, borderLockIdentity } from '@/utils/theme-lock-adapters'
 import { resolvePaletteShade } from '@/utils/theme-store-palettes'
 import { resolvePadding } from '@/utils/padding-resolver'
-import { resolveThemeValue } from '@/utils/theme-resolver'
-import { toLegacyTheme } from '@/utils/theme-store-helpers'
+import { resolveSemanticInventoryModes } from '@/utils/theme-lock-semantic-inventory'
 
 const CATEGORY_ROOTS: ReadonlyArray<[string, ThemeLockInventoryCategory]> = [
   ['icons', 'icon'], ['branding', 'branding'], ['customCss', 'runtime'],
@@ -58,22 +57,26 @@ export function buildThemeLockInventory(state: ThemeStateCurrent, registry?: Fil
 
 function addSemanticRecords(state: ThemeStateCurrent, registry: FilamentRegistry | undefined, entries: ThemeLockInventoryEntry[]): void {
   if (!registry) return
+  const tuples: Array<{ request: ResolveRequest; scope: ThemeScope; control: RegistryControl }> = []
   for (const entry of registry.entries) {
     for (const control of entry.controls) {
       const componentId: string = entry.id.split('.')[0] ?? entry.id
       const contexts: Array<{ scope: 'global' | 'component' | 'variant' | 'state'; componentId?: string; variantId?: string; stateId?: string }> = [{ scope: 'global' }, { scope: 'component', componentId }, ...entry.variants.flatMap((variant: string): Array<{ scope: 'variant' | 'state'; componentId: string; variantId: string; stateId?: string }> => [{ scope: 'variant', componentId, variantId: variant }, ...entry.states.map((stateId: string): { scope: 'state'; componentId: string; variantId: string; stateId: string } => ({ scope: 'state', componentId, variantId: variant, stateId }))])]
       for (const context of contexts) for (const mode of ['light', 'dark'] as const) {
-        const legacyState: ReturnType<typeof toLegacyTheme> = toLegacyTheme(state)
         const scope: typeof context.scope = context.scope
         const resolveRequest: ResolveRequest = { targetId: entry.id, controlId: control.id, ...(context.componentId === undefined ? {} : { componentId: context.componentId }), ...(context.variantId === undefined ? {} : { variantId: context.variantId }), ...(context.stateId === undefined ? {} : { stateId: context.stateId }), mode }
-        if (resolveRequest.mode === 'dark') legacyState.colors.primary = state.foundations.palettes.primary.dark?.base ?? legacyState.colors.primary
-        const resolved: ReturnType<typeof resolveThemeValue> = resolveThemeValue(legacyState, registry, resolveRequest)
-        const semanticIdentity: string = semanticLockIdentity({ ...resolveRequest, scope }, mode)
-        const semanticPath: string = semanticIdentity.slice('theme.'.length, semanticIdentity.lastIndexOf(':'))
-        if (resolved.status === 'resolved') add(resolved.value, semanticPath, 'semantic', mode, control, entries)
-        else addUnresolved(semanticIdentity, semanticPath, 'semantic', mode, entries)
+        tuples.push({ request: resolveRequest, scope, control })
       }
     }
+  }
+  const resolutions: ReadonlyMap<ResolveRequest, ResolveResult> = resolveSemanticInventoryModes(state, registry, tuples.map((tuple: typeof tuples[number]): ResolveRequest => tuple.request))
+  for (const { request, scope, control } of tuples) {
+    const mode: 'light' | 'dark' = request.mode ?? 'light'
+    const resolved: ResolveResult = resolutions.get(request)!
+    const semanticIdentity: string = semanticLockIdentity({ ...request, scope }, mode)
+    const semanticPath: string = semanticIdentity.slice('theme.'.length, semanticIdentity.lastIndexOf(':'))
+    if (resolved.status === 'resolved') add(resolved.value, semanticPath, 'semantic', mode, control, entries)
+    else addUnresolved(semanticIdentity, semanticPath, 'semantic', mode, entries)
   }
 }
 

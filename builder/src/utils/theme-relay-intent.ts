@@ -27,6 +27,7 @@ import type { ThemeLockValue } from '@/models/theme-lock-value.model'
 import { buildThemeLockInventory } from '@/utils/theme-lock-inventory'
 import { applyDensityRelayIntent } from '@/utils/theme-relay-density'
 import { modeTargetLockIdentity } from '@/utils/mode-target-lock-identity'
+import { validSemanticLockValue } from '@/utils/theme-semantic-lock-validation'
 
 const actions: readonly ThemeRelayIntent['action'][] = ['set', 'reset', 'read', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'lock', 'unlock', 'apply-values']
 
@@ -184,6 +185,7 @@ function isLockValue(value: unknown): boolean { return value === null || isValue
 function validLockValueForIdentity(state: ThemeStateCurrent, registry: FilamentRegistry, identity: string, value: ThemeLockValue): boolean {
   const descriptor: ReturnType<typeof buildThemeLockInventory>[number] | undefined = buildThemeLockInventory(state, registry).find((entry: ReturnType<typeof buildThemeLockInventory>[number]): boolean => entry.identity === identity)
   if (!descriptor) return false
+  if (descriptor.category === 'semantic') return validSemanticLockValue(identity, value, registry)
   if (descriptor.valueType === 'color') return value === null || (typeof value === 'string' && (/^#[\da-f]{6,8}$/i.test(value) || value === 'transparent' || value.startsWith('user.') || value.startsWith('var(')))
   if (descriptor.valueType === 'number') return value === null || (typeof value === 'number' && Number.isFinite(value))
   if (descriptor.valueType === 'boolean') return value === null || typeof value === 'boolean'

@@ -17,6 +17,7 @@ import BorderEdgeControls from '@/components/BorderEdgeControls.vue'
 import ThemeValueLock from '@/components/ThemeValueLock.vue'
 import { semanticLockIdentity } from '@/utils/theme-lock-adapters'
 import ComponentVariantEditor from '@/components/ComponentVariantEditor.vue'
+import ChartAppearancePanel from '@/components/ChartAppearancePanel.vue'
 
 const props: Readonly<SemanticComponentPanelProps> = defineProps<SemanticComponentPanelProps>()
 
@@ -60,6 +61,7 @@ function resetValue(row: SemanticComponentRow): void {
   >
     <h2 id="component-controls-heading">Component controls</h2>
     <ComponentVariantEditor v-if="props.visible" :active-mode="props.activeMode ?? 'light'" />
+    <ChartAppearancePanel v-if="props.visible" :active-mode="props.activeMode ?? 'light'" :preview-frame="props.previewFrame" />
     <p>Product name input · <code>.fi-fo-text-input .fi-input</code> · background color</p>
     <fieldset class="editor-control-surface gap-2">
       <legend>Global → Component → Variant → State</legend>

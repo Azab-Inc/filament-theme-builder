@@ -30,7 +30,7 @@ describe('component variant inventory', (): void => {
   it('requires explicit coverage metadata and declares only verified CSS control projections', (): void => {
     const entries: readonly RegistryEntry[] = createThemeRegistry().entries
     expect(entries.every((entry: RegistryEntry): boolean => Boolean(entry.coverageStatus))).toBe(true)
-    expect(entries.flatMap(({ controls }: RegistryEntry): readonly RegistryControl[] => controls).every((control: RegistryControl): boolean => control.controlKind === 'css' && control.supportLevel === 'verified')).toBe(true)
+    expect(entries.flatMap(({ controls }: RegistryEntry): readonly RegistryControl[] => controls).every((control: RegistryControl): boolean => (control.controlKind === 'css' || control.controlKind === 'css-variable') && control.supportLevel === 'verified')).toBe(true)
     const entry: RegistryEntry = entries[0]!
     expect((): void => { validateRegistry([{ ...entry, coverageStatus: undefined }]) }).toThrow(/coverage/i)
     expect((): void => { validateRegistry([{ ...entry, selectors: [...entry.selectors, entry.selectors[0]!] }]) }).toThrow(/duplicate.*selector/i)

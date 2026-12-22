@@ -1,0 +1,35 @@
+import { expect, test, type Frame, type Page } from '@playwright/test'
+import { refreshFtb056Auth, resetFtb056Preview, switchFtb056Mode } from './support/ftb-056-text-fixture'
+
+test.skip(process.env.COMPOSE_E2E !== '1', 'Requires the existing Compose gateway.')
+test.setTimeout(180_000)
+
+test('chart geometry updates native iframe properties with independent modes and reset', async ({ page }: { page: Page }): Promise<void> => {
+  await refreshFtb056Auth(page)
+  await resetFtb056Preview(page)
+  await page.getByRole('tab', { name: 'Components', exact: true }).click()
+  const tension: ReturnType<Page['getByLabel']> = page.getByLabel('Chart line tension', { exact: true })
+  await expect(tension).toBeVisible()
+  await expect(tension).toBeEnabled()
+  const frame: Frame = page.frame({ url: /\/demo\/admin/ })!
+  await tension.fill('0.25')
+  await expect.poll((): Promise<string> => frame.locator('.fi-wi-chart').first().evaluate((element: Element): string => getComputedStyle(element).getPropertyValue('--chart-line-tension').trim())).toBe('0.25')
+  await page.getByLabel('Chart grid color', { exact: true }).fill('#123456')
+  await expect(frame.locator('.fi-wi-chart-grid-color').first()).toHaveCSS('color', 'rgb(18, 52, 86)')
+  await switchFtb056Mode(page, 'Dark')
+  await tension.fill('0.75')
+  await expect.poll((): Promise<string> => frame.locator('.fi-wi-chart').first().evaluate((element: Element): string => getComputedStyle(element).getPropertyValue('--chart-line-tension').trim())).toBe('0.75')
+  await switchFtb056Mode(page, 'Light')
+  await expect(tension).toHaveValue('0.25')
+  await switchFtb056Mode(page, 'Dark')
+  await page.getByRole('button', { name: 'Reset Chart line tension', exact: true }).click()
+  await expect(tension).toHaveValue('0.25')
+  await expect(page.getByLabel('Chart bar border radius', { exact: true })).toBeDisabled()
+  await page.screenshot({ path: 'test-results/ftb-072-chart-desktop.png', fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await tension.scrollIntoViewIfNeeded()
+  expect((await tension.boundingBox())!.width).toBeGreaterThan(80)
+  await tension.focus()
+  await expect(tension).toBeFocused()
+  await page.screenshot({ path: 'test-results/ftb-072-chart-mobile.png', fullPage: true })
+})

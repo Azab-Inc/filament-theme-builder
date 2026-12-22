@@ -64,6 +64,7 @@ class DashboardShowcaseTest extends TestCase
         $stats = Livewire::test(CommerceStatsOverviewWidget::class)
             ->assertSeeInOrder(['Total revenue', '$406.00', 'Orders', '2', 'Customers', '2', 'Products', '2', '1 low-stock item']);
         $this->assertSame(4, substr_count($stats->html(), 'fi-wi-stats-overview-stat-content'));
+        $this->assertStringContainsString('fi-wi-stats-overview-stat-chart-bg-color', $stats->html());
         $chart = Livewire::test(RevenueOrdersChartWidget::class)->assertSee('Revenue and orders')->assertSee('Oct 10');
         $chartData = (new ReflectionClass(RevenueOrdersChartWidget::class))->getMethod('getData');
         $chartData->setAccessible(true);

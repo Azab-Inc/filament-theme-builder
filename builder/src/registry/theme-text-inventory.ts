@@ -98,6 +98,7 @@ export const notApplicableTextTargetIds: readonly string[] = [
 
 export const nonTextTargetIds: readonly string[] = [
   'action.group',
+  'dashboard.stats.sparkline',
   'global.primary',
   'form.layout.image',
   'form.layout.icon',
@@ -134,5 +135,5 @@ export const textCoverageStatusById: Readonly<Record<string, TextCoverageStatus>
   ...Object.fromEntries(inventoryOnlyTextTargetIds.map((id: string): [string, TextCoverageStatus] => [id, 'unverified'])),
   ...Object.fromEntries(notApplicableTextTargetIds.map((id: string): [string, TextCoverageStatus] => [id, 'not-applicable'])),
   ...Object.fromEntries(nonRegistryTextTargetIds.map((id: string): [string, TextCoverageStatus] => [id, 'nonregistry-unverified'])),
-  ...Object.fromEntries(nonRegistryNonTextTargetIds.map((id: string): [string, TextCoverageStatus] => [id, 'non-text'])),
+  ...Object.fromEntries([...nonTextTargetIds, ...nonRegistryNonTextTargetIds].map((id: string): [string, TextCoverageStatus] => [id, 'non-text'])),
 })

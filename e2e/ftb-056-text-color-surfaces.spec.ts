@@ -4,6 +4,7 @@ import { resourceBadges } from './support/desktop-preview'
 import { createFtb056AuthState, ensureFtb056Auth, resetFtb056Preview, switchFtb056Mode, gotoFtb056Frame } from './support/ftb-056-text-fixture'
 
 const expect: ReturnType<typeof baseExpect.configure> = baseExpect.configure({ timeout: 30_000 })
+import { journeyBudget } from './support/verification-timeouts'
 
 let authState: StorageState
 
@@ -33,7 +34,7 @@ test.beforeEach(async ({ page }: { page: Page }): Promise<void> => {
 
 test.describe('FTB-056 text-color surfaces.spec', (): void => {
   test.skip(process.env.COMPOSE_E2E !== '1', 'requires the canonical Compose stack')
-  test.describe.configure({ timeout: 60000 })
+  test.describe.configure({ timeout: journeyBudget.ordinary })
 
   test('projects dashboard table text without changing widget backgrounds or icons', async ({ page }: { page: Page }): Promise<void> => {
     await page.context().addCookies(authState.cookies)
@@ -166,6 +167,9 @@ test.describe('FTB-056 text-color surfaces.spec', (): void => {
   })
 
   test('projects table and navigation badge foreground controls onto verified runtime selectors', async ({ page }: { page: Page }): Promise<void> => {
+    // This journey visits multiple resources and exercises both modes and reset;
+    // retain the per-assertion limits while budgeting the complete interaction.
+    test.setTimeout(journeyBudget.multiSurface)
     await page.context().addCookies(authState.cookies)
     await page.goto(`${composeBaseUrl}/demo/admin`)
     await page.goto(composeBaseUrl)
@@ -338,6 +342,9 @@ test.describe('FTB-056 text-color surfaces.spec', (): void => {
   })
 
   test('projects native color-picker, unordered-list, wizard, and section text with light/dark isolation', async ({ page }: { page: Page }): Promise<void> => {
+    // Four independent controls are verified together across both modes so their
+    // non-aliasing assertions remain intact rather than splitting them away.
+    test.setTimeout(journeyBudget.multiSurface)
     await page.context().addCookies(authState.cookies)
     await page.goto(`${composeBaseUrl}/demo/admin`)
     await page.goto(composeBaseUrl)

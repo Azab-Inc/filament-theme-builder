@@ -7,6 +7,10 @@ and forwards the stage plus checkpoint and checker to the shared script.
 
 ## Scoped handoff
 
+`--continue-on-failure` collects independent failures serially. Any failure still rejects handoff. Full units automatically select the fast `registry` prerequisite. Browser output lives in `test-results/scoped/<session>/<attempt>/`, with paths in the manifest and timing percentiles in `timing.json`. Retain up to ten completed attempts per scoped check per session. A CLI reporter override bypasses the timing reporter.
+
+For edits limited to the ticket/index/order or numbered verification Markdown, use `--metadata-only` instead of `--resume` on a completed browser plan. This checks local tracker parity and requires the same Compose container identities/start times, Git revision, source, environment and recorded commands. Revalidate handoff afterward. Normal resumes still run browsers freshly. Use `**Acceptance requires:**` for unmet closure dependencies distinct from `**Blocked by:**` implementation prerequisites.
+
 Run `npm run verify:status` for the latest run or append `-- --criteria-file .git/name.json` for a scoped run. Check elapsed time, last activity, remaining IDs, and unit file count/p50/p95 before interrupting. `npm run verify:recovery` exercises interruption and resume with the installed host recorder. A partial checkpoint never passes handoff.
 
 Use `--resume` with the original stage and criteria file. The scoped runner checks source inputs declared in `scripts/verification-policy.mjs`, configuration and lockfiles, revision, effective environment, timeout, record and log. Browser checks always need fresh execution. Full-tree checks and unknown commands stay conservative. When verification starts consuming a new input, update its contract before recording. Use `trackers` for a tracker-only handoff. Avoid concurrent writers to one criteria file.

@@ -35,12 +35,16 @@ if (rows.length !== 132 || new Set(rows.map(({ id }) => id)).size !== 132) throw
 const output = `${JSON.stringify(rows, null, 2)}\n`
 const variants = load(resolve(root, 'builder/src/registry/filament-component-variants.json'))
 const previewVariants = resolve(root, 'demo/resources/theme-registry/filament-component-variants.json')
+const charts = load(resolve(root, 'builder/src/registry/filament-chart-controls.json'))
+const previewCharts = resolve(root, 'demo/resources/theme-registry/filament-chart-controls.json')
 if (checking) {
   if (load(destination) !== output) throw new Error('Component inventory drift; run npm run inventory:sync')
   if (load(previewVariants) !== variants) throw new Error('Preview variant catalog drift; run npm run inventory:sync')
+  if (load(previewCharts) !== charts) throw new Error('Preview chart catalog drift; run npm run inventory:sync')
 } else {
-  for (const file of [destination, previewVariants]) if (existsSync(file) && !lstatSync(file).isFile()) throw new Error(`Unsafe inventory destination: ${file}`)
+  for (const file of [destination, previewVariants, previewCharts]) if (existsSync(file) && !lstatSync(file).isFile()) throw new Error(`Unsafe inventory destination: ${file}`)
   writeFileSync(destination, output)
   writeFileSync(previewVariants, variants)
+  writeFileSync(previewCharts, charts)
 }
 console.log(`Component inventory: ${rows.length} targets (${checking ? 'checked' : 'generated'})`)

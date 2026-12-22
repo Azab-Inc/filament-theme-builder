@@ -1,10 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { resolve } from 'node:path'
 
 // Compose gateway smoke tests are opt-in (COMPOSE_E2E=1) and run against an
 // externally managed stack (COMPOSE_BASE_URL, default http://127.0.0.1:4175).
 // Playwright never starts the Compose stacks itself, so the legacy dev servers
 // are only launched for the normal `npm run e2e` workflow.
 const composeE2e = process.env.COMPOSE_E2E === '1'
+const attempt: string = process.env.FTB_BROWSER_ATTEMPT ?? `manual/${randomUUID()}`
+if (!/^(?:manual\/[a-f0-9-]{36}|ftb-scoped-[a-f0-9-]{36}\/browser-[a-z0-9-]+-[a-f0-9-]{36})$/.test(attempt)) throw new Error('Invalid browser attempt')
 
 export default defineConfig({
   testDir: './e2e',
@@ -13,8 +17,8 @@ export default defineConfig({
   // is deterministic without an ad-hoc worker override.
   fullyParallel: false,
   workers: 1,
-  reporter: 'list',
-  outputDir: 'test-results',
+  reporter: [['list'], [resolve('scripts/browser-timing-reporter.mjs')]],
+  outputDir: `test-results/scoped/${attempt}`,
   use: {
     ...devices['Desktop Chrome'],
     browserName: 'chromium',

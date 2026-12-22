@@ -24,7 +24,7 @@ final class LocalThemeTokenOperation extends LocalThemeTool
             'action' => $schema->string()->enum(['discover', 'read', 'preview', 'set', 'reset', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'apply-values'])->required(),
             'target' => $schema->object(),
             'mode' => $schema->string()->enum(['light', 'dark']),
-            'value' => $schema->anyOf(fn (JsonSchema $schema): array => [$schema->string()->max(512), $schema->boolean()]),
+            'value' => $schema->anyOf(fn (JsonSchema $schema): array => [$schema->string()->max(512), $schema->boolean(), $schema->number()]),
             'proposed_name' => $schema->string()->min(1)->max(120),
             'theme_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->max(120),
         ];

@@ -62,4 +62,20 @@ final class LocalThemeToolImportRelayTest extends LocalThemeRelayBrowserTestCase
         LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => $pairingId, 'action' => 'read', 'theme_id' => 'theme-1', 'target' => ['kind' => 'foundation', 'path' => 'radius']])
             ->assertStructuredContent(fn ($json) => $json->where('kind', 'export')->where('status', 'pending')->etc());
     }
+
+    public function test_numeric_chart_value_is_preserved_in_a_pending_browser_owned_operation(): void
+    {
+        $pairingId = 'chart-relay-pair';
+        $this->createBrowserPair($pairingId);
+        LocalThemeServer::tool(LocalThemeTokenOperation::class, ['pairing_id' => $pairingId, 'action' => 'set',
+            'target' => ['kind' => 'semantic', 'targetId' => 'dashboard.chart', 'controlId' => 'line-tension', 'scope' => 'global'],
+            'mode' => 'dark', 'value' => 0.75])
+            ->assertStructuredContent(fn ($json) => $json->where('kind', 'import')->where('status', 'pending')->etc());
+        $operationId = substr(app(RelayStore::class)->keys('operation-')[0], strlen('operation-'));
+        $payload = $this->relay()->get('/local-theme/relay/operations/'.$operationId.'/payload')->assertOk();
+        self::assertSame(0.75, json_decode((string) $payload->json('payload'), true)['value']);
+        $operation = json_decode((string) app(RelayStore::class)->read('operation-'.$operationId), true);
+        self::assertSame('pending', $operation['status']);
+        self::assertNull($operation['result']);
+    }
 }
