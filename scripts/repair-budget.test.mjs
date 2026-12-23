@@ -6,6 +6,35 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 const { recordRepairAttempt, repairDecision, reserveAcceptanceAttempt, reserveRepairAttempt } = await import('./repair-budget.mjs')
+const { reserveTaskAttempt } = await import('./actual-ai-task-guard.mjs')
+
+test('existing chart entries cannot retain an unauthorized legacy base attempt', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ftb-chart-legacy-base-'))
+  const statePath = join(directory, 'repair.json')
+  const scenarioId = 'ftb-072-chart-appearance'
+  try {
+    assert.equal(reserveAcceptanceAttempt({ statePath, scenarioId }).remaining, 1)
+    const args = { statePath, scenarioId, goal: 'Chart acceptance with legacy state' }
+    assert.equal(reserveTaskAttempt(args).reason, 'task_acceptance_budget_exhausted')
+    assert.equal(JSON.parse(readFileSync(statePath, 'utf8')).entries[`acceptance:${scenarioId}`].remaining, 0)
+    assert.equal(reserveTaskAttempt({ ...args, authorizationId: 'new-explicit-grant', addedAllowance: 1 }).allowed, true)
+    assert.equal(reserveTaskAttempt({ ...args, authorizationId: 'new-explicit-grant', addedAllowance: 1 }).reason, 'task_acceptance_authorization_replayed')
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
+test('tightening the chart base allowance preserves unconsumed explicit authorizations', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ftb-chart-legacy-grant-'))
+  const statePath = join(directory, 'repair.json')
+  const scenarioId = 'ftb-072-chart-appearance'
+  try {
+    reserveAcceptanceAttempt({ statePath, scenarioId })
+    reserveAcceptanceAttempt({ statePath, scenarioId })
+    const authorization = { statePath, scenarioId, authorizationId: 'existing-explicit-grant', addedAllowance: 2 }
+    assert.equal(reserveAcceptanceAttempt(authorization).remaining, 1)
+    assert.equal(reserveTaskAttempt({ ...authorization, goal: 'Continue an existing authorized grant' }).remaining, 0)
+    assert.equal(reserveTaskAttempt({ ...authorization, goal: 'Reworded replay' }).reason, 'task_acceptance_authorization_replayed')
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
 
 test('persists a repair signature and blocks the third unsuccessful attempt without new evidence', () => {
   const directory = mkdtempSync(join(tmpdir(), 'ftb-repair-budget-'))

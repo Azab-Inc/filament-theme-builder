@@ -8,6 +8,16 @@ const { reserveTaskAttempt } = await import('./actual-ai-task-guard.mjs')
 const { default: plugin } = await import('./actual-ai-task-plugin.mjs')
 const { actualAiModels, nextActualAiAttempt, resolveActualAiPolicy, sanitizeActualAiAttempt } = await import('./actual-ai-launch-policy.mjs')
 
+test('chart acceptance consumes exactly one durable attempt even when the goal is reworded', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-chart-ai-'))
+  try {
+    const statePath = join(root, 'budget.json')
+    const args = { statePath, scenarioId: 'ftb-072-chart-appearance', goal: 'Chart numeric/color/keyword modes' }
+    assert.equal(reserveTaskAttempt(args).allowed, true)
+    assert.equal(reserveTaskAttempt({ ...args, goal: 'Same chart acceptance, different wording' }).reason, 'task_acceptance_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('export acceptance consumes a ten-run authorized sequence as single-use reservations without renewing grants', () => {
   const root = mkdtempSync(join(tmpdir(), 'ftb-export-ai-budget-'))
   try {

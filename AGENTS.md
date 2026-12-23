@@ -8,6 +8,8 @@ Compose starts both the [Vue builder](./builder/AGENTS.md) and [Filament demo](.
 
 Follow shared execution and Git policy. Use failing-first tests for features and fixes, including real Compose Playwright regressions for visible changes. See [browser registration and fixtures](./ARCHITECTURE.md#verification-and-local-mcp-navigation).
 
+For review/checkpoint blockers, follow [in-session review recovery](./demo/.ai/rules/general.md#try-in-session-review-recovery-first) before asking to change sessions or workspaces.
+
 ## Theme mode isolation
 
 Treat light and dark mode values as independent theme-context values with inheritance. When a user changes a value in the light theme, the dark theme may inherit that value until the user explicitly changes the same value in dark mode. At that point, persist and render separate light and dark values. Verify this behavior for semantic controls, Inspector/raw overrides, state variants, exports, reset, and undo/redo; never overwrite the other mode when editing the active mode.

@@ -84,6 +84,27 @@ describe('browser relay client', () => {
     expect(bootstrapCount).toBe(2)
   })
 
+  it('invalidates expired CSRF after a refused confirmation without replaying and accepts explicit reconfirmation', async (): Promise<void> => {
+    let bootstraps: number = 0
+    let authorizations: number = 0
+    const sentTokens: Array<string | null> = []
+    const fetcher: ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>> = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      if (String(input).endsWith('/bootstrap')) return ok({ ...bootstrap, csrfToken: `csrf-${++bootstraps}` })
+      authorizations += 1
+      sentTokens.push(new Headers(init?.headers).get('X-CSRF-TOKEN'))
+      if (authorizations === 1) return new Response('{"error":"relay_unavailable"}', { status: 403, headers: { 'X-FTB-Relay-Reason': 'csrf_invalid', 'Content-Type': 'application/json' } })
+      return ok({ version: 1, status: 'pending', grantId: 'f'.repeat(64), grantExpiresAt: 1_005 })
+    })
+    const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing({ expiresAt: 2_000_000 }), fetcher, (): number => 1_000_000)
+    await expect(relay.authorizeApply('a'.repeat(64), 'd'.repeat(64), 7, 'Relay')).rejects.toThrow('csrf_invalid')
+    expect(authorizations).toBe(1)
+    expect(bootstraps).toBe(1)
+    await expect(relay.authorizeApply('a'.repeat(64), 'd'.repeat(64), 7, 'Relay')).resolves.toMatchObject({ grantExpiresAt: 1_005_000 })
+    expect(authorizations).toBe(2)
+    expect(bootstraps).toBe(2)
+    expect(sentTokens).toEqual(['csrf-1', 'csrf-2'])
+  })
+
   it('polls notices and acknowledges payload receipt with the verified digest', async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('/bootstrap')
       ? ok(bootstrap)

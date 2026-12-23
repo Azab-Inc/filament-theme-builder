@@ -13,6 +13,20 @@ test('records bounded CSS export receipts from actual MCP results and query opti
   assert.equal(JSON.stringify(result).includes(css), false)
 })
 
+test('records observed chart numeric and keyword reads without coercion or unbounded strings', () => {
+  const target = { kind: 'semantic', targetId: 'dashboard.chart', controlId: 'line-tension', scope: 'global' }
+  for (const effective of [0, 0.25, 0.75, 'none', 'start', false]) {
+    const read = { target, mode: 'dark', effective, provenance: 'explicit' }
+    assert.deepEqual(parseActualAiToolResult({ result: { json: JSON.stringify({ read }) } }).semanticRead, read)
+  }
+  for (const effective of [null, {}, [], 'x'.repeat(500), '<script>unsafe</script>']) {
+    assert.equal(parseActualAiToolResult({ read: { target, mode: 'light', effective } }).semanticRead, undefined)
+  }
+  for (const effective of [NaN, Infinity, -Infinity]) {
+    assert.equal(parseActualAiToolResult({ read: { target, mode: 'light', effective } }).semanticRead, undefined)
+  }
+})
+
 test('records semantic read values from the actual MCP result, not the prompt', () => {
   const target = { kind: 'semantic', targetId: 'button.primary', controlId: 'color', scope: 'variant', componentId: 'button', variantId: 'secondary' }
   const read = { target, mode: 'dark', effective: '#aabbcc', provenance: 'explicit' }

@@ -34,8 +34,10 @@ export function createRelayRequest(pairing: ThemePairing, fetcher: Fetcher, now:
     const result = await response.json() as T & { error?: string }
     if (!response.ok) {
       const reason: string | null = response.headers.get('X-FTB-Relay-Reason')
-      if (reason === 'session_disconnected' || (reason === 'csrf_invalid' && options.retryOnCsrfInvalid)) cachedBootstrap = null
+      if (reason === 'session_disconnected' || reason === 'csrf_invalid') cachedBootstrap = null
       if (reason === 'csrf_invalid' && options.retryOnCsrfInvalid) return request<T>(path, body, { ...options, retryOnCsrfInvalid: false })
+      // Mutations remain fail-closed; a new explicit confirmation obtains a fresh token.
+      if (reason === 'csrf_invalid') throw new Error('csrf_invalid')
       throw new Error(reason === 'process_unbound' ? 'process_unbound' : result.error ?? 'relay_unavailable')
     }
     return result

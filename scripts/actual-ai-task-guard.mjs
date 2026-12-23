@@ -3,6 +3,7 @@ const reservedDispatches = new Set()
 export const actualAiSpecRegistry = Object.freeze({
   'e2e/ftb-055-actual-build-agent.spec.ts': 'ftb-055-build-existing-theme',
   'e2e/ftb-071-component-variants-actual-ai.spec.ts': 'ftb-071-component-variants',
+  'e2e/ftb-072-chart-appearance-actual-ai.spec.ts': 'ftb-072-chart-appearance',
   'e2e/ftb-025-theme-export-actual-ai.spec.ts': 'ftb-025-theme-export',
   'e2e/ftb-055-actual-ai.spec.ts': 'ftb-055-cyberpunk-neon',
   'e2e/ftb-055-topbar-actual-ai.spec.ts': 'ftb-055-topbar-visibility',
@@ -21,7 +22,7 @@ export function reserveTaskAttempt({ statePath, goal = process.env.FTB_ACTUAL_AI
   if (!scenarioId || typeof scenarioId !== 'string') throw new Error('actual_ai_task_scenario_missing')
   if (!knownScenarioIds.has(scenarioId)) throw new Error('actual_ai_task_scenario_unknown')
   const aliases = [...(historicalGoalAliases[scenarioId] ?? []), ...legacyScopes, goal]
-  const result = reserveAcceptanceAttempt({ statePath, scenarioId, initialAllowance: ['ftb-025-theme-export'].includes(scenarioId) ? 1 : undefined, legacyScopes: [...new Set(aliases)], authorizationId, addedAllowance, allowance: decision, criterion, preflight, priorFailure: priorFailure || failure })
+  const result = reserveAcceptanceAttempt({ statePath, scenarioId, initialAllowance: ['ftb-072-chart-appearance', 'ftb-025-theme-export'].includes(scenarioId) ? 1 : undefined, legacyScopes: [...new Set(aliases)], authorizationId, addedAllowance, allowance: decision, criterion, preflight, priorFailure: priorFailure || failure })
   if (result.reason === 'repair_budget_corrupt') throw new Error('actual_ai_task_guard_corrupt')
   return { ...result, reason: result.reason.startsWith('acceptance_') || result.reason === 'explicit_allowance' ? `task_${result.reason}` : result.reason, goal, scenarioId }
 }

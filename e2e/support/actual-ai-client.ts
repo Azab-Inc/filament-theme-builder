@@ -100,20 +100,29 @@ export async function runActualAiApprovalLoop(page: Page, ai: { child: { readonl
   const deadline: number = Date.now() + (options.deadlineMs ?? 180_000)
   const interval: number = options.pollIntervalMs ?? 250
   const readDialogOperationId: () => Promise<string | null> = options.readDialogOperationId ?? (async (): Promise<string | null> => page.getByRole('dialog', { name: 'Import preview', exact: true }).getAttribute('data-operation-id'))
-  const approvedIds: Set<string> = new Set()
+  const clickedIds: Set<string> = new Set()
   const approvedOperationIds: string[] = []
   const rejectedOperationIds: string[] = []
   const dialog: import('@playwright/test').Locator = page.getByRole('dialog', { name: 'Import preview', exact: true })
   while (Date.now() < deadline) {
-    const phaseEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
+    let phaseEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
     checkProvider(phaseEvents, ai.output())
-    for (const event of phaseEvents) if (event.status === 'rejected' && typeof event.operationId === 'string' && !rejectedOperationIds.includes(event.operationId)) rejectedOperationIds.push(event.operationId)
-    const candidates: string[] = pendingActualAiApprovalIds(phaseEvents, approvedIds)
+    const dialogVisible: boolean = await dialog.isVisible().catch((): boolean => false)
+    if (dialogVisible && await dialog.getByRole('alert').isVisible().catch((): boolean => false)) throw new Error(`actual_ai_confirmation_failed:${(await dialog.getAttribute('data-operation-id')) ?? 'unknown'}`)
+    // Browser awaits can race a terminal event and process exit; adjudicate a fresh snapshot.
+    phaseEvents = readActualAiPhaseEvents(ai.phasePath)
+    checkProvider(phaseEvents, ai.output())
+    for (const event of phaseEvents) {
+      if (typeof event.operationId !== 'string') continue
+      if (event.status === 'rejected' && !rejectedOperationIds.includes(event.operationId)) rejectedOperationIds.push(event.operationId)
+      if (event.status === 'approved' && clickedIds.has(event.operationId) && !approvedOperationIds.includes(event.operationId)) approvedOperationIds.push(event.operationId)
+    }
+    const candidates: string[] = pendingActualAiApprovalIds(phaseEvents, clickedIds)
+    const unconfirmed: string[] = [...clickedIds].filter((id: string): boolean => !approvedOperationIds.includes(id) && !rejectedOperationIds.includes(id))
     if (ai.child.exitCode !== null) {
-      if (candidates.length > 0) throw new Error(`actual_ai_exit_with_pending_approval:${candidates.join(',')}`)
+      if (candidates.length > 0 || unconfirmed.length > 0) throw new Error(`actual_ai_exit_with_pending_approval:${[...candidates, ...unconfirmed].join(',')}`)
       return { approvedOperationIds, rejectedOperationIds }
     }
-    const dialogVisible: boolean = await dialog.isVisible().catch((): boolean => false)
     if (!dialogVisible) { await new Promise<void>((resolveDelay: () => void): void => { setTimeout(resolveDelay, interval) }); continue }
     const dialogOperationId: string | null = await readDialogOperationId()
     if (!dialogOperationId) { await new Promise<void>((resolveDelay: () => void): void => { setTimeout(resolveDelay, interval) }); continue }
@@ -122,16 +131,16 @@ export async function runActualAiApprovalLoop(page: Page, ai: { child: { readonl
     const confirmButton: import('@playwright/test').Locator = dialog.getByRole('button', { name: 'Confirm import' })
     if (!await confirmButton.isEnabled().catch((): boolean => false)) { await new Promise<void>((resolveDelay: () => void): void => { setTimeout(resolveDelay, interval) }); continue }
     const freshEvents: Record<string, unknown>[] = readActualAiPhaseEvents(ai.phasePath)
-    const freshCandidates: string[] = pendingActualAiApprovalIds(freshEvents, approvedIds)
+    const freshCandidates: string[] = pendingActualAiApprovalIds(freshEvents, clickedIds)
     const freshDialogOperationId: string | null = await readDialogOperationId()
     if (freshDialogOperationId !== operationId || !freshCandidates.includes(operationId)) continue
     if (!await confirmButton.isEnabled().catch((): boolean => false)) continue
     try { await confirmButton.click() } catch { continue }
-    approvedIds.add(operationId)
-    approvedOperationIds.push(operationId)
-    try { await expect.poll(async (): Promise<boolean> => !(await dialog.isVisible().catch((): boolean => false)) || (await readDialogOperationId()) !== operationId, { timeout: Math.max(interval, deadline - Date.now()), intervals: [interval] }).toBe(true) } catch { /* Reobserve the next dialog/event pair instead of approving stale UI. */ }
+    clickedIds.add(operationId)
+    // Reobserve terminal MCP results and dialog errors; a click is not an approval.
+    await new Promise<void>((resolveDelay: () => void): void => { setTimeout(resolveDelay, interval) })
   }
-  throw new Error(`actual_ai_approval_timeout:${pendingActualAiApprovalIds(readActualAiPhaseEvents(ai.phasePath), approvedIds).join(',')}`)
+  throw new Error(`actual_ai_approval_timeout:${pendingActualAiApprovalIds(readActualAiPhaseEvents(ai.phasePath), new Set()).join(',')}`)
 }
 
 export function validateActualAiPreflight(input: ActualAiPreflightInput): void {

@@ -159,7 +159,7 @@ test('approval loop correlates the visible dialog operation, handles rejection a
     await page.setContent('<dialog open role="dialog" aria-label="Import preview" data-operation-id="visible-operation"><button>Confirm import</button></dialog>')
     await page.evaluate((): void => { (globalThis as { __clicks?: number }).__clicks = 0; const button: HTMLElement = document.querySelector('[role="dialog"] button')!; button.addEventListener('click', (): void => { const scope: { __clicks?: number } = globalThis as { __clicks?: number }; scope.__clicks = (scope.__clicks ?? 0) + 1; document.querySelector('[role="dialog"]')!.setAttribute('data-operation-id', scope.__clicks === 1 ? 'replacement-operation' : 'completed-operation') }) })
     const ai: { child: { readonly exitCode: number | null }; phasePath: string; output: () => string } = { child: { get exitCode(): number | null { return exitCode } }, phasePath, output: (): string => '' }
-    const result: ActualAiApprovalLoopResult = await runActualAiApprovalLoop(page, ai, { deadlineMs: 2_000, pollIntervalMs: 10, readDialogOperationId: async (): Promise<string | null> => { const operationId: string | null = await page.getByRole('dialog', { name: 'Import preview', exact: true }).getAttribute('data-operation-id'); const clicks: number = await page.evaluate((): number => Number((globalThis as { __clicks?: number }).__clicks ?? 0)); if (clicks >= 2) exitCode = 0; return operationId } })
+    const result: ActualAiApprovalLoopResult = await runActualAiApprovalLoop(page, ai, { deadlineMs: 2_000, pollIntervalMs: 10, readDialogOperationId: async (): Promise<string | null> => { const operationId: string | null = await page.getByRole('dialog', { name: 'Import preview', exact: true }).getAttribute('data-operation-id'); const clicks: number = await page.evaluate((): number => Number((globalThis as { __clicks?: number }).__clicks ?? 0)); if (clicks >= 2) { writeFileSync(phasePath, [...events, ...operationIds.slice(1).map((id: string): Record<string, unknown> => ({ tool: 'filament-theme-builder_local_theme_operation_status', status: 'approved', operationId: id }))].map((event: Record<string, unknown>): string => JSON.stringify(event)).join('\n')); exitCode = 0 }; return operationId } })
     const clicks: number = await page.evaluate((): number => Number((globalThis as { __clicks?: number }).__clicks ?? 0))
     expect(result.approvedOperationIds).toEqual(['visible-operation', 'replacement-operation'])
     expect(result.approvedOperationIds).toHaveLength(new Set(result.approvedOperationIds).size)
@@ -175,6 +175,37 @@ test('approval loop fails before clicking when the AI exits with a still-pending
     await page.setContent('<dialog open role="dialog" aria-label="Import preview" data-operation-id="exit-pending"><button>Confirm import</button></dialog>')
     const ai: { child: { exitCode: number | null }; phasePath: string; output: () => string } = { child: { exitCode: 0 }, phasePath, output: (): string => '' }
     await expect(runActualAiApprovalLoop(page, ai, { deadlineMs: 500, pollIntervalMs: 10, readDialogOperationId: async (): Promise<string | null> => 'exit-pending' })).rejects.toThrow('actual_ai_exit_with_pending_approval')
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
+test('a confirmation click is not approval when the model exits before a terminal result', async ({ page }: { page: Page }): Promise<void> => {
+  const directory: string = mkdtempSync(join(tmpdir(), 'ftb-confirm-pending-'))
+  let exitCode: number | null = null
+  let clicks: number = 0
+  try {
+    const phasePath: string = join(directory, 'phases.ndjson')
+    writeFileSync(phasePath, `${JSON.stringify({ tool: 'filament-theme-builder_local_theme_import_preview', status: 'pending', operationId: 'clicked-pending' })}\n`)
+    await page.exposeFunction('recordPendingClick', (): void => { clicks += 1; exitCode = 0 })
+    await page.setContent('<dialog open role="dialog" aria-label="Import preview" data-operation-id="clicked-pending"><button onclick="window.recordPendingClick()">Confirm import</button></dialog>')
+    const ai: { child: { readonly exitCode: number | null }; phasePath: string; output: () => string } = { child: { get exitCode(): number | null { return exitCode } }, phasePath, output: (): string => '' }
+    await expect(runActualAiApprovalLoop(page, ai, { deadlineMs: 1_000, pollIntervalMs: 10 })).rejects.toThrow('actual_ai_exit_with_pending_approval:clicked-pending')
+    expect(clicks).toBe(1)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
+
+test('confirmation CSRF dialog errors fail promptly without replaying or leaking alert text', async ({ page }: { page: Page }): Promise<void> => {
+  const directory: string = mkdtempSync(join(tmpdir(), 'ftb-confirm-csrf-'))
+  try {
+    const phasePath: string = join(directory, 'phases.ndjson')
+    writeFileSync(phasePath, `${JSON.stringify({ tool: 'filament-theme-builder_local_theme_import_preview', status: 'pending', operationId: 'csrf-failed' })}\n`)
+    await page.setContent('<dialog open role="dialog" aria-label="Import preview" data-operation-id="csrf-failed"><button>Confirm import</button><p role="alert" hidden></p></dialog>')
+    await page.evaluate((): void => {
+      const button: HTMLButtonElement = document.querySelector('button')!
+      button.addEventListener('click', (): void => { button.dataset.clicks = String(Number(button.dataset.clicks ?? '0') + 1); const alert: HTMLElement = document.querySelector('[role="alert"]')!; alert.hidden = false; alert.textContent = 'Relay authorization failed. csrf_invalid token=not-for-diagnostics' })
+    })
+    const ai: { child: { exitCode: number | null }; phasePath: string; output: () => string } = { child: { exitCode: null }, phasePath, output: (): string => '' }
+    await expect(runActualAiApprovalLoop(page, ai, { deadlineMs: 2_000, pollIntervalMs: 10 })).rejects.toThrow('actual_ai_confirmation_failed:csrf-failed')
+    await expect(page.getByRole('button', { name: 'Confirm import' })).toHaveAttribute('data-clicks', '1')
   } finally { rmSync(directory, { recursive: true, force: true }) }
 })
 

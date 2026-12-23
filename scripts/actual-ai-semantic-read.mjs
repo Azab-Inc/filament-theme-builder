@@ -1,4 +1,4 @@
-// Bounded diagnostics for schema-validated semantic color read envelopes.
+// Bounded diagnostics for schema-validated semantic scalar read envelopes.
 export function findSemanticRead(value, depth = 0) {
   if (depth > 8) return undefined
   if (typeof value === 'string') {
@@ -7,7 +7,8 @@ export function findSemanticRead(value, depth = 0) {
   }
   if (!value || typeof value !== 'object') return undefined
   const read = value.read
-  if (read?.target?.kind === 'semantic' && ['light', 'dark'].includes(read.mode) && typeof read.effective === 'string' && /^#[\da-f]{6}$/i.test(read.effective)) {
+  const scalar = typeof read?.effective === 'boolean' || (typeof read?.effective === 'number' && Number.isFinite(read.effective)) || (typeof read?.effective === 'string' && (/^#[\da-f]{6}$/i.test(read.effective) || /^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(read.effective)))
+  if (read?.target?.kind === 'semantic' && ['light', 'dark'].includes(read.mode) && scalar) {
     const target = {}
     for (const key of ['kind', 'targetId', 'controlId', 'scope', 'componentId', 'variantId', 'stateId']) {
       if (typeof read.target[key] === 'string' && /^[a-zA-Z0-9_.-]{1,120}$/.test(read.target[key])) target[key] = read.target[key]
