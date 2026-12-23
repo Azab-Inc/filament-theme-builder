@@ -62,6 +62,11 @@ abstract class LocalThemeTool extends Tool
             return ['error' => 'pairing_required'];
         }
         $category = $error->getMessage();
+        if ($category === 'invalid_export_options') {
+            return ['error' => 'invalid_export_options', 'field' => 'format/strategy',
+                'expected' => ['json without strategy', 'vanilla or tailwind with minimal or fully-explicit strategy'],
+                'next_step' => 'Choose an advertised CSS format/strategy, or omit both for canonical JSON.'];
+        }
         if (in_array($category, ['pairing_required', 'pairing_expired', 'process_unbound'], true)) {
             return ['error' => 'pairing_required'];
         }

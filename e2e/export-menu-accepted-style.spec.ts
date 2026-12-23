@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { builderBaseUrl } from './urls'
+import { journeyBudget } from './support/verification-timeouts'
 
 for (const width of [1280, 420]) {
   test(`accepted export styling survives reload at ${width}px`, async ({ page }) => {
+    test.setTimeout(journeyBudget.ordinary)
     await page.setViewportSize({ width, height: 900 })
     await page.goto(builderBaseUrl)
     for (const reload of [false, true]) {

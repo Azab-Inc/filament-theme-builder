@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { reusableRecord, recorderArguments } from './verify-scoped.mjs'
-import { commandMetadata } from './verification-checkpoint.mjs'
+import { affectedBrowserChecks, commandMetadata } from './verification-checkpoint.mjs'
 import test from 'node:test'
+
+test('CSS export UI/domain/relay changes select the registered model-free export journeys', () => {
+  const check = browserCommands().find(({ id }) => id === 'browser-theme-export')
+  assert.ok(check)
+  assert.ok(check.args.includes('e2e/ftb-025-theme-export.spec.ts'))
+  assert.ok(check.args.includes('e2e/ftb-025-theme-export-mcp.spec.ts'))
+  for (const path of ['builder/src/utils/theme-css-export.ts', 'builder/src/utils/fully-explicit-theme-export.ts', 'builder/src/utils/tailwind-css-export.ts', 'builder/src/components/ThemeExportOptionsControls.vue', 'demo/app/Mcp/Tools/LocalThemeExport.php']) {
+    assert.ok(affectedBrowserChecks([path]).some(({ id }) => id === check.id), path)
+  }
+})
 
 test('scoped checks run prerequisites before suites independent of criteria order', () => {
   const checks = ['browser-resource-badges', 'php', 'tooling', 'e2e-types', 'lint', 'wiring']

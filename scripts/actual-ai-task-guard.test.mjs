@@ -8,6 +8,21 @@ const { reserveTaskAttempt } = await import('./actual-ai-task-guard.mjs')
 const { default: plugin } = await import('./actual-ai-task-plugin.mjs')
 const { actualAiModels, nextActualAiAttempt, resolveActualAiPolicy, sanitizeActualAiAttempt } = await import('./actual-ai-launch-policy.mjs')
 
+test('export acceptance consumes a ten-run authorized sequence as single-use reservations without renewing grants', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ftb-export-ai-budget-'))
+  try {
+    const args = { statePath: join(root, 'budget.json'), scenarioId: 'ftb-025-theme-export', goal: 'Authorized CSS export acceptance' }
+    assert.equal(reserveTaskAttempt(args).allowed, true)
+    for (let attempt = 2; attempt <= 10; attempt += 1) {
+      assert.equal(reserveTaskAttempt(args).reason, 'task_acceptance_budget_exhausted')
+      const grant = { ...args, authorizationId: `approved-ten-run-sequence-${attempt}`, addedAllowance: 1 }
+      assert.equal(reserveTaskAttempt(grant).allowed, true)
+      assert.equal(reserveTaskAttempt(grant).reason, 'task_acceptance_authorization_replayed')
+    }
+    assert.equal(reserveTaskAttempt({ ...args, goal: 'Reworded goal is not a new allowance' }).reason, 'task_acceptance_budget_exhausted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('launch policy retries only transient failures, then falls back without replaying side effects', () => {
   const policy = resolveActualAiPolicy({ catalogModels: [actualAiModels.deepseek, actualAiModels.luna] })
   const attempts = [{ model: policy.initialModel }, { model: policy.initialModel }, { model: policy.initialModel }, { model: policy.initialModel }]

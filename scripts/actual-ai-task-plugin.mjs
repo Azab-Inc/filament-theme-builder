@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, existsSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createActualAiGuard } from './actual-ai-task-guard.mjs'
 import { findSemanticRead } from './actual-ai-semantic-read.mjs'
+import { findCssExportRead } from './actual-ai-css-export-read.mjs'
 import { clientMetadata } from './actual-ai-metadata.mjs'
 
 export function parseActualAiToolResult(raw) {
@@ -10,6 +11,7 @@ export function parseActualAiToolResult(raw) {
   const contrastRead = findContrastRead(parsed)
   const coverageRead = findCoverageRead(parsed)
   const semanticRead = findSemanticRead(parsed)
+  const cssExportRead = findCssExportRead(parsed)
   return {
     status: text.match(/\\?"status\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1],
     operationId: text.match(/\\?"operation_id\\?"\s*:\s*\\?"([a-f0-9]{64})\\?"/)?.[1],
@@ -19,6 +21,7 @@ export function parseActualAiToolResult(raw) {
     ...(contrastRead ? { contrastRead } : {}),
     ...(coverageRead ? { coverageRead } : {}),
     ...(semanticRead ? { semanticRead } : {}),
+    ...(cssExportRead ? { cssExportRead } : {}),
   }
 }
 
@@ -160,7 +163,7 @@ function safeMutationResult(result) {
 
 export function safeToolArgs(args) {
   if (!args || typeof args !== 'object') return undefined
-  const allowed = ['action', 'target', 'value', 'mode', 'theme_id', 'revision', 'operation_id', 'changes']
+  const allowed = ['action', 'target', 'value', 'mode', 'theme_id', 'revision', 'operation_id', 'changes', 'format', 'strategy']
   const result = {}
   for (const key of allowed) {
     if (!(key in args)) continue

@@ -61,7 +61,7 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
     public function test_all_tool_schemas_are_exact_and_bounded(): void
     {
         $expected = ['local_theme_pair' => ['pairing_id'], 'local_theme_list' => ['pairing_id'],
-            'local_theme_export' => ['pairing_id', 'theme_id'],
+            'local_theme_export' => ['pairing_id', 'theme_id', 'format', 'strategy'],
             'local_theme_import_preview' => ['pairing_id', 'raw_json', 'filename', 'proposed_name'],
             'local_theme_import_status' => ['operation_id'], 'local_theme_operation_status' => ['operation_id'],
             'local_theme_disconnect' => ['pairing_id'], 'local_padding_discover' => ['pairing_id'],
@@ -82,6 +82,7 @@ final class LocalThemeToolSchemaTest extends LocalThemeToolTestCase
             self::assertSame($properties, array_keys($tool['inputSchema']['properties']), $name);
             $required = match ($name) {
                 'local_theme_token_operation' => ['pairing_id', 'action'],
+                'local_theme_export' => ['pairing_id', 'theme_id'],
                 'local_padding_preview' => ['pairing_id', 'context', 'operation'],
                 'local_padding_set', 'local_padding_reset' => ['pairing_id', 'context'],
                 default => $properties,

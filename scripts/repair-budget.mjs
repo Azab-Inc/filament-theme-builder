@@ -74,7 +74,8 @@ export function reserveScopedAttempt({ statePath, scope, failure = 'unclassified
   })
 }
 
-export function reserveAcceptanceAttempt({ statePath, scenarioId, criterion = '', preflight = '', priorFailure = '', legacyScopes = [], allowance = '', authorizationId = '', addedAllowance = 0 }) {
+export function reserveAcceptanceAttempt({ statePath, scenarioId, criterion = '', preflight = '', priorFailure = '', legacyScopes = [], allowance = '', authorizationId = '', addedAllowance = 0, initialAllowance = MAX_ACCEPTANCE_ATTEMPTS }) {
+  if (!Number.isSafeInteger(initialAllowance) || initialAllowance < 1 || initialAllowance > MAX_ACCEPTANCE_ATTEMPTS) return { allowed: false, reason: 'acceptance_initial_allowance_invalid' }
   return withStateLock(statePath, () => {
     const state = readState(statePath)
     if (state.corrupt) return { allowed: false, reason: 'repair_budget_corrupt' }
@@ -87,12 +88,17 @@ export function reserveAcceptanceAttempt({ statePath, scenarioId, criterion = ''
       if (legacy !== undefined && !validScopedEntry(legacy)) return { allowed: false, reason: 'repair_budget_corrupt' }
       legacyConsumed = Math.max(legacyConsumed, Math.min(legacy?.attempts ?? 0, MAX_ACCEPTANCE_ATTEMPTS))
     }
-    if (existing === undefined && legacyConsumed > 0) { state.entries[key] = { kind: 'acceptance', scenarioId, consumed: legacyConsumed, remaining: MAX_ACCEPTANCE_ATTEMPTS - legacyConsumed, criterion, preflight, priorFailure, authorizationHistory: [], lastOutcome: 'migrated_legacy' }; writeState(statePath, state) }
+    if (existing === undefined && legacyConsumed > 0) { state.entries[key] = { kind: 'acceptance', scenarioId, consumed: legacyConsumed, remaining: Math.max(0, initialAllowance - legacyConsumed), criterion, preflight, priorFailure, authorizationHistory: [], lastOutcome: 'migrated_legacy' }; writeState(statePath, state) }
     const previous = state.entries[key]
     if (previous !== undefined && !validAcceptanceEntry(previous)) return { allowed: false, reason: 'repair_budget_corrupt' }
     const consumed = previous?.consumed ?? 0
-    let remaining = previous?.remaining ?? MAX_ACCEPTANCE_ATTEMPTS
     const authorizationHistory = previous?.authorizationHistory ? [...previous.authorizationHistory] : []
+    const authorizedConsumed = authorizationHistory.reduce((total, entry) => total + entry.consumed, 0)
+    const authorizedRemaining = authorizationHistory.reduce((total, entry) => total + entry.addedAllowance - entry.consumed, 0)
+    const baseRemaining = Math.max(0, initialAllowance - Math.max(0, consumed - authorizedConsumed))
+    // Enforce today's base cap on existing ledgers without confiscating explicit grants.
+    let remaining = Math.min(previous?.remaining ?? initialAllowance, baseRemaining + authorizedRemaining)
+    if (previous && remaining !== previous.remaining) { state.entries[key] = { ...previous, remaining }; writeState(statePath, state) }
     const existingAuthorization = authorizationHistory.find(({ id }) => id === authorizationId)
     if (authorizationId && existingAuthorization && existingAuthorization.consumed >= existingAuthorization.addedAllowance) return { allowed: false, reason: 'acceptance_authorization_replayed' }
     if (authorizationId && remaining > 0 && !existingAuthorization) return { allowed: false, reason: 'acceptance_authorization_not_needed', remaining }

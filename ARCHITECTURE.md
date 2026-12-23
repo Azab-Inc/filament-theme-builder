@@ -74,6 +74,7 @@ For chart controls, rendering delays, or DOM ownership fixtures, follow the [cha
 | Editor selection | `builder/src/components/ComponentVariantEditor.vue`, `builder/src/composables/use-component-variant-editor.ts` | `EditorSections.vue` owns remounts; check selection across mode switches |
 | Projection or matching | `demo/resources/views/filament/preview-bridge.blade.php`, `builder/src/utils/inspector-protocol.ts` | `vanilla-css-export-semantic-overrides.ts`, `component-variant-projection-parity.spec.ts` |
 | MCP | `builder/src/utils/theme-relay-{discovery,read,intent}.ts` | `e2e/ftb-071-component-variants.spec.ts`, `e2e/support/actual-ai-scenario.ts`; real model runs require separate authorization |
+| CSS export syntax/strategy | `builder/src/utils/theme-css-export.ts`, `fully-explicit-theme-export.ts`, `tailwind-css-export.ts` | `ThemeExportOptionsControls.vue`, `use-builder-exports.ts`, PHP `LocalThemeExport`; [contract and verification](docs/verification/ftb-025.md) |
 | Verification recovery | [Handoff](docs/verification/handoff.md#scoped-handoff) | `npm run verify:status`, then inspect the named log before resuming |
 
 Use the Actions showcase at `/demo/admin/actions-showcase` with `e2e/support/ftb-056-text-fixture.ts`. Keep the catalog source in the builder and regenerate the preview copy with `npm run inventory:sync`.

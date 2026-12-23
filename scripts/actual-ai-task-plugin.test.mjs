@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 
 const { parseActualAiToolResult, safeToolArgs } = await import('./actual-ai-task-plugin.mjs')
+
+test('records bounded CSS export receipts from actual MCP results and query options without source or secrets', () => {
+  const css = '.fi-wi-chart { --chart-line-tension: 0.25 !important; }'
+  const result = parseActualAiToolResult({ result: { json: JSON.stringify({ schemaVersion: 10, export: { themeId: 'theme-1', syntax: 'tailwind', strategy: 'fully-explicit', css, errors: [], warnings: ['Unsupported control'], unrelatedSecret: 'not-for-evidence' } }) } })
+  assert.deepEqual(result.cssExportRead, { themeId: 'theme-1', syntax: 'tailwind', strategy: 'fully-explicit', cssBytes: Buffer.byteLength(css), cssSha256: createHash('sha256').update(css).digest('hex'), errorCount: 0, warningCount: 1 })
+  assert.deepEqual(safeToolArgs({ theme_id: 'theme-1', format: 'tailwind', strategy: 'fully-explicit', token: 'not-for-evidence' }), { theme_id: 'theme-1', format: 'tailwind', strategy: 'fully-explicit' })
+  assert.equal(JSON.stringify(result).includes('not-for-evidence'), false)
+  assert.equal(JSON.stringify(result).includes(css), false)
+})
 
 test('records semantic read values from the actual MCP result, not the prompt', () => {
   const target = { kind: 'semantic', targetId: 'button.primary', controlId: 'color', scope: 'variant', componentId: 'button', variantId: 'secondary' }

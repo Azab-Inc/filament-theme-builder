@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\ThemeRelay\OperationPayloadLifecycle;
 use App\Mcp\ThemeRelay\OperationStore;
+use App\Mcp\ThemeRelay\ThemeExportQueryValidator;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
@@ -13,21 +15,33 @@ final class LocalThemeExport extends LocalThemeTool
 {
     protected string $name = 'local_theme_export';
 
-    protected string $description = 'Request the current canonical theme context from the paired browser. Use this after pairing and before constructing a mutation so unrelated values and schema metadata are preserved. Returns one operation_id; reuse that exact ID with local_theme_operation_status until approved or rejected. Pending is not success; do not create a duplicate export. On approved, use the returned canonical theme as the next input.';
+    protected string $description = 'Read a theme from the paired browser. The default json format returns current canonical theme context; preserve it before constructing mutations. Optional vanilla or tailwind format with minimal or fully-explicit strategy returns CSS source, errors and warnings from the same exporter as the UI, without changing the draft. Tailwind source requires compilation with Tailwind CSS 4. Drafts with non-empty custom CSS remain unsupported through MCP. Returns one operation_id: reuse that exact ID with local_theme_operation_status until approved or rejected. Pending is not success; never duplicate an export. JSON does not accept a strategy.';
 
     public function schema(JsonSchema $schema): array
     {
         return ['pairing_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->max(120)->required(),
-            'theme_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->max(120)->required()];
+            'theme_id' => $schema->string()->pattern('^[a-zA-Z0-9_-]{1,120}$')->max(120)->required(),
+            'format' => $schema->string()->enum(['json', 'vanilla', 'tailwind']),
+            'strategy' => $schema->string()->enum(['minimal', 'fully-explicit'])];
     }
 
     public function handle(Request $request): ResponseFactory
     {
         return $this->safe(function () use ($request): array {
-            $input = $this->input($request, ['pairing_id', 'theme_id']);
-            $pairing = $this->boundedString($input['pairing_id'], 120);
-            $theme = $this->boundedString($input['theme_id'], 120);
+            $input = $request->all();
+            $pairing = $this->boundedString($input['pairing_id'] ?? null, 120);
+            $theme = $this->boundedString($input['theme_id'] ?? null, 120);
             $this->authorize($pairing);
+            $options = ThemeExportQueryValidator::validate($input);
+            if ($options['format'] !== 'json') {
+                $payload = json_encode(['schemaVersion' => 1, 'kind' => 'theme-css-export', 'syntax' => $options['format'], 'strategy' => $options['strategy']], JSON_THROW_ON_ERROR);
+                $operation = app(OperationStore::class)->create('export', $pairing, $this->scope->processId, hash('sha256', $payload), $theme);
+                if (! app(OperationPayloadLifecycle::class)->publish($operation, $pairing, $this->scope->processId, $payload, 'filament-theme-intent.json', 'Read theme CSS export')) {
+                    throw new \RuntimeException('pairing_required');
+                }
+
+                return ['operation_id' => $operation, 'kind' => 'export', 'status' => 'pending'];
+            }
             $operation = app(OperationStore::class)->create('export', $pairing, $this->scope->processId,
                 hash('sha256', 'export:'.$pairing.':'.$theme), $theme);
 

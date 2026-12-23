@@ -10,6 +10,8 @@ import ToolbarMenu from '@/components/ToolbarMenu.vue'
 import ToolbarIcon from '@/components/ToolbarIcon.vue'
 import ToolbarModeToggle from '@/components/ToolbarModeToggle.vue'
 import EditorHistoryControls from '@/components/EditorHistoryControls.vue'
+import ThemeExportOptionsControls from '@/components/ThemeExportOptionsControls.vue'
+import type { ThemeExportOptions } from '@/models/theme-export-options.model'
 import { useThemeRelayImportHandoff } from '@/composables/use-theme-relay-import-handoff'
 import type { LocalThemeRecord } from '@/models/local-theme.model'
 import type { ThemeMode } from '@/models/foundations.model'
@@ -20,6 +22,8 @@ withDefaults(defineProps<{
   inspectorEnabled: boolean
   inspectorStatus: string
   exportStatus: string
+  exportSyntax?: ThemeExportOptions['syntax']
+  exportStrategy?: ThemeExportOptions['strategy']
   runtimeLoading: boolean
   legacyRecoveryAvailable: boolean
   legacyRecoveryError: string | null
@@ -27,10 +31,12 @@ withDefaults(defineProps<{
   activeThemeId?: string
   activeMode: ThemeMode
   storageError?: string | null
-}>(), { themes: () => [], activeThemeId: '', storageError: null })
+}>(), { themes: () => [], activeThemeId: '', storageError: null, exportSyntax: 'vanilla', exportStrategy: 'minimal' })
 
 const emit: ReturnType<typeof defineEmits> = defineEmits<{
   'update:primaryColor': [color: string]
+  'update:exportSyntax': [syntax: ThemeExportOptions['syntax']]
+  'update:exportStrategy': [strategy: ThemeExportOptions['strategy']]
   'set-mode': [mode: ThemeMode]
   exportCanonicalJson: []
   copyVanillaThemeCss: []
@@ -132,8 +138,9 @@ function replayTour(event: MouseEvent): void {
           <div class="toolbar-menu__group" role="group" aria-label="Theme exports">
             <p class="toolbar-menu__group-label">Theme</p>
             <button type="button" aria-label="Export theme JSON" @click="emit('exportCanonicalJson')">Export theme JSON</button>
-            <button type="button" aria-label="Copy vanilla CSS" @click="emit('copyVanillaThemeCss')">Copy theme CSS</button>
-            <button type="button" aria-label="Download vanilla CSS" @click="emit('exportVanillaThemeCss')">Download theme CSS</button>
+            <ThemeExportOptionsControls :syntax="exportSyntax" :strategy="exportStrategy" @update:syntax="emit('update:exportSyntax', $event)" @update:strategy="emit('update:exportStrategy', $event)" />
+            <button type="button" :aria-label="exportSyntax === 'tailwind' ? 'Copy Tailwind CSS' : 'Copy vanilla CSS'" @click="emit('copyVanillaThemeCss')">Copy theme CSS</button>
+            <button type="button" :aria-label="exportSyntax === 'tailwind' ? 'Download Tailwind CSS' : 'Download vanilla CSS'" @click="emit('exportVanillaThemeCss')">Download theme CSS</button>
           </div>
           <div class="toolbar-menu__group" role="group" aria-label="Icon exports">
             <p class="toolbar-menu__group-label">Icons</p>

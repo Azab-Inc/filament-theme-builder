@@ -13,6 +13,7 @@ import { usePreviewTheme } from '@/composables/use-preview-theme'
 import { useInspector } from '@/composables/use-inspector'
 import { MAX_CUSTOM_CSS_LENGTH } from '@/utils/custom-css-validation'
 import type { FoundationFontChoiceOption } from '@/components/foundations-typography-layout-controls.model'
+import type { ThemeExportOptions } from '@/models/theme-export-options.model'
 
 export function useBuilderState(previewUrl: string) {
   const theme = useThemeStore()
@@ -23,6 +24,8 @@ export function useBuilderState(previewUrl: string) {
   const rawSelectorError = ref<string | undefined>()
   const uniqueElementIdError: Ref<string | undefined> = ref<string | undefined>()
   const exportStatus = ref('')
+  const exportSyntax: Ref<ThemeExportOptions['syntax']> = ref('vanilla')
+  const exportStrategy: Ref<ThemeExportOptions['strategy']> = ref('minimal')
   const activeMode = ref<ThemeMode>('light')
   const editorNavigationMode = ref<EditorNavigationMode>('sidebar')
   const selectedEditorSection = ref<EditorSection>('foundations')
@@ -55,7 +58,7 @@ export function useBuilderState(previewUrl: string) {
   watch(rawSelectorProposal, (proposal) => {
     if (!rawSelector.value || rawSelectorError.value) rawSelector.value = proposal.selector ?? ''
   }, { immediate: true })
-  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, customCssDraft, customCssError, customCssMaxLength: MAX_CUSTOM_CSS_LENGTH, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
+  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, exportSyntax, exportStrategy, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, customCssDraft, customCssError, customCssMaxLength: MAX_CUSTOM_CSS_LENGTH, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
 }
 
 export type { BuilderState } from '@/models/builder-state.model'
