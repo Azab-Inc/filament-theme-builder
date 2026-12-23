@@ -1225,10 +1225,10 @@ Provide an Advanced Custom CSS editor whose contents are appended after generate
 
 ## FTB-024 — Add Fully Explicit vanilla CSS export
 
-**Status:** in-progress — shared strategy implemented in the working tree; full verification, client acceptance and review pending.\
+**Status:** done — shared Fully Explicit strategy implemented and committed; Stage B 16/16 checks, paired Luna read-only acceptance and independent review pass; closeout synchronized.\
 **Blocked by:** [FTB-004](#ftb-004), [FTB-006](#ftb-006)
 
-**Current approved implementation:** The user authorized shared export implementation and a ten-invocation Luna acceptance allowance for [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25)/[FTB-072](https://github.com/Azab-Inc/filament-theme-builder/issues/74). UI syntax/strategy selection and resolved selected-control inheritance are implemented without persisting export preferences or changing schema 10. Native-only unconfigured styles are not fabricated from placeholders. Focused and clean-consumer checks pass on the recorded snapshots; no whole-issue completion is claimed. [Contract, limits, evidence and pending review](./docs/verification/ftb-025.md).
+**2026-12-23 closeout:** Shared Fully Explicit strategy and export UI controls are committed in `8bbff20`; Stage B 16/16 checks, paired Luna read-only acceptance and independent review/review gate pass. Minimal vanilla export remains the exact legacy default; Fully Explicit resolves supported inherited configuration without fabricating native-only values or mutating canonical provenance/mode values; generated output remains grouped/readable and clean consumers reproduce both modes. [Contract, limits and verification evidence](./docs/verification/ftb-025.md).
 
 ### What to build
 
@@ -1236,12 +1236,12 @@ Add a second export strategy that writes the complete selected theme configurati
 
 ### Acceptance criteria
 
-- [ ] Export UI offers Minimal and Fully Explicit modes.
-- [ ] Minimal remains available and behaves as before.
-- [ ] Fully Explicit resolves inherited values and writes the complete selected theme representation.
-- [ ] Generated output remains grouped and readable.
-- [ ] Both modes reproduce the same visual result for the same theme.
-- [ ] Tests cover inheritance resolution differences between the two modes.
+- [x] Export UI offers Minimal and Fully Explicit modes.
+- [x] Minimal remains available and behaves as before.
+- [x] Fully Explicit resolves inherited values and writes the complete selected theme representation.
+- [x] Generated output remains grouped and readable.
+- [x] Both modes reproduce the same visual result for the same theme.
+- [x] Tests cover inheritance resolution differences between the two modes.
 
 ---
 
@@ -2670,16 +2670,16 @@ Turn the verified inventory into registry metadata with an explicit coverage sta
 ## FTB-072 — Add chart surface, geometry, legend, and tooltip controls
 
 **Acceptance requires:** [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25)
-**Status:** Testing — actual-client acceptance and independent review passed; Tailwind acceptance remains open.
-**Current export follow-up:** The later user-approved [FTB-024](https://github.com/Azab-Inc/filament-theme-builder/issues/24)/[FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) implementation is in progress with a ten-run Luna acceptance allowance (1 used; paired read-only journey passed), not preflight-only. Earlier chart-client evidence/review below remains bound to its old snapshot; it does not certify the new exporter. Independent review remains pending. [Export follow-up evidence](./docs/verification/ftb-025.md).
-**Index summary:** First new Luna acceptance run passed; 2 unused. Code/test review complete across 15 paths; recovery rule recorded. Earlier e8eb5a8 confirmed on remote dev; newer repairs uncommitted. Retained 1,280 builder tests, 5 Compose and 22 harness browsers; 55 tooling tests pass. Tailwind remains open. [Evidence](./docs/verification/ftb-072.md)
+**Status:** Testing — actual-client acceptance, independent review and Tailwind export acceptance passed; newer harness/CSRF/budget and instruction changes remain uncommitted; whole-issue closeout pending.
+**Current export follow-up:** [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) is completed and closed in commits `8bbff20` / `81ecbed`; [FTB-024](https://github.com/Azab-Inc/filament-theme-builder/issues/24) shared strategy is also complete and closed. Earlier chart-client evidence below remains bound to its old snapshot; newer harness/CSRF/budget and instruction changes remain uncommitted. [Export follow-up evidence](./docs/verification/ftb-025.md).
+**Index summary:** Earlier chart-client and review evidence retained; newer harness/CSRF/budget and instruction changes uncommitted. Tailwind export acceptance completed via FTB-025 (closed); whole-issue closeout remains pending. [Evidence](./docs/verification/ftb-072.md)
 **Fixture budget evidence:** The metadata-only replay later exhausted the 60-second whole-test budgets in two extensive text-surface journeys, near their final actions. Both pass with 120-second whole-journey budgets; all 30-second computed-style assertions, mode/reset/non-aliasing checks and the other seven 60-second cases remain unchanged. No application code changed for this recovery.
 **Blocked by:** [FTB-071](#ftb-071)
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Chart widget theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md)
 **GitHub:** [#74](https://github.com/Azab-Inc/filament-theme-builder/issues/74)
 
-**Current repair checkpoint:** The first of three newly authorized Luna acceptance runs passed; two remain unused. Recovery/review ran in this workspace without changing the guard or manually rebinding a baseline. Re-review covered 15 code/test/tracker paths, resolved the legacy-budget and inventory findings, and confirmed retained runtime evidence remains applicable. The six-check Stage C result has `checksPassed: true`, `reviewComplete: true`, unset whole acceptance/tracker adjudication and `commitEligible: false`; it is not whole-issue VERIFIED acceptance. Newer harness/CSRF/budget and recovery-rule changes remain uncommitted over [e8eb5a8](https://github.com/Azab-Inc/filament-theme-builder/commit/e8eb5a898d4da8fe513f3b5b3859d870bf837f58), now confirmed on remote `dev`. The rule is recorded in [AGENTS.md](./AGENTS.md#development-workflow) and [the shared note](./demo/.ai/rules/general.md#try-in-session-review-recovery-first); those instruction edits followed the reviewed checkpoint and are not represented as a new full runtime verification. Original failures remain intact. [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) now passes its 16-check Stage B plan and paired Luna read-only acceptance but remains open pending independent review, and prevents closure. [Current evidence](./docs/verification/ftb-072.md#current-confirmation-repair-and-actual-client-checkpoint--2026-12-22).
+**Current repair checkpoint:** The first of three newly authorized Luna acceptance runs passed; two remain unused. Recovery/review ran in this workspace without changing the guard or manually rebinding a baseline. Re-review covered 15 code/test/tracker paths, resolved the legacy-budget and inventory findings, and confirmed retained runtime evidence remains applicable. The six-check Stage C result has `checksPassed: true`, `reviewComplete: true`, unset whole acceptance/tracker adjudication and `commitEligible: false`; it is not whole-issue VERIFIED acceptance. Newer harness/CSRF/budget and recovery-rule changes remain uncommitted over [e8eb5a8](https://github.com/Azab-Inc/filament-theme-builder/commit/e8eb5a898d4da8fe513f3b5b3859d870bf837f58), now confirmed on remote `dev`. The rule is recorded in [AGENTS.md](./AGENTS.md#development-workflow) and [the shared note](./demo/.ai/rules/general.md#try-in-session-review-recovery-first); those instruction edits followed the reviewed checkpoint and are not represented as a new full runtime verification. Original failures remain intact. [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) is complete and closed in `8bbff20` / `81ecbed`; it no longer prevents closure. [Current evidence](./docs/verification/ftb-072.md#current-confirmation-repair-and-actual-client-checkpoint--2026-12-22).
 
 **Historical initial actual-client checkpoint — 2026-12-22:** At that checkpoint, the application/collision/retrospective slice was in local `e8eb5a8`, not yet confirmed remotely. The single authorized Luna run failed at grid-reset relay authorization; keyword/rejection/reload/export assertions were not reached. That original attempt remains consumed. Review was then blocked, 53 focused tests and 20 harness browsers passed, and the mistakenly selected broad builder run timed out. [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25) preflight identified the unimplemented [FTB-024](https://github.com/Azab-Inc/filament-theme-builder/issues/24) strategy and CSS-export MCP decisions. [Retained failure evidence](./docs/verification/ftb-072.md#historical-initial-actual-client-checkpoint--2026-12-22). This and the following pre-commit record are historical, not current commit/model/review status.
 
