@@ -2714,11 +2714,14 @@ Expose the chart appearance Filament 5.9 makes CSS-addressable: surface, border,
 
 ## FTB-073 — Add chart series palettes and chart-type variants
 
-**Status:** ready-for-agent
+**Status:** done — verified locally in commit `d83b3b7` (not pushed); scoped Stage C 13/13 checks and independent re-review pass. [Evidence](./docs/verification/ftb-073.md)
 **Blocked by:** [FTB-071](#ftb-071), [FTB-072](#ftb-072)
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Chart widget theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md)
 **GitHub:** [#75](https://github.com/Azab-Inc/filament-theme-builder/issues/75)
+**Index summary:** Done in local `d83b3b7` (not pushed); schema-11 chart series/type state, validated bridge projection, 13/13 scoped Stage C checks, MCP parity and independent re-review pass (two blockers repaired). [Evidence](./docs/verification/ftb-073.md)
+
+**2026-12-23 closeout:** Complete and verified locally in `d83b3b7` (not pushed). Scoped Stage C 13/13 checks pass: 214 builder files / 1,320 tests; PHP 332 tests / 3,336 assertions with Pint/PHPStan; tooling; types; production build; 5 chart appearance browser tests (including the FTB-073 series/variant and MCP journeys), 5 theme export, 14 bridge inspector and 7 unique-ID browsers. Independent review found two blockers (radial axis restoration and scatter border→point mapping), both repaired and re-reviewed with no blocking findings; one nonblocking mutation-field validation risk was deferred with MCP-boundary validation retained. Paid actual-client acceptance was not required by this ticket and was not run. Follow-ups remain [FTB-074](https://github.com/Azab-Inc/filament-theme-builder/issues/76) and [FTB-075](https://github.com/Azab-Inc/filament-theme-builder/issues/77). [Evidence](./docs/verification/ftb-073.md).
 
 ### What to build
 
@@ -2726,19 +2729,19 @@ Add per-series color controls and all eight Filament chart-type variants for the
 
 ### Acceptance criteria
 
-- [ ] Series controls are discovered from the demo chart's datasets and keyed by zero-based index, with optional label guards; unconfigured series keep Filament's native colors.
-- [ ] Series colors support independent light/dark values, background/border, and the applicable point/hover colors, and participate in undo/redo and reset.
-- [ ] All eight variants are selectable: line, bar, pie, doughnut, polar area, radar, scatter, bubble. Incompatible variants warn and are not silently applied.
-- [ ] The bridge discovers charts with `Chart.getChart(canvas)`, validates an allowlisted `chartProjection`, applies dataset colors, and refreshes with `chart.update('resize')`.
-- [ ] Incompatible type changes recreate the Chart instance with Filament-compatible defaults while preserving data, labels, and safe user options.
-- [ ] The preview does not trigger a Livewire request, full reload, or non-GET mutation; polling/data updates and mode switches re-apply the theme.
-- [ ] CSS export excludes series and chart-type values; the canonical JSON round-trips them.
+- [x] Series controls are discovered from the demo chart's datasets and keyed by zero-based index, with optional label guards; unconfigured series keep Filament's native colors.
+- [x] Series colors support independent light/dark values, background/border, and the applicable point/hover colors, and participate in undo/redo and reset.
+- [x] All eight variants are selectable: line, bar, pie, doughnut, polar area, radar, scatter, bubble. Incompatible variants warn and are not silently applied.
+- [x] The bridge discovers charts with `Chart.getChart(canvas)`, validates an allowlisted `chartProjection`, applies dataset colors, and refreshes with `chart.update('resize')`.
+- [x] Incompatible type changes recreate the Chart instance with Filament-compatible defaults while preserving data, labels, and safe user options.
+- [x] The preview does not trigger a Livewire request, full reload, or non-GET mutation; polling/data updates and mode switches re-apply the theme.
+- [x] CSS export excludes series and chart-type values; the canonical JSON round-trips them.
 
 ### Verification
 
-- [ ] Write and run focused failing unit tests for series validation, variant validation, renderer/CSS segregation, mode isolation, reset, and JSON round-trip before implementation.
-- [ ] Create and run a failing Playwright CLI test that reads `Chart.getChart(canvas)` datasets, edits each series, switches every chart type, checks undo/redo/reset, and verifies light/dark independence and no reload.
-- [ ] Run builder type-check, focused units, production build, the PHP bridge tests, and the focused Playwright suite on the settled change.
+- [x] Write and run focused failing unit tests for series validation, variant validation, renderer/CSS segregation, mode isolation, reset, and JSON round-trip before implementation.
+- [x] Create and run a failing Playwright CLI test that reads `Chart.getChart(canvas)` datasets, edits each series, switches every chart type, checks undo/redo/reset, and verifies light/dark independence and no reload.
+- [x] Run builder type-check, focused units, production build, the PHP bridge tests, and the focused Playwright suite on the settled change.
 
 **Related:** FTB-006, FTB-008, FTB-022, FTB-033, FTB-072.
 
