@@ -76,10 +76,11 @@ describe('preview theme state effects', () => {
     let store: ReturnType<typeof useThemeStore> | undefined
     const wrapper = mount({ setup() { store = useThemeStore(); usePreviewTheme({ theme: store, activeMode: ref('light'), previewUrl: '/demo/admin', iframe }); return {} }, template: '<div />' }, { global: { plugins: [createPinia()] } })
     const message = postMessage.mock.lastCall?.[0]
-    expect(message.theme.schemaVersion).toBe(10)
+    expect(message.theme.schemaVersion).toBe(11)
     expect(message.theme.padding).toEqual([])
     expect(message.paddingProjection).toEqual({ schemaVersion: 1, rules: [] })
-    expect(store?.theme.schemaVersion).toBe(10)
+    expect(message.chartProjection).toEqual({ schemaVersion: 1, mode: 'light', charts: {} })
+    expect(store?.theme.schemaVersion).toBe(11)
     wrapper.unmount()
   })
 })

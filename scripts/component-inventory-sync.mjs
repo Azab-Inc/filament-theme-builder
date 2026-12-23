@@ -37,14 +37,22 @@ const variants = load(resolve(root, 'builder/src/registry/filament-component-var
 const previewVariants = resolve(root, 'demo/resources/theme-registry/filament-component-variants.json')
 const charts = load(resolve(root, 'builder/src/registry/filament-chart-controls.json'))
 const previewCharts = resolve(root, 'demo/resources/theme-registry/filament-chart-controls.json')
+const chartVariants = load(resolve(root, 'builder/src/registry/filament-chart-variants.json'))
+const previewChartVariants = resolve(root, 'demo/resources/theme-registry/filament-chart-variants.json')
+const chartFixtures = load(resolve(root, 'builder/src/registry/filament-chart-fixtures.json'))
+const previewChartFixtures = resolve(root, 'demo/resources/theme-registry/filament-chart-fixtures.json')
 if (checking) {
   if (load(destination) !== output) throw new Error('Component inventory drift; run npm run inventory:sync')
   if (load(previewVariants) !== variants) throw new Error('Preview variant catalog drift; run npm run inventory:sync')
   if (load(previewCharts) !== charts) throw new Error('Preview chart catalog drift; run npm run inventory:sync')
+  if (load(previewChartVariants) !== chartVariants) throw new Error('Preview chart variant catalog drift; run npm run inventory:sync')
+  if (load(previewChartFixtures) !== chartFixtures) throw new Error('Preview chart fixture catalog drift; run npm run inventory:sync')
 } else {
-  for (const file of [destination, previewVariants, previewCharts]) if (existsSync(file) && !lstatSync(file).isFile()) throw new Error(`Unsafe inventory destination: ${file}`)
+  for (const file of [destination, previewVariants, previewCharts, previewChartVariants, previewChartFixtures]) if (existsSync(file) && !lstatSync(file).isFile()) throw new Error(`Unsafe inventory destination: ${file}`)
   writeFileSync(destination, output)
   writeFileSync(previewVariants, variants)
   writeFileSync(previewCharts, charts)
+  writeFileSync(previewChartVariants, chartVariants)
+  writeFileSync(previewChartFixtures, chartFixtures)
 }
 console.log(`Component inventory: ${rows.length} targets (${checking ? 'checked' : 'generated'})`)

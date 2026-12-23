@@ -35,7 +35,7 @@ final class OperationResultValidator
 
         return ($exportKeysValid || $kind === 'padding-read' && self::hasKeys($result, ['version', 'filename', 'schemaVersion', 'json']))
             && $result['version'] === 1
-             && $result['filename'] === 'filament-theme.json' && in_array($result['schemaVersion'], [4, 5, 6, 7, 8, 9, 10], true)
+             && $result['filename'] === 'filament-theme.json' && in_array($result['schemaVersion'], [4, 5, 6, 7, 8, 9, 10, 11], true)
             && is_string($result['json']) && strlen($result['json']) <= RelayLimits::MAX_THEME_BYTES
             && mb_check_encoding($result['json'], 'UTF-8');
     }

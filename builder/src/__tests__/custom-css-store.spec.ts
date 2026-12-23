@@ -68,7 +68,7 @@ describe('custom CSS store actions', (): void => {
     store.saveTheme()
 
     const saved: { schemaVersion: number; customCss: string } = JSON.parse(localStorage.getItem(themeStateKey(store.activeThemeId))!) as { schemaVersion: number; customCss: string }
-    expect(saved.schemaVersion).toBe(10)
+    expect(saved.schemaVersion).toBe(11)
     expect(saved.customCss).toBe('.fi-btn { color: red; }')
   })
 })

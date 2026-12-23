@@ -78,7 +78,7 @@ describe('browser relay client', () => {
     const relay: ReturnType<typeof createThemeRelayClient> = createThemeRelayClient(pairing(), fetcher)
     await expect(relay.heartbeat()).resolves.toBeUndefined()
     expect(bootstrapCount).toBe(2)
-    const preview: ImportPreviewDto = { sourceVersion: 10, targetVersion: 10, migrationPath: [], displayName: 'Relay', summary: [], warnings: [], payloadDigest: 'a'.repeat(64), byteLength: 0 }
+    const preview: ImportPreviewDto = { sourceVersion: 10, targetVersion: 11, migrationPath: [], displayName: 'Relay', summary: [], warnings: [], payloadDigest: 'a'.repeat(64), byteLength: 0 }
     await expect(relay.submitPreview('a'.repeat(64), preview)).rejects.toThrow('csrf_invalid')
     expect(previewCount).toBe(1)
     expect(bootstrapCount).toBe(2)

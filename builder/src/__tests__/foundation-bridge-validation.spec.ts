@@ -28,8 +28,8 @@ describe('foundation preview bridge validation', (): void => {
 
   it('accepts the current schema version emitted by the builder', (): void => {
     const bridge: string = readFileSync(resolve(process.cwd(), '../demo/resources/views/filament/preview-bridge.blade.php'), 'utf8')
-    expect(bridge).toMatch(/\[5, 6, 7, 8, 9, 10\]\.includes\(message\.theme\.schemaVersion\)/)
-    expect(bridge).toContain("'uniqueElementIds', 'locks'")
+    expect(bridge).toMatch(/\[5, 6, 7, 8, 9, 10, 11\]\.includes\(message\.theme\.schemaVersion\)/)
+    expect(bridge).toContain("'uniqueElementIds', 'locks', 'charts'")
   })
 
   it('keeps preview branding provenance in parity with the accepted branding contract', (): void => {

@@ -32,7 +32,7 @@ test('paired CSS export shares UI options and preserves canonical JSON without t
     const canonical: Record<string, unknown> = resultStatus(await session.client.call('local_theme_export', args))
     const status: Record<string, unknown> = await waitForOperation(session.client, String(canonical.operation_id), 'approved')
     const document: Record<string, unknown> = JSON.parse(String((status.result as Record<string, unknown>).json)) as Record<string, unknown>
-    expect(document.schemaVersion).toBe(10)
+    expect(document.schemaVersion).toBe(11)
     expect(document.export).toBeUndefined()
     expect(document.overrides).toEqual([{ targetId: 'dashboard.chart', controlId: 'line-tension', scope: 'global', value: 0.25 }])
     expect(resultStatus(await session.client.call('local_theme_export', { ...args, format: 'json', strategy: 'fully-explicit' }))).toMatchObject({ error: 'invalid_export_options' })

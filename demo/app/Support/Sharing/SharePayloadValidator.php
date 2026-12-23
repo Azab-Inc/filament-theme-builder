@@ -9,6 +9,7 @@ final class SharePayloadValidator
     public const MAX_CUSTOM_CSS_BYTES = 65_536;
 
     /** @var list<string> */
+    /** @var list<string> */
     private const CANONICAL_KEYS = [
         'schemaVersion',
         'colors',
@@ -25,6 +26,24 @@ final class SharePayloadValidator
         'locks',
     ];
 
+    /** @var list<string> */
+    private const CANONICAL_KEYS_V11 = [
+        'schemaVersion',
+        'colors',
+        'foundations',
+        'overrides',
+        'rawOverrides',
+        'customCss',
+        'icons',
+        'branding',
+        'padding',
+        'modeLinks',
+        'borderEdges',
+        'uniqueElementIds',
+        'locks',
+        'charts',
+    ];
+
     public static function validate(mixed $theme): ?string
     {
         $strict = $theme instanceof \stdClass;
@@ -35,14 +54,14 @@ final class SharePayloadValidator
         $entries = ShareThemeStructureValidator::mapEntries($theme);
         $keys = array_keys($entries);
         sort($keys);
-        $canonical = self::CANONICAL_KEYS;
+        $version = $entries['schemaVersion'] ?? null;
+        if (! in_array($version, [10, 11], true)) {
+            return 'invalid_version';
+        }
+        $canonical = $version === 11 ? self::CANONICAL_KEYS_V11 : self::CANONICAL_KEYS;
         sort($canonical);
         if ($keys !== $canonical) {
             return 'invalid_keys';
-        }
-
-        if (($entries['schemaVersion'] ?? null) !== 10) {
-            return 'invalid_version';
         }
 
         $colors = $entries['colors'] ?? null;

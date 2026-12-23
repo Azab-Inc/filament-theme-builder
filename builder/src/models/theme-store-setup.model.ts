@@ -15,6 +15,7 @@ import type { useThemeUniqueElementActions } from '@/composables/use-theme-uniqu
 import type { useThemeLocks } from '@/composables/use-theme-locks'
 import type { useThemePresetActions } from '@/composables/use-theme-preset-actions'
 import type { useThemeRelayIntentApplication } from '@/composables/use-theme-relay-intent-application'
+import type { useThemeChartActions } from '@/composables/use-theme-chart-actions'
 
 export type ThemeStoreSetup = ThemeStoreLifecycle
   & ReturnType<typeof useThemeFoundationActions>
@@ -33,3 +34,4 @@ export type ThemeStoreSetup = ThemeStoreLifecycle
   & ReturnType<typeof useThemeLocks>
   & ReturnType<typeof useThemePresetActions>
   & ReturnType<typeof useThemeRelayIntentApplication>
+  & ReturnType<typeof useThemeChartActions>

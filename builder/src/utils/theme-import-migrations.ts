@@ -1,6 +1,6 @@
 import type { FilamentRegistry } from '@/models/theme-registry.model'
 import type { MigrationFailure, MigrationResult, ImportVersion } from '@/models/theme-import.model'
-import type { ThemeState, ThemeStateV1, ThemeStateV2, ThemeStateV3, ThemeStateV4, ThemeStateV5, ThemeStateV6, ThemeStateV7, ThemeStateV8, ThemeStateV9 } from '@/models/theme.model'
+import type { ThemeState, ThemeStateV1, ThemeStateV2, ThemeStateV3, ThemeStateV4, ThemeStateV5, ThemeStateV6, ThemeStateV7, ThemeStateV8, ThemeStateV9, ThemeStateV10, ThemeStateV11 } from '@/models/theme.model'
 import { createDefaultThemeState } from '@/utils/foundation-defaults'
 import { validateFoundationState } from '@/utils/foundation-validation'
 import { validateThemeState } from '@/utils/theme-validation'
@@ -38,16 +38,23 @@ export function migrateVersionedTheme(value: ThemeState, registry?: FilamentRegi
           if (current.schemaVersion === 10 && current.branding && !Object.prototype.hasOwnProperty.call(current.branding, 'topbar')) {
             current = { ...current, branding: { ...current.branding, topbar: null } }
           }
-         return { ok: true, state: structuredClone({ ...(current as import('@/models/theme.model').ThemeStateV10), modeLinks: normalizeModeLinkIdentities((current as import('@/models/theme.model').ThemeStateV10).modeLinks ?? {}), uniqueElementIds: (current as import('@/models/theme.model').ThemeStateV10).uniqueElementIds ?? [] }), sourceVersion, migrationPath, decisions }
+          if (current.schemaVersion === 10) {
+            const previousCharts: unknown = (current as unknown as { charts?: unknown }).charts ?? {}
+            current = { ...current, schemaVersion: 11, charts: previousCharts as import('@/models/chart-theme.model').ChartThemeState }
+            const edge: ReturnType<typeof validateEdge> = validateEdge(current, registry); if (!edge.ok) return edge
+            migrationPath.push(11); decisions.push('Added empty chart renderer configuration')
+          }
+         return { ok: true, state: structuredClone({ ...(current as ThemeStateV11), charts: structuredClone((current as ThemeStateV11).charts ?? {}), modeLinks: normalizeModeLinkIdentities((current as ThemeStateV11).modeLinks ?? {}), uniqueElementIds: (current as ThemeStateV11).uniqueElementIds ?? [] }), sourceVersion, migrationPath, decisions }
   } catch (error) {
     return { ok: false, category: 'migration_failed', message: error instanceof Error ? error.message : 'Theme migration failed' }
   }
 }
 
-export function recoverVersionedTheme(value: ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9 | import('@/models/theme.model').ThemeStateV10): import('@/models/theme.model').ThemeStateV10 {
-  if (value.schemaVersion === 10) return { ...structuredClone(value), modeLinks: normalizeModeLinkIdentities(value.modeLinks ?? {}), uniqueElementIds: value.uniqueElementIds ?? [] }
+export function recoverVersionedTheme(value: ThemeStateV3 | ThemeStateV4 | ThemeStateV5 | ThemeStateV6 | ThemeStateV7 | ThemeStateV8 | ThemeStateV9 | ThemeStateV10 | ThemeStateV11): import('@/models/theme.model').ThemeStateCurrent {
+  if (value.schemaVersion === 11) return { ...structuredClone(value), charts: structuredClone(value.charts ?? {}), modeLinks: normalizeModeLinkIdentities(value.modeLinks ?? {}), uniqueElementIds: value.uniqueElementIds ?? [] }
+  if (value.schemaVersion === 10) return { ...structuredClone(value), schemaVersion: 11, charts: {}, modeLinks: normalizeModeLinkIdentities(value.modeLinks ?? {}), uniqueElementIds: value.uniqueElementIds ?? [] }
   const result = migrateVersionedTheme(value)
-  return result.ok ? result.state : { ...migrateThemeToV9({ ...migrateThemeToV8(toV7(value.schemaVersion === 3 ? toV6(toV5(toV4(value))) : value as ThemeStateV6)), uniqueElementIds: [] }), schemaVersion: 10, locks: { version: 1, entries: [] } }
+  return result.ok ? result.state : { ...migrateThemeToV9({ ...migrateThemeToV8(toV7(value.schemaVersion === 3 ? toV6(toV5(toV4(value))) : value as ThemeStateV6)), uniqueElementIds: [] }), schemaVersion: 11, charts: {}, locks: { version: 1, entries: [] } }
 }
 
 function validateEdge(value: ThemeState, registry?: FilamentRegistry): MigrationFailure | { ok: true } {

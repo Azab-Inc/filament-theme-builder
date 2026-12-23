@@ -21,7 +21,7 @@ describe('schema V8 sparse border edges', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.state as typeof result.state & { borderEdges: unknown[] }
-    expect(state.schemaVersion).toBe(10)
+    expect(state.schemaVersion).toBe(11)
     expect(state.borderEdges).toEqual([])
   })
 

@@ -1,0 +1,12 @@
+{
+  "pages": {
+    "/demo/admin": ["revenue-orders"],
+    "/demo/admin/chart-appearance-showcase": ["appearance-line", "appearance-bar", "appearance-point"]
+  },
+  "charts": {
+    "revenue-orders": { "label": "Revenue and orders", "type": "line", "series": ["Revenue (cents)", "Orders"] },
+    "appearance-line": { "label": "Native fallback appearance", "type": "line", "series": ["Native series", "Explicit series"] },
+    "appearance-bar": { "label": "Native bar appearance", "type": "bar", "series": ["Native series", "Explicit series"] },
+    "appearance-point": { "label": "Point showcase", "type": "scatter", "series": ["Scatter points", "Weighted points"] }
+  }
+}

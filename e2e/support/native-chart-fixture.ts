@@ -10,6 +10,6 @@ export async function openNativeCharts(page: Page): Promise<Frame> {
     })
   if (!frame) throw new Error('Current Filament preview unavailable')
   await gotoFtb056Frame(frame, `${demoBaseUrl}/demo/admin/chart-appearance-showcase`)
-  await expect(frame.locator('.fi-wi-chart .fi-section-header')).toHaveCount(2)
+  await expect(frame.locator('.fi-wi-chart .fi-section-header')).toHaveCount(3)
   return frame
 }

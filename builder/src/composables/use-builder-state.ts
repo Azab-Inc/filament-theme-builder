@@ -11,6 +11,7 @@ import { useThemeStore } from '@/stores/theme'
 import { useRecovery } from '@/composables/use-recovery'
 import { usePreviewTheme } from '@/composables/use-preview-theme'
 import { useInspector } from '@/composables/use-inspector'
+import { useChartPreviewInventory } from '@/composables/use-chart-preview-inventory'
 import { MAX_CUSTOM_CSS_LENGTH } from '@/utils/custom-css-validation'
 import type { FoundationFontChoiceOption } from '@/components/foundations-typography-layout-controls.model'
 import type { ThemeExportOptions } from '@/models/theme-export-options.model'
@@ -52,13 +53,14 @@ export function useBuilderState(previewUrl: string) {
   const rawSelectorProposal = computed(() => inspectorEvidence.value
     ? proposeRawSelector(inspectorEvidence.value, inspectorRegistry)
     : { selector: null, quality: 'unavailable' as const })
+  const chartPreview: ReturnType<typeof useChartPreviewInventory> = useChartPreviewInventory(iframe, previewUrl)
   const inspector = useInspector({ iframe, previewUrl, inspectorRegistry, selectedEditorSection, rawSelector, rawSelectorError, rawSelectorProposal, uniqueElementIdError, selectedInspectorEvidence: inspectorEvidence })
   const preview: ReturnType<typeof usePreviewTheme> = usePreviewTheme({ theme, activeMode, previewUrl, iframe, themeId: activeThemeId, revision, onPreviewLoad: inspector.onPreviewLoad })
   watch((): string => theme.theme.customCss, (value: string): void => { customCssDraft.value = value; customCssError.value = undefined })
   watch(rawSelectorProposal, (proposal) => {
     if (!rawSelector.value || rawSelectorError.value) rawSelector.value = proposal.selector ?? ''
   }, { immediate: true })
-  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, exportSyntax, exportStrategy, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, customCssDraft, customCssError, customCssMaxLength: MAX_CUSTOM_CSS_LENGTH, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
+  return { theme, canUndo, canRedo, lastMutationResult, restoreLegacyRecovery, downloadLegacyRecovery, chartInventory: chartPreview.charts, clearChartInventory: chartPreview.clear, iframe, rawSelector, rawSelectorError, uniqueElementIdError, exportStatus, exportSyntax, exportStrategy, activeMode, editorNavigationMode, selectedEditorSection, foundationErrors, uploadErrors, customCssDraft, customCssError, customCssMaxLength: MAX_CUSTOM_CSS_LENGTH, inspectorEvidence, inspectorRegistry, defaultFoundation, foundation, paletteNames, paletteShades, editorSections, fontChoices, inspector, preview }
 }
 
 export type { BuilderState } from '@/models/builder-state.model'

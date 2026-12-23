@@ -56,7 +56,7 @@ async function publishExport(notice: OperationNoticeDto, relay: BrowserRelay, st
     if (cssOptions) return useThemeCssExportRead(payload, notice, relay, store, cssOptions)
     if (payload.filename === 'filament-theme-intent.json' && payload.rawJson === '{"schemaVersion":1,"kind":"theme-discovery"}') {
       await relay.acknowledgePayload(payload.operationId, payload.digest)
-      await relay.publishExportResult(notice.operationId, JSON.stringify({ schemaVersion: 10, discovery: buildThemeRelayDiscovery(createThemeRegistry()) }))
+      await relay.publishExportResult(notice.operationId, JSON.stringify({ schemaVersion: 11, discovery: buildThemeRelayDiscovery(createThemeRegistry()) }))
       return
     }
     const state: ThemeStateCurrent | null = notice.themeId ? store.getThemeState(notice.themeId) : null

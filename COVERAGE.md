@@ -18,8 +18,8 @@ readiness gate.
 | Coverage ID | Family | Status | Registry references | Showcase references | Evidence / gap |
 | --- | --- | --- | --- | --- | --- |
 | `widget.custom` | widgets | missing | none | `phase-1` | Spec lists a custom-view widget root; no registry entry or verified runtime fixture exists. |
-| `dashboard.chart` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | FTB-072 adds seven CSS sentinel colors and nine native custom properties; chart-type variants and per-series renderer projection remain separate FTB-073 scope. |
-| `dashboard.chart.series` | widgets | missing | none | `dashboard.revenue-orders-chart` | Canvas dataset colors have no DOM selector, registry entry, or renderer projection contract yet. |
+| `dashboard.chart` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | FTB-072 adds seven CSS sentinel colors and nine native custom properties. FTB-073 adds renderer-backed per-series palettes and eight chart-type variants through the validated chart projection; structured Inspector targets and generated PHP/config export remain FTB-074/075. |
+| `dashboard.chart.series` | widgets | missing | none | `dashboard.revenue-orders-chart` | FTB-073 adds renderer series palette state, preview projection, reset/history and MCP parity outside CSS registry selectors; there is still no DOM selector, registry entry, structured Inspector target or generated PHP config export (FTB-074/075). |
 | `dashboard.chart.axes` | widgets | missing | none | `dashboard.revenue-orders-chart` | Canvas axes have no registry entry or renderer projection contract yet. |
 | `dashboard.chart.legend` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds native CSS swatch width/radius; renderer-backed position, labels and exhaustive states remain unverified. |
 | `dashboard.chart.tooltip` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds three sentinel colors and native corner/border width; exhaustive hover-state evidence remains separate. |

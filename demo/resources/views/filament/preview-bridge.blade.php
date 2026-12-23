@@ -46,6 +46,8 @@
             window.history.replaceState(window.history.state, '', url.href);
         });
         const paddingCatalog = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-padding-targets.json')), true));
+        const previewChartFixtures = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-chart-fixtures.json')), true));
+        const previewChartVariants = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-chart-variants.json')), true));
         const componentVariantCatalog = @json(json_decode(file_get_contents(resource_path('theme-registry/filament-component-variants.json')), true));
         const semanticVariantTargets = new Map(componentVariantCatalog.targets.map((target) => [target.id, target]));
         const paddingTargets = new Map(paddingCatalog.targets.map((target) => [target.id, target]));
@@ -599,8 +601,10 @@
             return keys.length > 0 && Object.keys(record).length === keys.length && keys.every((key) => Object.prototype.hasOwnProperty.call(record, key)) && isPaddingContextApplicable(paddingTargets.get(record.targetId) ?? { targetKind: 'leaf', sectionId: record.sectionId }, context);
         };
         const isAcceptedTheme = (message) => {
-             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.protocolVersion !== 1 || typeof message.nonce !== 'string' || !/^[a-f0-9]{64}$/.test(message.nonce) || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8, 9, 10].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
-              const hasSupportedKeys = exactKeys(message.theme, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'padding'], ['icons', 'branding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks']);
+             if (!isRecord(message) || message.type !== 'ftb:theme:update' || message.protocolVersion !== 1 || typeof message.nonce !== 'string' || !/^[a-f0-9]{64}$/.test(message.nonce) || message.schemaVersion !== 1 || !['light', 'dark'].includes(message.activeMode) || !isRecord(message.projection) || message.activeMode !== message.projection.mode || !isRecord(message.theme) || ![5, 6, 7, 8, 9, 10, 11].includes(message.theme.schemaVersion) || !isAcceptedPaddingProjection(message.paddingProjection, message.theme) || !isAcceptedBorderProjection(message.borderProjection, message.activeMode)) return false;
+              const hasSupportedKeys = exactKeys(message.theme, ['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'padding'], ['icons', 'branding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks', 'charts']);
+             const chartsValid = message.theme.schemaVersion === 11 ? isRecord(message.theme.charts) && chartRenderer.validCharts(message.theme.charts) : message.theme.charts === undefined;
+             const chartProjectionValid = message.theme.schemaVersion === 11 ? chartRenderer.isAcceptedProjection(message.chartProjection, message.activeMode, message.theme.charts) : message.chartProjection === undefined;
               if ((message.theme.schemaVersion === 7 || message.theme.schemaVersion === 8) && (!isRecord(message.theme.modeLinks) || !message.theme.foundations?.userTokens)) return false;
                if ((message.theme.schemaVersion === 8 || message.theme.schemaVersion === 9) && (!Array.isArray(message.theme.borderEdges) || new Set(message.theme.borderEdges.map((edge) => [edge.targetId, edge.edge, edge.property, edge.scope, edge.componentId ?? '', edge.variantId ?? '', edge.stateId ?? ''].join('\u0000'))).size !== message.theme.borderEdges.length)) return false;
                if (message.theme.uniqueElementIds !== undefined && !isSafeUniqueAssignments(message.theme.uniqueElementIds)) return false;
@@ -609,7 +613,7 @@
              const foundationValid = isFoundationRecord(message.theme.foundations);
              const projectionValid = foundationValid && isAcceptedProjection(message.projection, message.theme.foundations);
                 const assignedIds = new Set((message.theme.uniqueElementIds ?? []).map((assignment) => `#${assignment.id}`));
-                 const accepted = hasSupportedKeys && paddingValid && exactKeys(message.theme.colors, ['primary']) && /^[#\da-f]{7,9}$/i.test(message.theme.colors.primary) && message.theme.colors.primary === message.theme.foundations?.palettes?.primary?.base && foundationValid && Array.isArray(message.theme.overrides) && message.theme.overrides.every((override) => isSafeOverride(override, message.theme.foundations.userTokens)) && message.theme.overrides.every((override) => semanticOverrideMappings.has(`${override.targetId}\u0000${override.controlId}`)) && new Set(message.theme.overrides.map((override) => [override.targetId, override.controlId, override.scope, override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000'))).size === message.theme.overrides.length && Array.isArray(message.theme.rawOverrides) && message.theme.rawOverrides.every((override) => isSafeRawOverride(override, message.theme.foundations.userTokens)) && message.theme.rawOverrides.every((override) => !override.selector.startsWith('#') || assignedIds.has(`#${uniqueSelectorId(override.selector)}`)) && new Set(message.theme.rawOverrides.map((override) => override.selector)).size === message.theme.rawOverrides.length && isSafeCustomCss(message.theme.customCss) && (message.theme.branding === undefined || isSafeBranding(message.theme.branding)) && (message.theme.icons === undefined || isSafeIconConfiguration(message.theme.icons)) && projectionValid && !uniqueAssignmentCollision(message.theme.uniqueElementIds ?? []);
+                 const accepted = hasSupportedKeys && chartsValid && chartProjectionValid && paddingValid && exactKeys(message.theme.colors, ['primary']) && /^[#\da-f]{7,9}$/i.test(message.theme.colors.primary) && message.theme.colors.primary === message.theme.foundations?.palettes?.primary?.base && foundationValid && Array.isArray(message.theme.overrides) && message.theme.overrides.every((override) => isSafeOverride(override, message.theme.foundations.userTokens)) && message.theme.overrides.every((override) => semanticOverrideMappings.has(`${override.targetId}\u0000${override.controlId}`)) && new Set(message.theme.overrides.map((override) => [override.targetId, override.controlId, override.scope, override.componentId ?? '', override.variantId ?? '', override.stateId ?? ''].join('\u0000'))).size === message.theme.overrides.length && Array.isArray(message.theme.rawOverrides) && message.theme.rawOverrides.every((override) => isSafeRawOverride(override, message.theme.foundations.userTokens)) && message.theme.rawOverrides.every((override) => !override.selector.startsWith('#') || assignedIds.has(`#${uniqueSelectorId(override.selector)}`)) && new Set(message.theme.rawOverrides.map((override) => override.selector)).size === message.theme.rawOverrides.length && isSafeCustomCss(message.theme.customCss) && (message.theme.branding === undefined || isSafeBranding(message.theme.branding)) && (message.theme.icons === undefined || isSafeIconConfiguration(message.theme.icons)) && projectionValid && !uniqueAssignmentCollision(message.theme.uniqueElementIds ?? []);
              return accepted && (message.theme.modeLinks === undefined || validModeLinks(message.theme.modeLinks, message.theme));
         };
          const projectionMatchesCanonicalFoundation = (projection, foundations) => {
@@ -810,7 +814,9 @@
              style.id = styleId;
              style.textContent = rules.join('\n');
              document.head.append(style);
+             if (message.theme.schemaVersion === 11 && message.chartProjection) chartRenderer.setProjection(message.chartProjection);
              document.querySelectorAll('.fi-wi-chart-canvas-ctn[x-data], .fi-wi-chart-canvas-ctn [x-data], .fi-wi-stats-overview-stat-chart[x-data]').forEach((root) => {
+                 if (chartRenderer.isManaged(root)) return;
                  try {
                      const chartComponent = window.Alpine?.$data(root);
                      if (chartComponent && typeof chartComponent.updateChartTheme === 'function') chartComponent.updateChartTheme();
@@ -854,6 +860,16 @@
               window.parent.postMessage({ type: 'ftb:theme:rejected', protocolVersion: INSPECTOR_PROTOCOL_VERSION, reason }, inspectorParentOrigin);
               if (typeof message?.nonce === 'string' && /^[a-f0-9]{64}$/.test(message.nonce) && ['light', 'dark'].includes(message.activeMode)) window.parent.postMessage({ type: 'ftb:preview:rejected', protocolVersion: INSPECTOR_PROTOCOL_VERSION, nonce: message.nonce, activeMode: message.activeMode, reason: safeReason }, inspectorParentOrigin);
           };
+        const chartRendererModule = {!! \Illuminate\Support\Str::after(file_get_contents(resource_path('js/preview-chart-renderer.mjs')), 'export default ') !!};
+        function postChartInventory(charts) {
+            if (inspectorParentOrigin && window.parent !== window) {
+                window.parent.postMessage({ type: 'ftb:preview:charts', protocolVersion: INSPECTOR_PROTOCOL_VERSION, charts }, inspectorParentOrigin);
+            }
+        }
+        const chartRenderer = chartRendererModule({ document, window, fixtures: previewChartFixtures, variants: previewChartVariants, notify: postChartInventory, warn: (...args) => console.warn(...args) });
+        chartRenderer.sync();
+        setInterval(() => { try { chartRenderer.sync(); } catch { /* DOM can be between Livewire morphs */ } }, 500);
+        document.addEventListener('livewire:navigated', () => chartRenderer.sync());
         const inspectorTarget = (node) => {
             if (!(node instanceof Element)) return null;
             if (node.closest('script, style, link, meta, head, #ftb-preview-bridge, #ftb-inspector-style')) return null;
@@ -1021,6 +1037,8 @@
             if (message && message.type === 'ftb:preview:handshake' && message.protocolVersion === INSPECTOR_PROTOCOL_VERSION && Object.keys(message).length === 2 && window.parent !== window) {
                  inspectorParentOrigin = event.origin;
                  window.parent.postMessage({ type: 'ftb:preview:ready', protocolVersion: INSPECTOR_PROTOCOL_VERSION }, event.origin);
+                 chartRenderer.sync();
+                 postChartInventory(chartRenderer.inventory());
                 return;
             }
             if (inspectorEnabled && message?.type === 'ftb:inspector:scope' && message.protocolVersion === INSPECTOR_PROTOCOL_VERSION && Object.keys(message).length === 3 && isSafeRawSelector(message.selector)) {

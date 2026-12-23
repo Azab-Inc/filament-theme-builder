@@ -105,7 +105,7 @@ describe('panel branding settings', () => {
     const topNavigation: ReturnType<typeof migrateVersionedTheme> = migrateVersionedTheme(legacy, createThemeRegistry())
     expect(topNavigation.ok).toBe(true)
     if (topNavigation.ok) {
-      expect(topNavigation.state.schemaVersion).toBe(10)
+      expect(topNavigation.state.schemaVersion).toBe(11)
       expect(topNavigation.state.branding.topNavigation).toBe(true)
     }
   })
@@ -202,6 +202,8 @@ describe('panel branding settings', () => {
 
   it('preserves every schema-10 value and provenance when topbar is absent', (): void => {
     const source: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    ;(source as unknown as { schemaVersion: number }).schemaVersion = 10
+    delete (source as unknown as Record<string, unknown>).charts
     source.branding.appName = 'Legacy schema ten'
     source.branding.topNavigation = false
     source.branding.explicitSettings = ['appName', 'topNavigation']

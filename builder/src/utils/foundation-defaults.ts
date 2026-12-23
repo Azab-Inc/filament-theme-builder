@@ -73,7 +73,7 @@ export function createDefaultThemeState(): FoundationStateV4 {
 
 export function createDefaultCurrentThemeState(): ThemeStateCurrent {
   const legacy: FoundationStateV4 = createDefaultThemeState()
-  return { ...legacy, schemaVersion: 10, padding: [], borderEdges: [], uniqueElementIds: [], foundations: { ...legacy.foundations, userTokens: { palettes: {}, colors: {} } }, branding: createDefaultPanelBrandingSettings(), modeLinks: {}, locks: { version: 1, entries: [] } }
+  return { ...legacy, schemaVersion: 11, charts: {}, padding: [], borderEdges: [], uniqueElementIds: [], foundations: { ...legacy.foundations, userTokens: { palettes: {}, colors: {} } }, branding: createDefaultPanelBrandingSettings(), modeLinks: {}, locks: { version: 1, entries: [] } }
 }
 
 export function densityPreset(value: Density): DensityPreset {

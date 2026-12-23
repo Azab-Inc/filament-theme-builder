@@ -32,7 +32,7 @@ describe('theme import UI flow', () => {
     const initial: number = store.themes.length
     const model: ReturnType<typeof useThemeImport> = useThemeImport(store)
     await model.chooseFile(file('legacy.json'))
-    expect(model.state.preview?.migrationPath).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(model.state.preview?.migrationPath).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     expect(store.themes).toHaveLength(initial)
     model.cancel()
     expect(store.themes).toHaveLength(initial)
@@ -43,10 +43,10 @@ describe('theme import UI flow', () => {
     const store: ReturnType<typeof useThemeStore> = useThemeStore()
     const model: ReturnType<typeof useThemeImport> = useThemeImport(store)
     await model.chooseFile(file('legacy.json'))
-    expect(model.state.preview?.summary[0]).toBe('Imported schema v1 as v10')
+    expect(model.state.preview?.summary[0]).toBe('Imported schema v1 as v11')
     model.cancel()
     await model.chooseFile(file('current.json', JSON.stringify(store.theme)))
-    expect(model.state.preview?.summary[0]).toBe('Imported schema v10 as v10')
+    expect(model.state.preview?.summary[0]).toBe('Imported schema v11 as v11')
   })
 
   it.each([

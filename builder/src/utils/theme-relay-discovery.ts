@@ -8,6 +8,8 @@ import { KNOWN_EXPLICIT_PATHS } from '@/utils/foundation-validation-constants.ut
 import type { CoverageManifestResult } from '@/models/coverage-manifest-result.model'
 import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
 import { chartControlDiscovery } from '@/registry/chart-appearance-catalog'
+import chartFixtureCatalog from '@/registry/filament-chart-fixtures.json'
+import { CHART_LIMITS, CHART_RENDERER_TYPES, CHART_SERIES_COLOR_FIELDS } from '@/utils/chart-theme-constants'
 
 export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<string, unknown> {
   const coverage: CoverageManifestResult = loadCoverageManifest()
@@ -62,6 +64,26 @@ export function buildThemeRelayDiscovery(registry: FilamentRegistry): Record<str
       entryCount: coverage.counts.total,
       counts: coverage.counts,
       gate: coverage.gate,
+    },
+    chart_targets: {
+      target: { kind: 'chart', chartKey: '<chart-key>', property: 'type' },
+      type_target: { kind: 'chart', chartKey: '<chart-key>', property: 'type' },
+      series_target: { kind: 'chart', chartKey: '<chart-key>', property: 'series', seriesIndex: '<zero-based index>', field: '<color field>' },
+      keys: Object.entries((chartFixtureCatalog as { charts: Record<string, { label: string; type: string; series: string[] }> }).charts).map(([chartKey, chart]: [string, { label: string; type: string; series: string[] }]): { chartKey: string; label: string; type: string; series: Array<{ seriesIndex: number; label: string }> } => ({
+        chartKey,
+        label: chart.label,
+        type: chart.type,
+        series: chart.series.map((label: string, seriesIndex: number): { seriesIndex: number; label: string } => ({ seriesIndex, label })),
+      })),
+      types: [...CHART_RENDERER_TYPES],
+      color_fields: [...CHART_SERIES_COLOR_FIELDS],
+      color_format: 'hex or rgba()',
+      limits: CHART_LIMITS,
+      chart_key_pattern: '^[a-z][a-z0-9-]{0,63}$',
+      series_index_pattern: '^(?:0|[1-9]\\d?)$',
+      modes: ['light', 'dark'],
+      actions: ['read', 'preview', 'set', 'reset'],
+      requires_generated_integration: true,
     },
     unsupported: [{ target: 'customCss', reason: 'unrestricted custom CSS is not available through the typed MCP boundary' }],
   }

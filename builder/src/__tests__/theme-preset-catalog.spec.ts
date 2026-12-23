@@ -40,7 +40,7 @@ describe('theme preset catalog', (): void => {
   it('builds canonical schema-10 theme documents without custom CSS', (): void => {
     for (const preset of createThemePresetCatalog()) {
       const state: ThemeStateCurrent = preset.create()
-      expect(state.schemaVersion).toBe(10)
+      expect(state.schemaVersion).toBe(11)
       expect(state.customCss).toBe('')
       expect(state.foundations.explicitPaths).toEqual([...state.foundations.explicitPaths].sort())
       expect(validateFoundationState(state, registry), preset.id).toMatchObject({ valid: true })

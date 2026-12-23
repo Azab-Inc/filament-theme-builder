@@ -10,6 +10,7 @@ import { resolvePaletteShade } from '@/utils/theme-store-palettes'
 import { getPath } from '@/utils/theme-store-helpers'
 import { isSharedFoundationPath } from '@/utils/theme-relay-intent-validation'
 import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
+import { resolveChartSeriesColor } from '@/utils/chart-theme-validation'
 
 export function readThemeRelayTarget(state: ThemeStateCurrent, intent: ThemeRelayIntent, registry: FilamentRegistry, themeId: string, revision: number): ThemeRelayReadResult {
   if (intent.target.kind === 'coverage') {
@@ -29,6 +30,15 @@ function readValue(state: ThemeStateCurrent, target: ThemeRelayIntent['target'],
   if (target.kind === 'panel-branding') {
     const value: boolean | null = state.branding[target.setting]
     return { effective: value, provenance: value === null ? 'inherited' : 'explicit' }
+  }
+  if (target.kind === 'chart') {
+    if (target.property === 'type') {
+      const type: string | undefined = state.charts[target.chartKey]?.type
+      return { effective: type ?? null, provenance: type === undefined ? 'unresolved' : 'explicit' }
+    }
+    const chartMode: ThemeMode = mode === 'shared' || mode === undefined ? 'light' : mode
+    const color: string | undefined = resolveChartSeriesColor(state.charts, target.chartKey, target.seriesIndex, target.field, chartMode)
+    return { effective: color ?? null, provenance: color === undefined ? 'unresolved' : 'explicit' }
   }
   if (target.kind === 'semantic') {
     const result: ReturnType<typeof resolveThemeValue> = resolveThemeValue(state, registry, { targetId: target.targetId, controlId: target.controlId, ...(target.componentId ? { componentId: target.componentId } : {}), ...(target.variantId ? { variantId: target.variantId } : {}), ...(target.stateId ? { stateId: target.stateId } : {}), mode: mode === 'shared' ? 'light' : mode })
@@ -55,6 +65,7 @@ function readValue(state: ThemeStateCurrent, target: ThemeRelayIntent['target'],
 }
 
 function targetMode(target: ThemeRelayIntent['target'], requested?: ThemeMode): ThemeMode | 'shared' {
+  if (target.kind === 'chart') return target.property === 'type' ? 'shared' : requested ?? 'light'
   if (target.kind === 'foundation' && isSharedFoundationPath(target.path)) return 'shared'
   return requested ?? 'light'
 }

@@ -20,7 +20,7 @@ describe('custom CSS import boundaries', (): void => {
 
     expect(parseAndMigrateTheme(bytes(state), 'theme.json', 'Theme', createThemeRegistry())).toMatchObject({
       ok: true,
-      value: { schemaVersion: 10, customCss: '.fi-btn { color: red; }' },
+      value: { schemaVersion: 11, customCss: '.fi-btn { color: red; }' },
     })
   })
 

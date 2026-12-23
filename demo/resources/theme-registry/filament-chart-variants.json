@@ -1,0 +1,7 @@
+{
+  "types": ["line", "bar", "pie", "doughnut", "polarArea", "radar", "scatter", "bubble"],
+  "colorFields": ["background", "border", "pointBackground", "pointBorder", "hoverBackground", "hoverBorder"],
+  "limits": { "maxCharts": 16, "maxSeries": 32, "maxLabelLength": 120, "maxKeyLength": 64 },
+  "chartKeyPattern": "^[a-z][a-z0-9-]{0,63}$",
+  "seriesIndexPattern": "^(?:0|[1-9]\\d?)$"
+}

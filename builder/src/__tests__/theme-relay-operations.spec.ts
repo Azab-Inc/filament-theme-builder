@@ -23,7 +23,7 @@ describe('relay read-only operation routing', (): void => {
       { operationId: 'b'.repeat(64), kind: 'export', status: 'pending', themeId: active },
     ], relay, store, vi.fn<Parameters<typeof handleRelayNotices>[3]>())
     expect(relay.publishListResult).toHaveBeenCalledWith('a'.repeat(64), [{ id: active, name: 'Untitled', updatedAt: expect.any(Number), active: true }])
-    expect(relay.publishExportResult).toHaveBeenCalledWith('b'.repeat(64), expect.stringContaining('"schemaVersion":10'), expect.any(Array))
+    expect(relay.publishExportResult).toHaveBeenCalledWith('b'.repeat(64), expect.stringContaining('"schemaVersion":11'), expect.any(Array))
     expect(store.themes).toHaveLength(count); expect(store.activeThemeId).toBe(active)
   })
 

@@ -3,7 +3,7 @@ import type { ModeLinkTarget } from '@/models/mode-link-target.model'
 import type { ThemeRelayIntent } from '@/models/theme-relay-intent.model'
 import type { ThemeStateCurrent } from '@/models/theme.model'
 
-export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' && target.kind !== 'contrast' && target.kind !== 'coverage' }
+export function isModeTarget(target: ThemeRelayIntent['target']): target is ModeLinkTarget { return target.kind !== 'user-palette' && target.kind !== 'contrast' && target.kind !== 'coverage' && target.kind !== 'chart' }
 export function isCoverageTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'coverage' }> { return target.kind === 'coverage' && Object.keys(target).length === 1 }
 export function isContrastTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'contrast' }> { return target.kind === 'contrast' && Object.keys(target).length === 1 }
 export function isPanelBrandingTarget(target: ThemeRelayIntent['target']): target is Extract<ThemeRelayIntent['target'], { kind: 'panel-branding' }> { return target.kind === 'panel-branding' && Object.keys(target).length === 2 && (target.setting === 'topNavigation' || target.setting === 'topbar') }
@@ -18,6 +18,7 @@ export function isTokenMutationTarget(target: ThemeRelayIntent['target']): targe
 }
 export function isPaletteShade(value: unknown): value is typeof PALETTE_SHADES[number] { return PALETTE_SHADES.includes(value as typeof PALETTE_SHADES[number]) }
 export function supportedTargetForAction(action: ThemeRelayIntent['action'], target: ThemeRelayIntent['target']): boolean {
+  if (target.kind === 'chart') return action === 'read' || action === 'set' || action === 'reset'
   if (target.kind === 'coverage') return action === 'read' && isCoverageTarget(target)
   if (target.kind === 'contrast') return action === 'read' && isContrastTarget(target)
   if (action === 'create-color') return target.kind === 'user-color' && isTokenTarget(target)

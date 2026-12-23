@@ -19,7 +19,7 @@ describe('paired CSS export domain routing', (): void => {
     expect(relay.acknowledgePayload).toHaveBeenCalledWith(payload.operationId, payload.digest)
     const json: string = vi.mocked(relay.publishExportResult).mock.calls[0]![1]
     const result: unknown = JSON.parse(json)
-    expect(result).toEqual({ schemaVersion: 10, export: { themeId: store.activeThemeId, syntax, strategy, ...exportThemeCss(store.getThemeState(store.activeThemeId)!, { syntax, strategy }) } })
+    expect(result).toEqual({ schemaVersion: 11, export: { themeId: store.activeThemeId, syntax, strategy, ...exportThemeCss(store.getThemeState(store.activeThemeId)!, { syntax, strategy }) } })
     expect(relay.authorizeApply).not.toHaveBeenCalled()
     expect(relay.publishImportResult).not.toHaveBeenCalled()
     expect(JSON.stringify(store.theme)).toBe(before)

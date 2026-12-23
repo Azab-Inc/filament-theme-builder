@@ -6,7 +6,7 @@ import { failure, isObject, isValidControlValue, overrideIdentity } from '@/util
 import { validateThemeOverride } from '@/utils/theme-override-validation'
 
 export function validateThemeState(state: ThemeState, registry: FilamentRegistry): ThemeStateValidationResult {
-  if (!isObject(state) || typeof state.schemaVersion !== 'number' || !Number.isInteger(state.schemaVersion) || state.schemaVersion < 1 || state.schemaVersion > 10) {
+  if (!isObject(state) || typeof state.schemaVersion !== 'number' || !Number.isInteger(state.schemaVersion) || state.schemaVersion < 1 || state.schemaVersion > 11) {
     return { valid: false, state, invalidOverrides: [failure({ targetId: '', controlId: '', scope: 'global' }, 'Invalid theme state')] }
   }
   const baselineControl = registry.entries.find(({ id }) => id === 'global.primary')?.controls.find(({ id }) => id === 'primary')

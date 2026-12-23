@@ -2,11 +2,13 @@
 import { toRef, type Ref } from 'vue'
 import type { ThemeMode } from '@/models/foundations.model'
 import type { ChartAppearanceControl } from '@/models/chart-appearance-control.model'
+import type { ChartInventoryEntry } from '@/models/chart-theme.model'
+import ChartRendererPanel from '@/components/ChartRendererPanel.vue'
 import { CHART_APPEARANCE_CONTROLS } from '@/registry/chart-appearance-catalog'
 import { useChartPreviewTypes } from '@/composables/use-chart-preview-types'
 import ChartAppearanceField from '@/components/ChartAppearanceField.vue'
 
-const props: { activeMode: ThemeMode; previewFrame?: HTMLIFrameElement } = defineProps<{ activeMode: ThemeMode; previewFrame?: HTMLIFrameElement }>()
+const props: { activeMode: ThemeMode; previewFrame?: HTMLIFrameElement; chartInventory?: readonly ChartInventoryEntry[] } = defineProps<{ activeMode: ThemeMode; previewFrame?: HTMLIFrameElement; chartInventory?: readonly ChartInventoryEntry[] }>()
 const frame: Ref<HTMLIFrameElement | undefined> = toRef(props, 'previewFrame')
 const { types, selected, active }: ReturnType<typeof useChartPreviewTypes> = useChartPreviewTypes(frame)
 const groups: readonly string[] = ['Surface', 'Geometry', 'Axes', 'Legend', 'Tooltip', 'Sparkline']
@@ -25,5 +27,6 @@ function controls(group: string): readonly ChartAppearanceControl[] { return CHA
       <legend>{{ group }}</legend>
       <ChartAppearanceField v-for="control in controls(group)" :key="`${control.targetId}:${control.id}`" :control="control" :active-mode="activeMode" :chart-type="active" />
     </fieldset>
+    <ChartRendererPanel :inventory="props.chartInventory" :active-mode="activeMode" />
   </section>
 </template>

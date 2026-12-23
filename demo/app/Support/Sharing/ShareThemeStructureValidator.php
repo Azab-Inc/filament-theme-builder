@@ -105,7 +105,8 @@ final class ShareThemeStructureValidator
         }
 
         $entries = self::mapEntries($root);
-        if (! self::validateFoundations($entries['foundations'] ?? null, $strict)
+        if (! self::validateCharts($entries['charts'] ?? null, $strict, $entries['schemaVersion'] ?? null)
+            || ! self::validateFoundations($entries['foundations'] ?? null, $strict)
             || ! self::validateIcons($entries['icons'] ?? null, $strict)
             || ! self::validateBranding($entries['branding'] ?? null, $strict)
             || ! self::validateOverrides($entries['overrides'] ?? null, $strict)
@@ -545,6 +546,100 @@ final class ShareThemeStructureValidator
 
         return preg_match('/^user\.color\.([a-z][a-z0-9-]{0,31})$/', $reference, $match) === 1
             && array_key_exists($match[1], self::mapEntries($entries['colors']));
+    }
+
+    private static function validateCharts(mixed $value, bool $strict, mixed $version): bool
+    {
+        if ($version === 10) {
+            return $value === null;
+        }
+        if ($version !== 11 || ! self::isMap($value, $strict)) {
+            return false;
+        }
+        $charts = self::mapEntries($value);
+        if (count($charts) > 16) {
+            return false;
+        }
+        foreach ($charts as $key => $chart) {
+            if (preg_match('/\A[a-z][a-z0-9-]{0,63}\z/', $key) !== 1 || ! self::isMap($chart, $strict)) {
+                return false;
+            }
+            $config = self::mapEntries($chart);
+            foreach (array_keys($config) as $configKey) {
+                if (! in_array($configKey, ['type', 'series'], true)) {
+                    return false;
+                }
+            }
+            if (array_key_exists('type', $config) && ! in_array($config['type'], ['line', 'bar', 'pie', 'doughnut', 'polarArea', 'radar', 'scatter', 'bubble'], true)) {
+                return false;
+            }
+            if (array_key_exists('series', $config)) {
+                if (! self::validateChartSeries($config['series'], $strict)) {
+                    return false;
+                }
+            }
+            if (! array_key_exists('type', $config) && ! array_key_exists('series', $config)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function validateChartSeries(mixed $value, bool $strict): bool
+    {
+        if (! self::isMap($value, $strict)) {
+            return false;
+        }
+        $series = self::mapEntries($value);
+        if (count($series) < 1 || count($series) > 32) {
+            return false;
+        }
+        foreach ($series as $index => $palette) {
+            if (preg_match('/\A(?:0|[1-9]\d?)\z/', $index) !== 1 || (int) $index >= 32 || ! self::isMap($palette, $strict)) {
+                return false;
+            }
+            $entries = self::mapEntries($palette);
+            foreach (array_keys($entries) as $entryKey) {
+                if (! in_array($entryKey, ['label', 'light', 'dark'], true)) {
+                    return false;
+                }
+            }
+            if (array_key_exists('label', $entries) && (! is_string($entries['label']) || $entries['label'] === '' || mb_strlen($entries['label']) > 120 || trim($entries['label']) !== $entries['label'] || preg_match('/[<>\x00-\x1f\x7f]/', $entries['label']) === 1)) {
+                return false;
+            }
+            if (! array_key_exists('light', $entries) && ! array_key_exists('dark', $entries)) {
+                return false;
+            }
+            foreach (['light', 'dark'] as $mode) {
+                if (array_key_exists($mode, $entries) && ! self::validateChartColors($entries[$mode], $strict)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static function validateChartColors(mixed $value, bool $strict): bool
+    {
+        if (! self::isMap($value, $strict)) {
+            return false;
+        }
+        $colors = self::mapEntries($value);
+        if ($colors === []) {
+            return false;
+        }
+        foreach ($colors as $field => $color) {
+            if (! in_array($field, ['background', 'border', 'pointBackground', 'pointBorder', 'hoverBackground', 'hoverBorder'], true)) {
+                return false;
+            }
+            if (! is_string($color) || strlen($color) > 64 || preg_match('/\A(?:#[\da-f]{6}(?:[\da-f]{2})?|rgba\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:0|1|0?\.\d+|1\.0+)\s*\))\z/i', $color) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function validateIcons(mixed $value, bool $strict): bool

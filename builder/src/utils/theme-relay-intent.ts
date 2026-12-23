@@ -28,6 +28,7 @@ import { buildThemeLockInventory } from '@/utils/theme-lock-inventory'
 import { applyDensityRelayIntent } from '@/utils/theme-relay-density'
 import { modeTargetLockIdentity } from '@/utils/mode-target-lock-identity'
 import { validSemanticLockValue } from '@/utils/theme-semantic-lock-validation'
+import { applyChartRelayIntent, isChartRelayTarget, validChartRelayIntent } from '@/utils/theme-relay-chart-intent'
 
 const actions: readonly ThemeRelayIntent['action'][] = ['set', 'reset', 'read', 'link', 'unlink', 'create-color', 'create-palette', 'update', 'remove', 'lock', 'unlock', 'apply-values']
 
@@ -51,6 +52,8 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
       if (!['lock', 'unlock'].includes(parsed.action as string) || !/^.+:.+$/.test(target.identity)) return null
     } else if (target.kind === 'values') {
        if (parsed.action !== 'apply-values' || !Array.isArray(target.changes) || target.changes.length < 1 || target.changes.length > 256 || target.changes.some((change: unknown): boolean => !isRecord(change) || Object.keys(change).sort().join('|') !== 'identity|value' || typeof change.identity !== 'string' || !/^(?:foundation|theme)\.[A-Za-z0-9_.%~-]+:(?:light|dark|shared)$/.test(change.identity) || !isLockValue(change.value)) || new Set(target.changes.map((change: { identity: string }): string => change.identity)).size !== target.changes.length) return null
+    } else if (target.kind === 'chart') {
+      if (!isChartRelayTarget(target) || !validChartRelayIntent({ action: parsed.action, target, ...(parsed.mode !== undefined ? { mode: parsed.mode } : {}), ...(parsed.value !== undefined ? { value: parsed.value } : {}) })) return null
     } else if (!isTokenTarget(target) && !isPanelBrandingTarget(target) && registry && !validModeLinkTarget(target as ModeLinkTarget, registry)) return null
     if (!isTokenTarget(target) && target.kind === 'raw' && !validateRawSelector(target.selector).valid) return null
     if (!supportedTargetForAction(parsed.action as ThemeRelayIntent['action'], target)) return null
@@ -63,6 +66,7 @@ export function parseThemeRelayIntent(value: string, registry?: FilamentRegistry
 
 export function applyThemeRelayIntent(previous: ThemeStateCurrent, intent: ThemeRelayIntent, registry: FilamentRegistry): ThemeStateCurrent {
   if (!supportedTargetForAction(intent.action, intent.target)) throw new Error('invalid_intent')
+  if (intent.target.kind === 'chart') return applyChartRelayIntent(previous, intent)
   if (intent.target.kind === 'contrast' || intent.target.kind === 'coverage') return cloneTheme(previous)
   if (isDensityTarget(intent.target)) return applyDensityRelayIntent(previous, intent, registry)
   const theme: Ref<ThemeStateCurrent> = ref<ThemeStateCurrent>(cloneTheme(previous))

@@ -18,7 +18,7 @@ describe('relay import preview boundary', (): void => {
   it('routes verified bytes into the isolated preview and acknowledges receipt', async (): Promise<void> => {
     const store: ReturnType<typeof useThemeStore> = useThemeStore(); const model: ThemeImportUi = useThemeImport(store); const relay: ReturnType<typeof relayStub> = relayStub(); const input: Awaited<ReturnType<typeof payload>> = await payload()
     await model.receiveRelayPayload(input, relay)
-    expect(model.state.preview?.migrationPath).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(model.state.preview?.migrationPath).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     expect(store.themes).toHaveLength(1)
     expect(relay.acknowledgePayload).toHaveBeenCalledWith(input.operationId, input.digest)
     expect(relay.submitPreview).toHaveBeenCalledWith(input.operationId, expect.objectContaining({ payloadDigest: input.digest, byteLength: input.byteLength }))
@@ -103,12 +103,12 @@ describe('relay import preview boundary', (): void => {
   it('keeps a nullable lightLogo clear confirmation-ready after a valid asset value', async (): Promise<void> => {
     const store: ReturnType<typeof useThemeStore> = useThemeStore()
     store.setBrandingSetting('lightLogo', `${'a'.repeat(64)}/${'b'.repeat(40)}.png`)
-    expect(Object.keys(serializeCanonicalTheme(store.theme)).filter((key: string): boolean => !['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks'].includes(key))).toEqual([])
+    expect(Object.keys(serializeCanonicalTheme(store.theme)).filter((key: string): boolean => !['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks', 'charts'].includes(key))).toEqual([])
     const model: ThemeImportUi = useThemeImport(store); const relay: ReturnType<typeof relayStub> = relayStub()
     const rawJson: string = JSON.stringify({ action: 'apply', changes: [{ identity: 'theme.branding.lightLogo:shared', value: null }] })
     const intent: NonNullable<ReturnType<typeof parseThemeRelayIntent>> = parseThemeRelayIntent(JSON.stringify({ schemaVersion: 1, kind: 'theme-intent', action: 'apply-values', target: { kind: 'values', changes: [{ identity: 'theme.branding.lightLogo:shared', value: null }] } }), createThemeRegistry())!
     const candidate: ThemeStateCurrent = applyThemeRelayIntent(serializeCanonicalTheme(store.theme), intent, createThemeRegistry())
-    expect(Object.keys(candidate).filter((key: string): boolean => !['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks'].includes(key))).toEqual([])
+    expect(Object.keys(candidate).filter((key: string): boolean => !['schemaVersion', 'colors', 'foundations', 'overrides', 'rawOverrides', 'customCss', 'icons', 'branding', 'padding', 'modeLinks', 'borderEdges', 'uniqueElementIds', 'locks', 'charts'].includes(key))).toEqual([])
     const input: Awaited<ReturnType<typeof payload>> = await payload(rawJson, 'nullable-asset'); input.filename = 'filament-theme-lock.json'
     input.rawJson = JSON.stringify({ schemaVersion: 10, themeId: store.activeThemeId, revision: store.revision, action: 'apply', changes: [{ identity: 'theme.branding.lightLogo:shared', value: null }] })
     input.bytes = new TextEncoder().encode(input.rawJson); input.digest = await digestBytes(input.bytes); input.byteLength = input.bytes.length

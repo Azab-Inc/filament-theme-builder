@@ -4,6 +4,7 @@ import type { UsePreviewThemeOptions } from '@/models/use-preview-theme-options.
 import { createThemeRegistry } from '@/registry/theme-registry'
 import { projectPadding } from '@/utils/padding-projection'
 import { projectBorderEdges } from '@/utils/border-edge-projection'
+import { deriveChartProjection } from '@/utils/chart-projection'
 import { publishPreviewAck } from '@/utils/preview-ack-channel'
 
 const registry = createThemeRegistry()
@@ -64,6 +65,7 @@ export function usePreviewTheme({
          projection: theme.previewFoundation(activeMode.value),
           paddingProjection: projectPadding(theme.theme as unknown as import('@/models/theme.model').ThemeStateCurrent, registry),
           borderProjection: { schemaVersion: 1, mode: activeMode.value, rules: projectBorderEdges(theme.theme as unknown as import('@/models/theme.model').ThemeStateCurrent, activeMode.value) },
+          chartProjection: deriveChartProjection(theme.theme.charts, activeMode.value),
       },
       targetOrigin,
     )

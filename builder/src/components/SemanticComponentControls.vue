@@ -61,7 +61,7 @@ function resetValue(row: SemanticComponentRow): void {
   >
     <h2 id="component-controls-heading">Component controls</h2>
     <ComponentVariantEditor v-if="props.visible" :active-mode="props.activeMode ?? 'light'" />
-    <ChartAppearancePanel v-if="props.visible" :active-mode="props.activeMode ?? 'light'" :preview-frame="props.previewFrame" />
+    <ChartAppearancePanel v-if="props.visible" :active-mode="props.activeMode ?? 'light'" :preview-frame="props.previewFrame" :chart-inventory="props.chartInventory" />
     <p>Product name input · <code>.fi-fo-text-input .fi-input</code> · background color</p>
     <fieldset class="editor-control-surface gap-2">
       <legend>Global → Component → Variant → State</legend>

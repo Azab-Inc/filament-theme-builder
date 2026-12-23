@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Showcase;
 
 use App\Filament\Widgets\AppearanceBarChartWidget;
 use App\Filament\Widgets\AppearanceLineChartWidget;
+use App\Filament\Widgets\AppearancePointChartWidget;
 use App\Filament\Widgets\CommerceStatsOverviewWidget;
 use Filament\Pages\Page;
 
@@ -17,6 +18,6 @@ final class ChartAppearanceShowcase extends Page
 
     protected function getHeaderWidgets(): array
     {
-        return [AppearanceLineChartWidget::class, AppearanceBarChartWidget::class, CommerceStatsOverviewWidget::class];
+        return [AppearanceLineChartWidget::class, AppearanceBarChartWidget::class, AppearancePointChartWidget::class, CommerceStatsOverviewWidget::class];
     }
 }

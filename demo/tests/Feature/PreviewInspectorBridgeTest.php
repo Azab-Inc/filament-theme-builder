@@ -147,4 +147,23 @@ class PreviewInspectorBridgeTest extends TestCase
             ->assertSee('new Set(message.theme.padding.map(paddingIdentity)).size === message.theme.padding.length', false)
             ->assertSee('isSafePaddingRecord', false);
     }
+
+    public function test_preview_bridge_validates_and_applies_chart_renderer_projection(): void
+    {
+        $this->get('/demo/admin/login')
+            ->assertOk()
+            ->assertSee('previewChartFixtures', false)
+            ->assertSee('previewChartVariants', false)
+            ->assertSee('createPreviewChartRenderer', false)
+            ->assertSee('chartProjection', false)
+            ->assertSee('chartRenderer.isAcceptedProjection', false)
+            ->assertSee('chartRenderer.validCharts', false)
+            ->assertSee('chartRenderer.setProjection', false)
+            ->assertSee('if (chartRenderer.isManaged(root)) return;', false)
+            ->assertSee("'ftb:preview:charts'", false)
+            ->assertSee('postChartInventory', false)
+            ->assertSee('chartRenderer.sync()', false)
+            ->assertSee('[5, 6, 7, 8, 9, 10, 11]', false)
+            ->assertSee("'uniqueElementIds', 'locks', 'charts'", false);
+    }
 }

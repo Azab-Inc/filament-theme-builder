@@ -8,10 +8,13 @@ import { cloneTheme, isRecord } from '@/utils/theme-store-helpers'
 import { migrateVersionedTheme } from '@/utils/theme-import-migrations'
 import { createThemeRegistry } from '@/registry/theme-registry'
 import { normalizeModeLinkIdentities } from '@/utils/normalize-mode-links'
+import { validateChartThemeState } from '@/utils/chart-theme-validation'
 
 export function normalizeTheme(value: ThemeStateCurrent): ThemeStateCurrent {
   const normalized = cloneTheme(value)
   normalized.modeLinks = normalizeModeLinkIdentities(normalized.modeLinks ?? {})
+  const chartValidation: ReturnType<typeof validateChartThemeState> = validateChartThemeState(normalized.charts ?? {})
+  normalized.charts = chartValidation.valid ? chartValidation.value : {}
   if (!Array.isArray(normalized.rawOverrides) || !validateRawOverrides(normalized.rawOverrides).valid) normalized.rawOverrides = []
   if (!normalized.icons) normalized.icons = createDefaultIconConfiguration()
   if (!normalized.branding) normalized.branding = createDefaultPanelBrandingSettings()
@@ -39,7 +42,7 @@ export function isVersionFour(value: unknown): value is ThemeStateV4 {
 }
 
 export function isCurrentVersionFive(value: unknown): value is ThemeStateCurrent {
-  return isRecord(value) && (value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10) && Array.isArray(value.rawOverrides) && Array.isArray(value.padding)
+  return isRecord(value) && (value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8 || value.schemaVersion === 9 || value.schemaVersion === 10 || value.schemaVersion === 11) && Array.isArray(value.rawOverrides) && Array.isArray(value.padding)
 }
 
 export function isLegacyVersionThree(value: unknown): value is ThemeStateV3 {

@@ -501,7 +501,7 @@ class ThemeShareTest extends TestCase
     private function canonicalTheme(): array
     {
         return [
-            'schemaVersion' => 10,
+            'schemaVersion' => 11,
             'colors' => ['primary' => '#6366f1'],
             'foundations' => [
                 'palettes' => [
@@ -568,6 +568,7 @@ class ThemeShareTest extends TestCase
             'borderEdges' => [],
             'uniqueElementIds' => [],
             'locks' => ['version' => 1, 'entries' => []],
+            'charts' => new stdClass,
         ];
     }
 
@@ -612,5 +613,51 @@ class ThemeShareTest extends TestCase
         $this->assertSame($bytes, SharePayloadValidator::encodedLength($theme));
 
         return $theme;
+    }
+
+    public function test_share_round_trips_schema_11_chart_renderer_configuration_and_rejects_malformed_charts(): void
+    {
+        $theme = $this->canonicalTheme();
+        $theme['charts'] = [
+            'appearance-line' => [
+                'type' => 'bar',
+                'series' => (object) [
+                    '0' => [
+                        'label' => 'Native series',
+                        'light' => ['background' => '#112233', 'pointBackground' => 'rgba(17, 34, 51, 0.5)'],
+                        'dark' => ['background' => '#445566'],
+                    ],
+                ],
+            ],
+        ];
+
+        $created = $this->postJson('/api/shares', ['theme' => $theme])->assertCreated();
+        $response = $this->getJson('/api/shares/'.$created->json('publicId'))->assertOk();
+        $decoded = json_decode((string) $response->getContent(), false, 512, JSON_THROW_ON_ERROR);
+        $expected = json_decode(json_encode($theme, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+        $this->assertEquals($expected, $decoded->theme);
+
+        $invalidCharts = [
+            'unknown type' => ['appearance-line' => ['type' => 'area']],
+            'invalid color' => ['appearance-line' => ['series' => ['0' => ['light' => ['background' => 'red']]]]],
+            'unknown field' => ['appearance-line' => ['series' => ['0' => ['light' => ['unknown' => '#112233']]]]],
+            'invalid key' => ['Bad Key' => ['type' => 'line']],
+            'invalid index' => ['appearance-line' => ['series' => ['01' => ['light' => ['background' => '#112233']]]]],
+            'empty config' => ['appearance-line' => new stdClass],
+        ];
+        foreach ($invalidCharts as $label => $charts) {
+            $candidate = $this->canonicalTheme();
+            $candidate['charts'] = $charts;
+            $this->postJson('/api/shares', ['theme' => $candidate])->assertStatus(422)->assertJsonPath('error', 'invalid_theme');
+        }
+
+        $missing = $this->canonicalTheme();
+        unset($missing['charts']);
+        $this->postJson('/api/shares', ['theme' => $missing])->assertStatus(422)->assertJsonPath('error', 'invalid_theme');
+
+        $legacy = $this->canonicalTheme();
+        $legacy['schemaVersion'] = 10;
+        unset($legacy['charts']);
+        $this->postJson('/api/shares', ['theme' => $legacy])->assertCreated();
     }
 }
