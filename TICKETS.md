@@ -2786,11 +2786,14 @@ Provide deterministic showcase fixtures for every chart type and the stats spark
 
 ## FTB-075 — Export chart configuration, mode sync, and installation guidance
 
-**Status:** ready-for-agent
+**Status:** done — verified locally in commit `3231005` (not pushed); scoped Stage C 11/11 checks, independent review/re-review (two blockers repaired) and tracker synchronization pass. [Evidence](./docs/verification/ftb-075.md)
 **Blocked by:** [FTB-073](#ftb-073)
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Chart widget theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md)
 **GitHub:** [#77](https://github.com/Azab-Inc/filament-theme-builder/issues/77)
+**Index summary:** Done in local `3231005` (not pushed); versioned PHP chart config, trait, mode-sync script, guidance, CSS/PHP separation and fallback coverage; 11-check Stage C and re-review pass. [Evidence](./docs/verification/ftb-075.md)
+
+**2026-12-24 closeout:** Complete and verified locally in `3231005` (not pushed). Scoped Stage C 11/11 checks pass: 224 builder files / 1,349 tests; 245 tooling tests; registry 8 files / 87 tests; PHP 342 tests / 3,568 assertions with Pint/PHPStan; e2e/builder types; production build; lint 29 TS/9 PHP files; browser chart appearance 9, theme export 7. Independent review found two blocking findings (invalid series index validation and stale duplicate config restoration), both repaired with red→green tests and confirmed by re-review with no blocking findings; nonblocking observations were dispositioned in the evidence doc. Paid actual-client acceptance was not required and was not run. Follow-up remains [FTB-026](https://github.com/Azab-Inc/filament-theme-builder/issues/26). [Evidence](./docs/verification/ftb-075.md).
 
 ### What to build
 
@@ -2798,22 +2801,22 @@ Extend the export handoff with chart-specific outputs: the CSS already generated
 
 ### Acceptance criteria
 
-- [ ] Export emits a valid, versioned PHP config with chart keys, validated types, zero-based series indices, optional labels, and light/dark colors.
-- [ ] Export emits a documented trait or equivalent helper for `getType()` and `getData()` without overwriting unrelated widget logic.
-- [ ] The mode-sync script is generated, dependency-free, registered once per panel, idempotent, and limited to matching theme config.
-- [ ] Without the mode-sync script, export truthfully states that series colors use the light palette in both modes; it never claims live dark support.
-- [ ] Installation guidance explains config location, trait usage, key/label matching, asset registration, and that unconfigured charts/series remain unchanged.
-- [ ] CSS export and PHP export remain separate: no dataset colors or chart types in CSS; no CSS-only properties presented as PHP requirements.
-- [ ] Invalid or stale config falls back safely and reports the mismatch without applying the wrong color.
+- [x] Export emits a valid, versioned PHP config with chart keys, validated types, zero-based series indices, optional labels, and light/dark colors.
+- [x] Export emits a documented trait or equivalent helper for `getType()` and `getData()` without overwriting unrelated widget logic.
+- [x] The mode-sync script is generated, dependency-free, registered once per panel, idempotent, and limited to matching theme config.
+- [x] Without the mode-sync script, export truthfully states that series colors use the light palette in both modes; it never claims live dark support.
+- [x] Installation guidance explains config location, trait usage, key/label matching, asset registration, and that unconfigured charts/series remain unchanged.
+- [x] CSS export and PHP export remain separate: no dataset colors or chart types in CSS; no CSS-only properties presented as PHP requirements.
+- [x] Invalid or stale config falls back safely and reports the mismatch without applying the wrong color.
 
 ### Verification
 
-- [ ] Write and run focused failing PHP and unit tests for config shape, trait behavior, label mismatch, invalid type, mode sync, idempotence, and CSS/PHP separation before implementation.
-- [ ] Create and run a failing Playwright CLI test that downloads/copies each export and verifies the expected content; verify preview/export parity for a representative multi-series chart in both modes.
-- [ ] Run PHP tests, builder type-check, focused units, production build, and the focused Playwright suite on the settled change.
-- [ ] Document any limitation that remains, including third-party chart plugins and per-scale options.
+- [x] Write and run focused failing PHP and unit tests for config shape, trait behavior, label mismatch, invalid type, mode sync, idempotence, and CSS/PHP separation before implementation.
+- [x] Create and run a failing Playwright CLI test that downloads/copies each export and verifies the expected content; verify preview/export parity for a representative multi-series chart in both modes.
+- [x] Run PHP tests, builder type-check, focused units, production build, and the focused Playwright suite on the settled change.
+- [x] Document any limitation that remains, including third-party chart plugins and per-scale options.
 
-**Related:** FTB-004, FTB-022, FTB-024, FTB-026, FTB-073.
+**Related:** [FTB-004](https://github.com/Azab-Inc/filament-theme-builder/issues/4), [FTB-022](https://github.com/Azab-Inc/filament-theme-builder/issues/22), [FTB-024](https://github.com/Azab-Inc/filament-theme-builder/issues/24), [FTB-026](https://github.com/Azab-Inc/filament-theme-builder/issues/26), [FTB-073](https://github.com/Azab-Inc/filament-theme-builder/issues/75).
 
 ---
 
