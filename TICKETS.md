@@ -2751,11 +2751,14 @@ Add per-series color controls and all eight Filament chart-type variants for the
 
 ## FTB-074 — Add chart/widget variant fixtures and structured chart Inspector targets
 
-**Status:** ready-for-agent
+**Status:** done — verified locally in commit `59ebb0a` (not pushed); scoped Stage C 12/12 checks, independent review and tracker synchronization pass. [Evidence](./docs/verification/ftb-074.md)
 **Blocked by:** [FTB-073](#ftb-073)
 **Parent:** [FTB-070](#ftb-070)
 **Spec:** [Chart widget theming](./docs/superpowers/specs/2026-11-18-chart-widget-theming-design.md)
 **GitHub:** [#76](https://github.com/Azab-Inc/filament-theme-builder/issues/76)
+**Index summary:** Done in local `59ebb0a` (not pushed); deterministic all-type/sparkline fixture states, bounded demo fixture contract, structured Inspector targets/routing, 12-check Stage C and independent review pass. [Evidence](./docs/verification/ftb-074.md)
+
+**2026-12-24 closeout:** Complete and verified locally in `59ebb0a` (not pushed). Scoped Stage C 12/12 checks pass: 216 builder files / 1,330 tests; 245 tooling tests; registry 8 files / 87 tests; PHP 336 tests / 3,503 assertions with Pint/PHPStan; e2e/builder types; production build; lint 23 TS/9 PHP files; browser chart appearance 8 (including all three FTB-074 journeys), bridge inspector 14 and unique ID 7. Independent read-only review found no blocking findings; nonblocking evidence/docs/mode/timeout observations were dispositioned in the evidence doc. Paid actual-client acceptance was not required and was not run. Follow-up remains [FTB-075](https://github.com/Azab-Inc/filament-theme-builder/issues/77). [Evidence](./docs/verification/ftb-074.md).
 
 ### What to build
 
@@ -2763,19 +2766,19 @@ Provide deterministic showcase fixtures for every chart type and the stats spark
 
 ### Acceptance criteria
 
-- [ ] The showcase renders all eight chart types and stats sparklines with documented deterministic data.
-- [ ] Empty, collapsed, filtered, and polling update states are reachable without manual database changes.
-- [ ] Selecting a chart canvas exposes the structured chart targets and routes them to the matching controls; the UI states that canvas points are not individual DOM targets.
-- [ ] The demo chart-key map is explicit, bounded, and unavailable to user applications except through the documented fixture contract.
-- [ ] Fixtures do not change production dashboard data or require third-party packages.
+- [x] The showcase renders all eight chart types and stats sparklines with documented deterministic data.
+- [x] Empty, collapsed, filtered, and polling update states are reachable without manual database changes.
+- [x] Selecting a chart canvas exposes the structured chart targets and routes them to the matching controls; the UI states that canvas points are not individual DOM targets.
+- [x] The demo chart-key map is explicit, bounded, and unavailable to user applications except through the documented fixture contract.
+- [x] Fixtures do not change production dashboard data or require third-party packages.
 
 ### Verification
 
-- [ ] Add focused unit tests for chart-key mapping, target validation, and unavailable/invalid targets before implementation.
-- [ ] Create and run a failing Playwright CLI test for every chart type, sparkline, empty/collapsed/filtered states, and structured Inspector selection before implementation.
-- [ ] Run the PHP demo tests, builder type-check, focused units, production build, and the focused Playwright suite on the settled change.
+- [x] Add focused unit tests for chart-key mapping, target validation, and unavailable/invalid targets before implementation.
+- [x] Create and run a failing Playwright CLI test for every chart type, sparkline, empty/collapsed/filtered states, and structured Inspector selection before implementation.
+- [x] Run the PHP demo tests, builder type-check, focused units, production build, and the focused Playwright suite on the settled change.
 
-**Related:** FTB-015, FTB-016, FTB-033, FTB-058.
+**Related:** [FTB-015](https://github.com/Azab-Inc/filament-theme-builder/issues/15), [FTB-016](https://github.com/Azab-Inc/filament-theme-builder/issues/16), [FTB-033](https://github.com/Azab-Inc/filament-theme-builder/issues/33), [FTB-058](https://github.com/Azab-Inc/filament-theme-builder/issues/58).
 
 ---
 

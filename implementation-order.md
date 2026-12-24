@@ -1,7 +1,7 @@
 # Remaining implementation order
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-074](./TICKETS.md#ftb-074) — ready-for-agent. Recheck live status and prerequisites before starting.
+**Next local Phase 1 candidate:** [FTB-075](./TICKETS.md#ftb-075) — ready-for-agent. Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -67,6 +67,7 @@ The following are recommended in order within each dependency chain; independent
 
     **2026-12-23 closeout:** [FTB-072](https://github.com/Azab-Inc/filament-theme-builder/issues/74) is complete and closed; actual-client acceptance, independent review, Tailwind export acceptance via closed [FTB-025](https://github.com/Azab-Inc/filament-theme-builder/issues/25), and current combined Stage B 16/16/browser evidence pass. Code/verification commit [5fcb657](https://github.com/Azab-Inc/filament-theme-builder/commit/5fcb65764b4853ea813b9134bf16cbcaede777f7) over [e8eb5a8](https://github.com/Azab-Inc/filament-theme-builder/commit/e8eb5a898d4da8fe513f3b5b3859d870bf837f58); tracker commits `154fed4`/`81ecbed`. [FTB-073](https://github.com/Azab-Inc/filament-theme-builder/issues/75) is next local candidate under its own prerequisites and release gates. [Evidence](./docs/verification/ftb-072.md).
     **2026-12-23 closeout:** [FTB-073](https://github.com/Azab-Inc/filament-theme-builder/issues/75) is complete and closed locally in `d83b3b7` (not pushed); scoped Stage C 13/13 checks (214 builder files / 1,320 tests; PHP 332 tests / 3,336 assertions; production build; browser chart appearance 5, theme export 5, bridge inspector 14, unique ID 7) and independent re-review pass after repairing two blocking findings. [Evidence](./docs/verification/ftb-073.md). Remaining child order and release gates are unchanged; [FTB-074](https://github.com/Azab-Inc/filament-theme-builder/issues/76) is next under its own prerequisites.
+    **2026-12-24 closeout:** [FTB-074](https://github.com/Azab-Inc/filament-theme-builder/issues/76) is complete and closed locally in `59ebb0a` (not pushed); scoped Stage C 12/12 checks (216 builder files / 1,330 tests; 245 tooling tests; registry 8 files / 87 tests; PHP 336 tests / 3,503 assertions with Pint/PHPStan; production build; browser chart appearance 8, bridge inspector 14, unique ID 7), independent review with no blocking findings, and tracker synchronization pass. [Evidence](./docs/verification/ftb-074.md). Remaining child order and release gates are unchanged; [FTB-075](https://github.com/Azab-Inc/filament-theme-builder/issues/77) is next under its own prerequisites.
 
 ## 3. Export, sharing, and operations
 
