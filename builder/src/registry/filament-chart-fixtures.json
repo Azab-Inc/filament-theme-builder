@@ -1,12 +1,117 @@
 {
+  "contract": "ftb-demo-chart-fixtures@1",
+  "schemaVersion": 1,
   "pages": {
-    "/demo/admin": ["revenue-orders"],
-    "/demo/admin/chart-appearance-showcase": ["appearance-line", "appearance-bar", "appearance-point"]
+    "/demo/admin": [
+      "revenue-orders"
+    ],
+    "/demo/admin/chart-appearance-showcase": [
+      "appearance-line",
+      "appearance-bar",
+      "appearance-point"
+    ],
+    "/demo/admin/chart-fixtures-showcase": [
+      "fixture-line",
+      "fixture-bar",
+      "fixture-pie",
+      "fixture-doughnut",
+      "fixture-polar-area",
+      "fixture-radar",
+      "fixture-scatter",
+      "fixture-bubble"
+    ]
   },
   "charts": {
-    "revenue-orders": { "label": "Revenue and orders", "type": "line", "series": ["Revenue (cents)", "Orders"] },
-    "appearance-line": { "label": "Native fallback appearance", "type": "line", "series": ["Native series", "Explicit series"] },
-    "appearance-bar": { "label": "Native bar appearance", "type": "bar", "series": ["Native series", "Explicit series"] },
-    "appearance-point": { "label": "Point showcase", "type": "scatter", "series": ["Scatter points", "Weighted points"] }
+    "revenue-orders": {
+      "label": "Revenue and orders",
+      "type": "line",
+      "series": [
+        "Revenue (cents)",
+        "Orders"
+      ]
+    },
+    "appearance-line": {
+      "label": "Native fallback appearance",
+      "type": "line",
+      "series": [
+        "Native series",
+        "Explicit series"
+      ]
+    },
+    "appearance-bar": {
+      "label": "Native bar appearance",
+      "type": "bar",
+      "series": [
+        "Native series",
+        "Explicit series"
+      ]
+    },
+    "appearance-point": {
+      "label": "Point showcase",
+      "type": "scatter",
+      "series": [
+        "Scatter points",
+        "Weighted points"
+      ]
+    },
+    "fixture-line": {
+      "label": "Line fixture",
+      "type": "line",
+      "series": [
+        "Line value"
+      ]
+    },
+    "fixture-bar": {
+      "label": "Bar fixture",
+      "type": "bar",
+      "series": [
+        "Bar plans",
+        "Bar actuals"
+      ]
+    },
+    "fixture-pie": {
+      "label": "Pie fixture",
+      "type": "pie",
+      "series": [
+        "Pie share"
+      ]
+    },
+    "fixture-doughnut": {
+      "label": "Doughnut fixture",
+      "type": "doughnut",
+      "series": [
+        "Doughnut share"
+      ]
+    },
+    "fixture-polar-area": {
+      "label": "Polar area fixture",
+      "type": "polarArea",
+      "series": [
+        "Polar share"
+      ]
+    },
+    "fixture-radar": {
+      "label": "Radar fixture",
+      "type": "radar",
+      "series": [
+        "Radar baseline",
+        "Radar measured"
+      ]
+    },
+    "fixture-scatter": {
+      "label": "Scatter fixture",
+      "type": "scatter",
+      "series": [
+        "Scatter points"
+      ]
+    },
+    "fixture-bubble": {
+      "label": "Bubble fixture",
+      "type": "bubble",
+      "series": [
+        "Bubble cohort A",
+        "Bubble cohort B"
+      ]
+    }
   }
 }

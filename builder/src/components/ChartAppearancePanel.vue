@@ -13,6 +13,13 @@ const frame: Ref<HTMLIFrameElement | undefined> = toRef(props, 'previewFrame')
 const { types, selected, active }: ReturnType<typeof useChartPreviewTypes> = useChartPreviewTypes(frame)
 const groups: readonly string[] = ['Surface', 'Geometry', 'Axes', 'Legend', 'Tooltip', 'Sparkline']
 function controls(group: string): readonly ChartAppearanceControl[] { return CHART_APPEARANCE_CONTROLS.filter((control: ChartAppearanceControl): boolean => control.group === group) }
+function targetIds(group: string): string | undefined {
+  if (group === 'Surface') return 'chart.surface'
+  if (group === 'Axes') return 'chart.axes.x chart.axes.y'
+  if (group === 'Legend') return 'chart.legend'
+  if (group === 'Tooltip') return 'chart.tooltip'
+  return undefined
+}
 </script>
 
 <template>
@@ -23,7 +30,7 @@ function controls(group: string): readonly ChartAppearanceControl[] { return CHA
       <select id="chart-native-type" v-model="selected"><option v-for="type in types" :key="type" :value="type">{{ type }} (native preview)</option></select>
     </label>
     <p v-else role="status">{{ active ? `Native preview type: ${active}` : 'Open the dashboard preview to detect the native chart type.' }}</p>
-    <fieldset v-for="group in groups" :key="group" class="grid min-w-0 gap-3">
+    <fieldset v-for="group in groups" :key="group" class="grid min-w-0 gap-3" :data-chart-inspector-target-control="targetIds(group)" :tabindex="targetIds(group) ? -1 : undefined">
       <legend>{{ group }}</legend>
       <ChartAppearanceField v-for="control in controls(group)" :key="`${control.targetId}:${control.id}`" :control="control" :active-mode="activeMode" :chart-type="active" />
     </fieldset>

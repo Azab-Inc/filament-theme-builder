@@ -30,6 +30,7 @@ type TestSupport = {
     renderer: ReturnType<typeof createPreviewChartRenderer>
     component: TestSupport['FakeComponent']
     canvas: TestSupport['FakeChart']['canvas']
+    root: { querySelector: () => TestSupport['FakeChart']['canvas'] }
     initialData: TestSupport['FakeData']
     notify: Mock<(charts: Array<{ key: string; type: string; nativeType: string; series: Array<{ index: number; label: string; shape: string }> }>) => void>
     warn: Mock<(...args: unknown[]) => void>
@@ -107,7 +108,7 @@ function createHarness(initialType: string = 'line', fixtureData?: TestSupport['
   const renderer: ReturnType<typeof createPreviewChartRenderer> = createPreviewChartRenderer({
     document: documentStub as unknown as Document,
     window: windowStub as unknown as Window,
-    fixtures: { pages: { '/demo/admin': ['revenue-orders'] }, charts: { 'revenue-orders': { label: 'Revenue', type: 'line', series: ['Native series', 'Second series'] } } },
+    fixtures: { contract: 'ftb-demo-chart-fixtures@1', schemaVersion: 1, pages: { '/demo/admin': ['revenue-orders'] }, charts: { 'revenue-orders': { label: 'Revenue', type: 'line', series: ['Native series', 'Second series'] } } },
     variants,
     notify,
     warn,
@@ -116,6 +117,7 @@ function createHarness(initialType: string = 'line', fixtureData?: TestSupport['
     renderer,
     component,
     canvas,
+    root,
     initialData,
     notify,
     warn,
@@ -148,6 +150,28 @@ describe('preview chart renderer application', (): void => {
     harness.renderer.setProjection(projectionFor({}))
     expect(harness.chart().data.datasets[0]?.backgroundColor).toBe('#fef3c7')
     expect(harness.chart().data.datasets[1]?.backgroundColor).toBeUndefined()
+  })
+
+
+  it('projects structured chart targets for managed fixture keys and generic targets for unavailable keys', (): void => {
+    const harness: TestSupport['Harness'] = createHarness()
+    harness.renderer.sync()
+    expect(harness.renderer.targetsFor(harness.root)).toEqual([
+      { id: 'chart.surface', label: 'Chart surface (background and border)', chartKey: 'revenue-orders' },
+      { id: 'chart.axes.x', label: 'X axis (grid and text)', chartKey: 'revenue-orders' },
+      { id: 'chart.axes.y', label: 'Y axis (grid and text)', chartKey: 'revenue-orders' },
+      { id: 'chart.legend', label: 'Legend swatches', chartKey: 'revenue-orders' },
+      { id: 'chart.tooltip', label: 'Tooltip (background, text, and border)', chartKey: 'revenue-orders' },
+      { id: 'chart.series.0', label: 'Series 0: Native series', chartKey: 'revenue-orders', seriesIndex: 0 },
+      { id: 'chart.series.1', label: 'Series 1: Second series', chartKey: 'revenue-orders', seriesIndex: 1 },
+    ])
+    expect(harness.renderer.targetsFor({ unrelated: true })).toEqual([
+      { id: 'chart.surface', label: 'Chart surface (background and border)' },
+      { id: 'chart.axes.x', label: 'X axis (grid and text)' },
+      { id: 'chart.axes.y', label: 'Y axis (grid and text)' },
+      { id: 'chart.legend', label: 'Legend swatches' },
+      { id: 'chart.tooltip', label: 'Tooltip (background, text, and border)' },
+    ])
   })
 
   it('recreates incompatible type changes with Filament-compatible defaults while preserving data and safe options', (): void => {

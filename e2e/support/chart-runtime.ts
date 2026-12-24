@@ -12,6 +12,16 @@ export async function readNativeChart(frame: Frame, selector: string): Promise<R
   })
 }
 
+export async function readNativeChartLabels(frame: Frame, selector: string): Promise<unknown[]> {
+  return frame.locator(selector).first().evaluate((canvas: HTMLCanvasElement): unknown[] => {
+    const root: Element | null = canvas.closest('[x-data]')
+    const component: { getChart: () => { data: { labels?: unknown[] } } | null } | undefined = root ? (window as Window & { Alpine?: { $data: (element: Element) => { getChart: () => { data: { labels?: unknown[] } } | null } } }).Alpine?.$data(root) : undefined
+    const chart: { data: { labels?: unknown[] } } | null = component?.getChart() ?? null
+    if (!chart) throw new Error('Native Filament chart has not initialized')
+    return [...(chart.data.labels ?? [])]
+  })
+}
+
 export async function readNativeChartOption(frame: Frame, selector: string, path: readonly string[]): Promise<unknown> {
   return frame.locator(selector).first().evaluate((canvas: HTMLCanvasElement, keys: readonly string[]): unknown => {
     const root: Element | null = canvas.closest('[x-data]')

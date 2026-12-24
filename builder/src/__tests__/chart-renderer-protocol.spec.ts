@@ -29,13 +29,19 @@ const variants: TestSupport['Variants'] = {
 function bridgeRenderer(): TestSupport['BridgeRenderer'] {
   const documentStub: { querySelectorAll: () => Array<never> } = { querySelectorAll: (): Array<never> => [] }
   const windowStub: { location: { pathname: string }; parent: null; getComputedStyle: () => Record<string, string> } = { location: { pathname: '/demo/admin' }, parent: null, getComputedStyle: (): Record<string, string> => ({ fontFamily: '' }) }
-  return createPreviewChartRenderer({ document: documentStub as unknown as Document, window: windowStub as unknown as Window, fixtures: { pages: {}, charts: {} }, variants, notify: vi.fn(), warn: vi.fn() }) as {
+  return createPreviewChartRenderer({ document: documentStub as unknown as Document, window: windowStub as unknown as Window, fixtures: { contract: 'ftb-demo-chart-fixtures@1', schemaVersion: 1, pages: {}, charts: { 'revenue-orders': { label: 'Revenue', type: 'line', series: ['Native series'] } } }, variants, notify: vi.fn(), warn: vi.fn() }) as {
     isAcceptedProjection: (projection: unknown, mode: 'light' | 'dark', charts: unknown) => boolean
     validCharts: (charts: unknown) => boolean
     deriveProjection: (charts: ChartThemeState, mode: 'light' | 'dark') => unknown
     datasetShape: (data: unknown) => string
     typeCompatible: (type: string, datasets: readonly unknown[]) => boolean
   }
+}
+
+function invalidFixturesRenderer(): { sync: () => void; targetsFor: (node: unknown) => unknown[] } {
+  const documentStub: { querySelectorAll: () => Array<never> } = { querySelectorAll: (): Array<never> => [] }
+  const windowStub: { location: { pathname: string }; parent: null; getComputedStyle: () => Record<string, string> } = { location: { pathname: '/demo/admin' }, parent: null, getComputedStyle: (): Record<string, string> => ({ fontFamily: '' }) }
+  return createPreviewChartRenderer({ document: documentStub as unknown as Document, window: windowStub as unknown as Window, fixtures: { contract: 'other', schemaVersion: 1, pages: { '/demo/admin': ['revenue-orders'] }, charts: { 'revenue-orders': { label: 'Revenue', type: 'line', series: ['Native series'] } } } as unknown as Parameters<typeof createPreviewChartRenderer>[0]['fixtures'], variants, notify: vi.fn(), warn: vi.fn() }) as unknown as { sync: () => void; targetsFor: (node: unknown) => unknown[] }
 }
 
 describe('chart renderer protocol parity', (): void => {
@@ -86,5 +92,17 @@ describe('chart renderer protocol parity', (): void => {
         return { data }
       }))).toBe(chartTypeCompatibility(type, [...shapes]))
     }
+  })
+
+  it('fails closed for invalid demo fixture contracts and exposes only generic chart targets', (): void => {
+    const renderer: { sync: () => void; targetsFor: (node: unknown) => unknown[] } = invalidFixturesRenderer()
+    renderer.sync()
+    expect(renderer.targetsFor({})).toEqual([
+      { id: 'chart.surface', label: 'Chart surface (background and border)' },
+      { id: 'chart.axes.x', label: 'X axis (grid and text)' },
+      { id: 'chart.axes.y', label: 'Y axis (grid and text)' },
+      { id: 'chart.legend', label: 'Legend swatches' },
+      { id: 'chart.tooltip', label: 'Tooltip (background, text, and border)' },
+    ])
   })
 })

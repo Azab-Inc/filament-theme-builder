@@ -897,6 +897,7 @@
             return classes.length ? `.${classes.join('.')}` : undefined;
         };
         const inspectorTargetScope = (target) => {
+            if (target.closest('.fi-wi-chart-canvas-ctn')) return { kind: 'chart-surface' };
             const table = target.closest('.fi-ta');
             if (!table) return undefined;
             const headerCell = target.closest('.fi-ta-header-cell');
@@ -954,9 +955,10 @@
                 const selector = `.${classes[classes.length - 1]}`;
                 if (!surfaces.some((surface) => surface.selector === selector)) surfaces.push({ label: `Surface: ${selector}`, selector });
             }
+             const chartTargets = targetScope?.kind === 'chart-surface' && typeof chartRenderer.targetsFor === 'function' ? chartRenderer.targetsFor(target) : undefined;
              const identity = typeof target.id === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,199}$/.test(target.id) ? target.id : null;
              const matchIndex = targetSelector ? [...document.querySelectorAll(targetSelector)].indexOf(target) : -1;
-             return { candidateSelectors: uniqueSelectors, classNames: uniqueClasses, targetSelector: targetSelector ?? null, ...(matchIndex >= 0 ? { matchIndex } : {}), surfaces, ...(identity ? { targetId: identity } : {}), ...(targetScope ? { targetScope } : {}), ...(semanticBreadcrumb ? { semanticBreadcrumb } : {}) };
+             return { candidateSelectors: uniqueSelectors, classNames: uniqueClasses, targetSelector: targetSelector ?? null, ...(matchIndex >= 0 ? { matchIndex } : {}), surfaces, ...(chartTargets ? { chartTargets } : {}), ...(identity ? { targetId: identity } : {}), ...(targetScope ? { targetScope } : {}), ...(semanticBreadcrumb ? { semanticBreadcrumb } : {}) };
         };
         const ensureInspectorStyle = () => {
             let style = document.getElementById(inspectorStyleId);

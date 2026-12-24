@@ -9,11 +9,15 @@ import type { ThemeMode } from '@/models/foundations.model'
 import type { RawPropertyChange, RawPropertyReset, RawSelectorChange } from '@/components/advanced-raw-inspector.dto'
 import { validateRawSelector } from '@/utils/raw-override-validation'
 import { ICON_PACK_NAMES, RESOURCE_ICON_KEYS, ICON_PACK_PRESETS } from '@/registry/icon-registry'
-import { computed, type ComputedRef } from 'vue'
+import { computed, nextTick, type ComputedRef } from 'vue'
 import { selectorForInspectorState, type InspectorVisualState } from '@/utils/raw-inspector-state'
 import { isColorFieldValueValid } from '@/utils/color-field-validation'
 import { validateUniqueElementId } from '@/utils/unique-element-id-validation'
 import type { InspectorTargetEvidence } from '@/utils/inspector-protocol'
+import type { ChartInspectorTargetChoice } from '@/models/chart-inspector-target-choice.model'
+import type { ChartInspectorTarget } from '@/models/chart-inspector-target.model'
+import type { ChartInspectorTargetGroup } from '@/models/chart-inspector-target-group.model'
+import { chartInspectorTargetGroup, parseChartSeriesInspectorIndex, resolveChartInspectorTargetChoice } from '@/utils/chart-inspector-targets'
 import type { RegistryControl, RegistryEntry } from '@/models/theme-registry.model'
 import type { CustomCssValidationResult } from '@/models/custom-css-validation-result.model'
 
@@ -148,6 +152,24 @@ export function useBuilderActions(state: BuilderState) {
     const iframe = state.iframe.value
     if (iframe) iframe.contentWindow?.postMessage({ type: 'ftb:inspector:scope', protocolVersion: 1, selector }, new URL(iframe.src, window.location.href).origin)
   }
+  function chooseChartInspectorTarget(choice: ChartInspectorTargetChoice): void {
+    const targets: readonly ChartInspectorTarget[] | undefined = state.inspectorEvidence.value?.chartTargets
+    if (!targets?.length) return
+    const target: ChartInspectorTarget | null = resolveChartInspectorTargetChoice(targets, choice)
+    if (!target) return
+    state.selectedEditorSection.value = 'components'
+    const seriesIndex: number | undefined = parseChartSeriesInspectorIndex(target.id)
+    const group: ChartInspectorTargetGroup = chartInspectorTargetGroup(target.id)
+    void nextTick((): void => {
+      const candidates: HTMLElement[] = [...document.querySelectorAll<HTMLElement>('[data-chart-inspector-target-control]')]
+      const match: HTMLElement | undefined = group === 'series'
+        ? candidates.find((candidate: HTMLElement): boolean => candidate.dataset.chartInspectorTargetControl === `chart.series.${seriesIndex}` && candidate.dataset.chartTargetChartKey === target.chartKey)
+        : candidates.find((candidate: HTMLElement): boolean => (candidate.dataset.chartInspectorTargetControl ?? '').split(/\s+/).includes(target.id))
+      if (!match) return
+      match.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      match.focus?.({ preventScroll: true })
+    })
+  }
   function setRawSelector(change: RawSelectorChange): void { const next = (change.event.target as HTMLInputElement).value.trim(); const validation = validateRawSelector(next); state.rawSelectorError.value = validation.valid ? undefined : validation.error; if (validation.valid) state.rawSelector.value = next }
   function setRawInspectorState(mode: InspectorVisualState): void { const next = selectorForInspectorState(state.rawSelector.value, mode); if (next && validateRawSelector(next).valid) { state.rawSelectorError.value = undefined; state.rawSelector.value = next } }
   function toggleUniqueElementId(enabled: boolean): void {
@@ -169,5 +191,5 @@ export function useBuilderActions(state: BuilderState) {
   }
   function sameOverrideKey(override: ThemeOverride, scope: ThemeScope, target: { targetId: string; controlId: string } = productNameTarget): boolean { return override.targetId === target.targetId && override.controlId === target.controlId && override.scope === scope && (scope === 'global' || override.componentId === productNameContext.componentId) && (scope === 'global' || scope === 'component' || override.variantId === productNameContext.variantId) && (scope !== 'state' || override.stateId === productNameContext.stateId) }
   function sameTextOverrideKey(override: ThemeOverride, scope: ThemeScope, request: ResolveRequest): boolean { return override.targetId === request.targetId && override.controlId === request.controlId && override.scope === scope && (scope === 'global' || override.componentId === request.componentId) && (scope === 'global' || scope === 'component' || override.variantId === request.variantId) && (scope !== 'state' || override.stateId === request.stateId) && (!override.mode || override.mode === state.activeMode.value) }
-  return { chooseRawTarget, setCustomCssDraft, resetCustomCss, iconOptions, iconPreviews, productNameRows, productNameTextRows, applyBrandingChange, setBrandTypography, setCustomBrandTypography, setIconPack, setIconOverride, setProductNameValue, setProductNameTextValue, resetProductNameValue, resetProductNameTextValue, rawPropertyValue, setRawProperty, setRawProperties, resetRawProperty, resetRawProperties, resetRawOverride, setRawSelector, setRawInspectorState, toggleUniqueElementId, setUniqueElementId, iconPackNames: ICON_PACK_NAMES, resourceIconKeys: RESOURCE_ICON_KEYS }
+  return { chooseRawTarget, chooseChartInspectorTarget, setCustomCssDraft, resetCustomCss, iconOptions, iconPreviews, productNameRows, productNameTextRows, applyBrandingChange, setBrandTypography, setCustomBrandTypography, setIconPack, setIconOverride, setProductNameValue, setProductNameTextValue, resetProductNameValue, resetProductNameTextValue, rawPropertyValue, setRawProperty, setRawProperties, resetRawProperty, resetRawProperties, resetRawOverride, setRawSelector, setRawInspectorState, toggleUniqueElementId, setUniqueElementId, iconPackNames: ICON_PACK_NAMES, resourceIconKeys: RESOURCE_ICON_KEYS }
 }

@@ -11,6 +11,7 @@ import type {
   RawSelectorChange,
 } from './advanced-raw-inspector.dto'
 import type { AdvancedRawInspectorProps } from './advanced-raw-inspector.model'
+import type { ChartInspectorTargetChoice } from '@/models/chart-inspector-target-choice.model'
 import type { InspectorVisualState } from '@/utils/raw-inspector-state'
 import { selectorForInspectorState } from '@/utils/raw-inspector-state'
 import { validateUniqueElementId } from '@/utils/unique-element-id-validation'
@@ -35,7 +36,7 @@ function updateUniqueElementId(event: Event): void {
   else uniqueElementIdDraft.value = props.uniqueElementId ?? ''
 }
 
-const emit = defineEmits<{
+const emit: ReturnType<typeof defineEmits> = defineEmits<{
   'set-selector': [change: RawSelectorChange]
   'set-property': [change: RawPropertyChange]
   'reset-property': [change: RawPropertyReset]
@@ -44,6 +45,7 @@ const emit = defineEmits<{
   'reset-properties': [properties: ReadonlyArray<import('@/models/raw-overrides.model').RawVisualProperty>]
   'set-state': [state: InspectorVisualState]
   'choose-target': [selector: string]
+  'choose-chart-target': [target: ChartInspectorTargetChoice]
   'toggle-unique-element-id': [enabled: boolean]
   'set-unique-element-id': [event: Event]
 }>()
@@ -76,7 +78,7 @@ function resetProperties(properties: ReadonlyArray<import('@/models/raw-override
     data-editor-section="inspector"
   >
     <h2 id="advanced-inspector-heading">Advanced Inspector</h2>
-    <InspectorTargetControls :evidence="evidence" :selector="selector" @choose="emit('choose-target', $event)" />
+    <InspectorTargetControls :evidence="evidence" :selector="selector" @choose="emit('choose-target', $event)" @choose-chart-target="emit('choose-chart-target', $event)" />
     <fieldset v-if="uniqueElementIdAvailable" class="editor-control-surface grid gap-2">
       <legend>Unique element targeting</legend>
       <label class="flex items-center gap-2" for="unique-element-id-toggle">

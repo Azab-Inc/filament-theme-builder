@@ -14,15 +14,55 @@ export default function createPreviewChartRenderer({
     const COLOR_PATTERN = /^(?:#[\da-f]{6}(?:[\da-f]{2})?|rgba\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:0|1|0?\.\d+|1\.0+)\s*\))$/i
     const LABEL_PATTERN = /^[^<>\u0000-\u001f\u007f]{1,120}$/
     const DATASET_PROPERTIES = { background: 'backgroundColor', border: 'borderColor', pointBackground: 'pointBackgroundColor', pointBorder: 'pointBorderColor', hoverBackground: 'hoverBackgroundColor', hoverBorder: 'hoverBorderColor' }
+    const FIXTURE_CONTRACT = 'ftb-demo-chart-fixtures@1'
+    const FIXTURE_SCHEMA_VERSION = 1
+    const FIXTURE_PATH_PATTERN = /^\/demo\/admin(?:\/[a-z0-9-]+)*$/
+    const FIXTURE_CATALOG_KEYS = ['charts', 'contract', 'pages', 'schemaVersion']
+    const FIXTURE_DEFINITION_KEYS = ['label', 'series', 'type']
+    const BASE_TARGETS = [
+        { id: 'chart.surface', label: 'Chart surface (background and border)' },
+        { id: 'chart.axes.x', label: 'X axis (grid and text)' },
+        { id: 'chart.axes.y', label: 'Y axis (grid and text)' },
+        { id: 'chart.legend', label: 'Legend swatches' },
+        { id: 'chart.tooltip', label: 'Tooltip (background, text, and border)' },
+    ]
     const states = new Map()
     const wrapped = new WeakSet()
     const warned = new Set()
+    const fixturesValid = validFixtureCatalog(fixtures)
     let activeProjection = null
     let lastInventory = []
     let lastInventorySignature = ''
 
     function isRecord(value) {
         return typeof value === 'object' && value !== null && !Array.isArray(value)
+    }
+
+    function exactKeys(value, keys) {
+        const actual = Object.keys(value).sort()
+        const expected = [...keys].sort()
+        return actual.length === expected.length && actual.every((key, index) => key === expected[index])
+    }
+
+    function validFixtureCatalog(value) {
+        if (!isRecord(value) || !exactKeys(value, FIXTURE_CATALOG_KEYS)) return false
+        if (value.contract !== FIXTURE_CONTRACT || value.schemaVersion !== FIXTURE_SCHEMA_VERSION) return false
+        if (!isRecord(value.pages) || !isRecord(value.charts)) return false
+        const chartKeys = Object.keys(value.charts)
+        if (chartKeys.length === 0 || chartKeys.length > LIMITS.maxCharts) return false
+        for (const key of chartKeys) {
+            const definition = value.charts[key]
+            if (!isChartKey(key) || !isRecord(definition) || !exactKeys(definition, FIXTURE_DEFINITION_KEYS)) return false
+            if (!validLabel(definition.label) || !isType(definition.type) || !Array.isArray(definition.series)) return false
+            if (definition.series.length === 0 || definition.series.length > LIMITS.maxSeries) return false
+            if (definition.series.some((label) => !validLabel(label))) return false
+        }
+        for (const [path, keys] of Object.entries(value.pages)) {
+            if (!FIXTURE_PATH_PATTERN.test(path) || !Array.isArray(keys) || keys.length === 0 || keys.length > LIMITS.maxCharts) return false
+            if (new Set(keys).size !== keys.length) return false
+            if (keys.some((key) => !isChartKey(key) || !Object.prototype.hasOwnProperty.call(value.charts, key))) return false
+        }
+        return true
     }
 
     function isChartKey(value) {
@@ -445,8 +485,44 @@ export default function createPreviewChartRenderer({
         }
     }
 
+    function baseTargets(chartKey) {
+        return BASE_TARGETS.map((target) => chartKey ? { ...target, chartKey } : { ...target })
+    }
+
+    function seriesTargetLabel(index, rawLabel) {
+        const label = safeLabel(rawLabel)
+        if (!label) return `Series ${index}`
+        const candidate = `Series ${index}: ${label}`
+        return validLabel(candidate) ? candidate : `Series ${index}`
+    }
+
+    function targetsFor(node) {
+        let matched = null
+        if (node && typeof node === 'object') {
+            for (const state of states.values()) {
+                if (state.root === node || (typeof state.root.contains === 'function' && state.root.contains(node))) { matched = state; break }
+            }
+        }
+        const chartKey = matched && isChartKey(matched.key) ? matched.key : undefined
+        const targets = baseTargets(chartKey)
+        if (!chartKey) return targets
+        const datasets = Array.isArray(matched.chart?.data?.datasets) ? matched.chart.data.datasets.slice(0, LIMITS.maxSeries) : []
+        for (const [index, dataset] of datasets.entries()) {
+            if (targets.length >= BASE_TARGETS.length + LIMITS.maxSeries) break
+            targets.push({ id: `chart.series.${index}`, label: seriesTargetLabel(index, dataset?.label), chartKey, seriesIndex: index })
+        }
+        return targets
+    }
+
     function sync() {
-        const pageKeys = Array.isArray(fixtures.pages?.[window.location.pathname]) ? fixtures.pages[window.location.pathname].slice(0, LIMITS.maxCharts) : []
+        if (!fixturesValid) {
+            warnOnce('fixtures', 'Invalid demo chart fixture contract; chart keys are unavailable.')
+            updateInventory([])
+            for (const root of [...states.keys()]) states.delete(root)
+            return
+        }
+        const pathname = typeof window?.location?.pathname === 'string' ? window.location.pathname : ''
+        const pageKeys = FIXTURE_PATH_PATTERN.test(pathname) && Array.isArray(fixtures.pages?.[pathname]) ? fixtures.pages[pathname].slice(0, LIMITS.maxCharts) : []
         const roots = [...document.querySelectorAll('.fi-wi-chart .fi-wi-chart-canvas-ctn[x-data]')].slice(0, pageKeys.length)
         const activeRoots = new Set()
         roots.forEach((root, index) => {
@@ -534,6 +610,7 @@ export default function createPreviewChartRenderer({
     return {
         sync,
         setProjection,
+        targetsFor,
         isManaged: (root) => states.has(root),
         inventory: () => lastInventory,
         isAcceptedProjection,

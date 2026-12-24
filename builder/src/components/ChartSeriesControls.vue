@@ -15,7 +15,7 @@ function fields(): readonly ChartSeriesColorFieldId[] {
   <fieldset class="grid min-w-0 gap-2">
     <legend>Series palette</legend>
     <p v-if="chart.series.length === 0" role="status">No datasets were discovered for {{ chart.key }}.</p>
-    <fieldset v-for="series in chart.series" :key="series.index" class="grid min-w-0 gap-1" :data-chart-series-index="series.index">
+    <fieldset v-for="series in chart.series" :key="series.index" class="grid min-w-0 gap-1" :data-chart-series-index="series.index" :data-chart-inspector-target-control="`chart.series.${series.index}`" :data-chart-target-chart-key="chart.key" tabindex="-1">
       <legend>Series {{ series.index }}: {{ series.label || 'Unlabelled' }}</legend>
       <p>Label guard: {{ series.label || 'none' }} · dataset shape: {{ series.shape }}</p>
       <ChartSeriesColorField v-for="field in fields()" :key="field" :chart-key="chart.key" :series="series" :field="field" :active-mode="activeMode" />

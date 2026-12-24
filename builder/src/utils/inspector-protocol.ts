@@ -8,6 +8,7 @@ import type { InspectorTargetEvidence } from '@/models/inspector-target-evidence
 import type { PreviewThemeRejection } from '@/models/preview-theme-rejection.model'
 import { findEditableSameTargetMatch, findPreferredRegistryEntry, findSameTargetRegistryMatches, isEditableInspectorTarget } from '@/utils/inspector-target-matching'
 import { isInspectorTargetScope } from '@/utils/inspector-target-scope-validation'
+import { validateChartInspectorTargets } from '@/utils/chart-inspector-targets'
 import { validateRawSelector } from '@/utils/raw-override-validation'
 
 export type { InspectorCommand } from '@/models/inspector-command.model'
@@ -24,7 +25,7 @@ const selectorPattern: RegExp = new RegExp(`^(?:${selectorPartPattern}(?:\\s+${s
 const classPattern = /^fi-[A-Za-z0-9_-]+$/
 const targetIdPattern = /^[A-Za-z][A-Za-z0-9_.-]{0,199}$/
 const breadcrumbPattern = /^[^<>]{1,200}$/
-const allowedTargetKeys = ['candidateSelectors', 'classNames', 'targetId', 'targetSelector', 'matchIndex', 'semanticBreadcrumb', 'componentId', 'variantId', 'stateId', 'targetScope', 'surfaces'] as const
+const allowedTargetKeys: readonly string[] = ['candidateSelectors', 'classNames', 'targetId', 'targetSelector', 'matchIndex', 'semanticBreadcrumb', 'componentId', 'variantId', 'stateId', 'targetScope', 'surfaces', 'chartTargets']
 
 export function isInspectorCommand(value: unknown): value is InspectorCommand {
   if (!isRecord(value) || value.protocolVersion !== INSPECTOR_PROTOCOL_VERSION) return false
@@ -63,6 +64,9 @@ export function isInspectorTargetEvidence(value: unknown): value is InspectorTar
     if (value[key] !== undefined && (typeof value[key] !== 'string' || !classPattern.test(value[key]))) return false
   }
   if (value.targetScope !== undefined && !isInspectorTargetScope(value.targetScope)) return false
+  const chartScope: boolean = isRecord(value.targetScope) && value.targetScope.kind === 'chart-surface'
+  if (value.chartTargets !== undefined && (!chartScope || validateChartInspectorTargets(value.chartTargets) === null)) return false
+  if (chartScope && validateChartInspectorTargets(value.chartTargets) === null) return false
   if (value.surfaces !== undefined && (!Array.isArray(value.surfaces) || value.surfaces.length > 8 || value.surfaces.some((surface) => !isRecord(surface) || Object.keys(surface).length !== 2 || typeof surface.label !== 'string' || !breadcrumbPattern.test(surface.label) || typeof surface.selector !== 'string' || !selectorPattern.test(surface.selector)))) return false
   return value.semanticBreadcrumb === undefined || (typeof value.semanticBreadcrumb === 'string' && breadcrumbPattern.test(value.semanticBreadcrumb))
 }

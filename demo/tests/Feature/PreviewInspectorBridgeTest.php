@@ -154,6 +154,7 @@ class PreviewInspectorBridgeTest extends TestCase
             ->assertOk()
             ->assertSee('previewChartFixtures', false)
             ->assertSee('previewChartVariants', false)
+            ->assertSee('ftb-demo-chart-fixtures@1', false)
             ->assertSee('createPreviewChartRenderer', false)
             ->assertSee('chartProjection', false)
             ->assertSee('chartRenderer.isAcceptedProjection', false)
@@ -163,7 +164,19 @@ class PreviewInspectorBridgeTest extends TestCase
             ->assertSee("'ftb:preview:charts'", false)
             ->assertSee('postChartInventory', false)
             ->assertSee('chartRenderer.sync()', false)
+            ->assertSee('chartRenderer.targetsFor(target)', false)
             ->assertSee('[5, 6, 7, 8, 9, 10, 11]', false)
             ->assertSee("'uniqueElementIds', 'locks', 'charts'", false);
+    }
+
+    public function test_preview_bridge_emits_bounded_structured_chart_targets_for_canvas_surfaces(): void
+    {
+        $this->get('/demo/admin/login')
+            ->assertOk()
+            ->assertSee("target.closest('.fi-wi-chart-canvas-ctn')", false)
+            ->assertSee("return { kind: 'chart-surface' }", false)
+            ->assertSee('chartTargets', false)
+            ->assertSee('targetScope?.kind === \'chart-surface\'', false)
+            ->assertDontSee('querySelectorAll(\'.ftb-chart-point', false);
     }
 }
