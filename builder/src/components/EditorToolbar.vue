@@ -11,6 +11,7 @@ import ToolbarIcon from '@/components/ToolbarIcon.vue'
 import ToolbarModeToggle from '@/components/ToolbarModeToggle.vue'
 import EditorHistoryControls from '@/components/EditorHistoryControls.vue'
 import ThemeExportOptionsControls from '@/components/ThemeExportOptionsControls.vue'
+import ChartExportControls from '@/components/ChartExportControls.vue'
 import type { ThemeExportOptions } from '@/models/theme-export-options.model'
 import { useThemeRelayImportHandoff } from '@/composables/use-theme-relay-import-handoff'
 import type { LocalThemeRecord } from '@/models/local-theme.model'
@@ -45,6 +46,14 @@ const emit: ReturnType<typeof defineEmits> = defineEmits<{
   exportIconPhp: []
   exportBrandingJson: []
   exportBrandingPhp: []
+  copyChartConfig: []
+  exportChartConfig: []
+  copyChartTrait: []
+  exportChartTrait: []
+  copyChartModeSync: []
+  exportChartModeSync: []
+  copyChartGuidance: []
+  exportChartGuidance: []
   undo: []
   redo: []
   toggleInspector: []
@@ -152,6 +161,16 @@ function replayTour(event: MouseEvent): void {
             <button type="button" aria-label="Copy PanelProvider branding config" @click="emit('copyBrandingPhp')">Copy branding PHP</button>
             <button type="button" aria-label="Export PanelProvider branding config" @click="emit('exportBrandingPhp')">Download branding PHP</button>
           </div>
+          <ChartExportControls
+            @copy-chart-config="emit('copyChartConfig')"
+            @export-chart-config="emit('exportChartConfig')"
+            @copy-chart-trait="emit('copyChartTrait')"
+            @export-chart-trait="emit('exportChartTrait')"
+            @copy-chart-mode-sync="emit('copyChartModeSync')"
+            @export-chart-mode-sync="emit('exportChartModeSync')"
+            @copy-chart-guidance="emit('copyChartGuidance')"
+            @export-chart-guidance="emit('exportChartGuidance')"
+          />
         </ToolbarMenu
         ><button
           type="button"

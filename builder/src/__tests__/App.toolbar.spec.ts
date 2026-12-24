@@ -23,9 +23,11 @@ describe('App toolbar', (): void => {
     })
 
     const actionNames: string[] = [
-      'Save theme', 'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
+      'Save theme',       'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
       'Export PanelProvider icon config', 'Export panel branding JSON', 'Copy PanelProvider branding config',
-      'Export PanelProvider branding config', 'Undo', 'Redo', 'Inspector',
+      'Export PanelProvider branding config', 'Copy chart PHP config', 'Download chart PHP config',
+      'Copy chart trait', 'Download chart trait', 'Copy chart mode-sync script', 'Download chart mode-sync script',
+      'Copy chart installation guidance', 'Download chart installation guidance', 'Undo', 'Redo', 'Inspector',
       'Restore legacy customization', 'Download archived legacy JSON',
     ]
     for (const name of actionNames) {
@@ -49,6 +51,14 @@ describe('App toolbar', (): void => {
         exportBrandingJson: 'Export panel branding JSON',
          exportBrandingPhp: 'Export PanelProvider branding config',
          copyBrandingPhp: 'Copy PanelProvider branding config',
+        copyChartConfig: 'Copy chart PHP config',
+        exportChartConfig: 'Download chart PHP config',
+        copyChartTrait: 'Copy chart trait',
+        exportChartTrait: 'Download chart trait',
+        copyChartModeSync: 'Copy chart mode-sync script',
+        exportChartModeSync: 'Download chart mode-sync script',
+        copyChartGuidance: 'Copy chart installation guidance',
+        exportChartGuidance: 'Download chart installation guidance',
         undo: 'Undo',
         redo: 'Redo',
         toggleInspector: 'Inspector',
@@ -87,6 +97,7 @@ describe('App toolbar', (): void => {
       'Theme',
       'Icons',
       'Branding',
+      'Charts',
     ])
     const trigger: ReturnType<VueWrapper['get']> = wrapper.get('[aria-label="Choose Primary color from Tailwind palette"]')
     expect(trigger.classes()).toContain('color-field__trigger--compact')

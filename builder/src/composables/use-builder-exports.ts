@@ -4,20 +4,20 @@ import { exportIconConfigurationPhp } from '@/utils/icon-export'
 import { exportPanelBrandingJson, exportPanelProviderBrandingPhp } from '@/utils/panel-branding-export'
 import { exportThemeCss } from '@/utils/theme-css-export'
 import { downloadFile } from '@/utils/file-download'
+import { useExportClipboard } from './use-export-clipboard'
+import { useChartExports } from './use-chart-exports'
 
 export function useBuilderExports(state: BuilderState) {
+  const clipboard: ReturnType<typeof useExportClipboard> = useExportClipboard()
+  const chartExports: ReturnType<typeof useChartExports> = useChartExports(state)
   function exportCanonicalJson(): void { downloadFile('filament-theme.json', JSON.stringify(serializeCanonicalTheme(state.theme.theme), null, 2), 'application/json') }
   function exportIconPhp(): void { downloadFile('filament-panel-icon-config.php', exportIconConfigurationPhp(state.theme.theme.icons), 'text/plain') }
   function exportBrandingJson(): void { downloadFile('filament-panel-branding.json', exportPanelBrandingJson(state.theme.theme.branding), 'application/json') }
   function brandingPhp(): string { return exportPanelProviderBrandingPhp(state.theme.theme.branding) }
   function exportBrandingPhp(): void { downloadFile('filament-panel-branding.php', brandingPhp(), 'text/plain') }
   async function copyBrandingPhp(): Promise<void> {
-    const status: string = 'PanelProvider branding config copied to clipboard.'
     const output: string = brandingPhp()
-    try { await navigator.clipboard.writeText(output); state.exportStatus.value = status } catch {
-      const textarea: HTMLTextAreaElement = document.createElement('textarea'); textarea.value = output; textarea.setAttribute('readonly', ''); textarea.style.position = 'fixed'; textarea.style.opacity = '0'; document.body.append(textarea); textarea.select()
-      state.exportStatus.value = document.execCommand('copy') ? status : 'Copy failed; use Export branding PHP instead.'; textarea.remove()
-    }
+    state.exportStatus.value = await clipboard.copy(output) ? 'PanelProvider branding config copied to clipboard.' : 'Copy failed; use Export branding PHP instead.'
   }
   function cssLabel(): string { return state.exportSyntax.value === 'tailwind' ? 'Tailwind CSS' : 'Vanilla CSS' }
   function stylesheet(): ReturnType<typeof exportThemeCss> { return exportThemeCss(serializeCanonicalTheme(state.theme.theme), { syntax: state.exportSyntax.value, strategy: state.exportStrategy.value }) }
@@ -32,10 +32,7 @@ export function useBuilderExports(state: BuilderState) {
     try { result = stylesheet() } catch (error) { state.exportStatus.value = errorMessage(error); return }
     const status: string = issues(result).length ? `${cssLabel()} copied with warnings/errors: ${issues(result).join('; ')}` : `${cssLabel()} copied to clipboard.`
     if (!result.css) { state.exportStatus.value = `${cssLabel()} export failed: ${issues(result).join('; ')}`; return }
-    try { await navigator.clipboard.writeText(result.css); state.exportStatus.value = status } catch {
-      const textarea = document.createElement('textarea'); textarea.value = result.css; textarea.setAttribute('readonly', ''); textarea.style.position = 'fixed'; textarea.style.opacity = '0'; document.body.append(textarea); textarea.select()
-      state.exportStatus.value = document.execCommand('copy') ? status : 'Copy failed; use Download CSS instead.'; textarea.remove()
-    }
+    state.exportStatus.value = await clipboard.copy(result.css) ? status : 'Copy failed; use Download CSS instead.'
   }
-  return { exportCanonicalJson, exportIconPhp, exportBrandingJson, exportBrandingPhp, copyBrandingPhp, exportVanillaThemeCss, copyVanillaThemeCss }
+  return { ...chartExports, exportCanonicalJson, exportIconPhp, exportBrandingJson, exportBrandingPhp, copyBrandingPhp, exportVanillaThemeCss, copyVanillaThemeCss }
 }
