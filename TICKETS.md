@@ -1282,8 +1282,10 @@ Provide Tailwind @apply as an alternative export syntax while keeping vanilla CS
 
 ## FTB-026 — Deliver complete export and installation guidance
 
-**Status:** ready-for-agent  
+**Status:** done — verified locally in commit `ae46cb8` (not pushed); scoped Stage C 11/11 checks, independent review with no blocking findings, actual Luna MCP acceptance and tracker synchronization pass. [Evidence](./docs/verification/ftb-026.md)
 **Blocked by:** [FTB-018](#ftb-018), [FTB-024](#ftb-024), [FTB-025](#ftb-025)
+**GitHub:** [#26](https://github.com/Azab-Inc/filament-theme-builder/issues/26)
+**Index summary:** Done in local `ae46cb8` (not pushed); Handoff dialog with snippet/complete-example/adaptive guidance, bounded MCP parity, clean-reference install, actual-client acceptance, 11-check Stage C and review pass. [Evidence](./docs/verification/ftb-026.md)
 
 ### What to build
 
@@ -1291,14 +1293,16 @@ Make export a complete handoff from the visual builder into a user's real Filame
 
 ### Acceptance criteria
 
-- [ ] Copy and download flows work for both CSS syntaxes and both export strategies.
-- [ ] The user can copy only the relevant PanelProvider method calls.
-- [ ] The user can optionally view/copy a complete example AdminPanelProvider.
-- [ ] Snippet mode is presented as the safer default for existing projects.
-- [ ] Installation guidance adapts to the selected export/runtime features.
-- [ ] Custom font-family guidance explains that the font must be loaded by the user's application.
-- [ ] Export does not imply that users should overwrite unrelated provider configuration.
-- [ ] A clean reference Filament project can follow the instructions successfully.
+- [x] Copy and download flows work for both CSS syntaxes and both export strategies.
+- [x] The user can copy only the relevant PanelProvider method calls.
+- [x] The user can optionally view/copy a complete example AdminPanelProvider.
+- [x] Snippet mode is presented as the safer default for existing projects.
+- [x] Installation guidance adapts to the selected export/runtime features.
+- [x] Custom font-family guidance explains that the font must be loaded by the user's application.
+- [x] Export does not imply that users should overwrite unrelated provider configuration.
+- [x] A clean reference Filament project can follow the instructions successfully.
+
+**Completion evidence (2026-12-25):** complete export/installation handoff delivered in local `ae46cb8` (not pushed), satisfying the [production-ready PanelProvider export](#production-panel-provider-export) shared handoff contract for FTB-026's scope while other visual configuration slices retain it. Scoped Stage C 11/11 checks pass: 231 builder files / 1,380 tests; 246 tooling tests; registry 8 files / 87 tests; PHP 348 tests / 3,703 assertions with Pint/PHPStan; builder/E2E type-checks and production build; lint and wiring; browser theme export 11 tests and AI harness 22 tests. Independent review found no blocking defects and nonblocking evidence gaps were dispositioned in the evidence doc. Authorized Luna 5.6 actual-client run passed 1/1 (`$0.01080066` reported) reading all four handoff formats through paired MCP with unchanged draft; one earlier test-telemetry failure is retained separately. MCP applicability: existing `local_theme_export` JSON/CSS domain-read plus new bounded read-only PHP/guidance formats share the UI generators; no MCP mutation added; custom CSS MCP refusal remains. Hosted/Phase 2/release gates remain separate. [Evidence](./docs/verification/ftb-026.md).
 
 ---
 
