@@ -13,7 +13,8 @@ test('toolbar keeps one primary action, a compact color trigger, and grouped exp
 
   await toolbar.getByLabel('Export actions', { exact: true }).click()
   const menu: Locator = page.locator('details').filter({ has: page.getByLabel('Export actions', { exact: true }) })
-  await expect(menu.locator('.toolbar-menu__group-label')).toHaveText(['Theme', 'Icons', 'Branding', 'Charts'])
+  await expect(menu.locator('.toolbar-menu__group-label')).toHaveText(['Handoff', 'Theme', 'Icons', 'Branding', 'Charts'])
+  await expect(menu.getByRole('button', { name: 'Open export handoff' })).toBeVisible()
   await expect(menu.getByRole('button', { name: 'Export theme JSON' })).toBeVisible()
   await expect(menu.getByText('Download branding PHP')).toBeVisible()
   await expect(menu.getByRole('button', { name: 'Download chart PHP config' })).toBeVisible()

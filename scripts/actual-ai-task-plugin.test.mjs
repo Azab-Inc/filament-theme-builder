@@ -13,6 +13,18 @@ test('records bounded CSS export receipts from actual MCP results and query opti
   assert.equal(JSON.stringify(result).includes(css), false)
 })
 
+test('records bounded handoff export receipts without source or secrets', () => {
+  const php = '<?php\n// generated snippet'
+  const snippet = parseActualAiToolResult({ result: { json: JSON.stringify({ schemaVersion: 11, export: { themeId: 'theme-1', output: 'snippet', filename: 'filament-panel-provider-snippet.php', php, unrelatedSecret: 'not-for-evidence' } }) } })
+  assert.deepEqual(snippet.handoffExportRead, { themeId: 'theme-1', output: 'snippet', filename: 'filament-panel-provider-snippet.php', textBytes: Buffer.byteLength(php), textSha256: createHash('sha256').update(php).digest('hex') })
+  const guidance = 'Generated guidance with secret-looking content must not be retained.'
+  const read = parseActualAiToolResult({ result: { json: JSON.stringify({ schemaVersion: 11, export: { themeId: 'theme-1', output: 'guidance', filename: 'filament-theme-installation-guidance.txt', syntax: 'tailwind', strategy: 'fully-explicit', guidance } }) } })
+  assert.deepEqual(read.handoffExportRead, { themeId: 'theme-1', output: 'guidance', filename: 'filament-theme-installation-guidance.txt', syntax: 'tailwind', strategy: 'fully-explicit', textBytes: Buffer.byteLength(guidance), textSha256: createHash('sha256').update(guidance).digest('hex') })
+  assert.equal(JSON.stringify(read).includes(guidance), false)
+  assert.equal(JSON.stringify(snippet).includes('not-for-evidence'), false)
+  assert.deepEqual(safeToolArgs({ theme_id: 'theme-1', format: 'installation-guidance', syntax: 'tailwind', strategy: 'fully-explicit' }), { theme_id: 'theme-1', format: 'installation-guidance', syntax: 'tailwind', strategy: 'fully-explicit' })
+})
+
 test('records observed chart numeric and keyword reads without coercion or unbounded strings', () => {
   const target = { kind: 'semantic', targetId: 'dashboard.chart', controlId: 'line-tension', scope: 'global' }
   for (const effective of [0, 0.25, 0.75, 'none', 'start', false]) {

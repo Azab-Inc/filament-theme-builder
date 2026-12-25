@@ -10,10 +10,10 @@ const resourceAliases: Record<ResourceIconKey, string> = {
 }
 
 export function exportIconConfigurationPhp(configuration: IconPackConfiguration): string {
-  const lines = RESOURCE_ICON_KEYS.map((key) => `    '${resourceAliases[key]}' => '${resolveResourceIcon(configuration, key)}',`)
-  return [
-    '->icons([',
-    ...lines,
-    '])',
-  ].join('\n')
+  return panelProviderIconCallLines(configuration).join('\n')
+}
+
+export function panelProviderIconCallLines(configuration: IconPackConfiguration): string[] {
+  const lines: string[] = RESOURCE_ICON_KEYS.map((key: ResourceIconKey): string => `    '${resourceAliases[key]}' => '${resolveResourceIcon(configuration, key)}',`)
+  return ['->icons([', ...lines, '])']
 }

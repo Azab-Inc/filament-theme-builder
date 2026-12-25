@@ -1,0 +1,105 @@
+{
+  "status": "passed",
+  "scenario": "FTB-026 paired MCP export handoff read-only acceptance",
+  "testedBaseRevision": "f941708104e83866618fc04fd740bc5bdbe9c058",
+  "testedWorkingIdentity": "7989448fb1b30e3234f0823e90452326aa121d58e48fd07e5ac1b0b7d09a12cf",
+  "privateEvidence": ".git/ftb-026-client-MZOVYG/",
+  "evidence": {
+    "modelPolicy": "opencode-go/gpt-5.6-luna (Luna 5.6); maxAttempts 1; single-attempt authorization; no automatic fallback; permanent spend cap unavailable",
+    "session": {
+      "sessionIds": [
+        "ses_d523b90a3ffeEgdQK6xHZijYVW"
+      ],
+      "models": [
+        "opencode-go/gpt-5.6-luna"
+      ],
+      "assistantMessages": 14,
+      "inputTokens": 42,
+      "outputTokens": 1056,
+      "reportedCostUsd": 0.01080066,
+      "toolCalls": 13,
+      "toolNames": [
+        "filament-theme-builder_local_theme_pair",
+        "filament-theme-builder_local_theme_export",
+        "filament-theme-builder_local_theme_operation_status"
+      ],
+      "complete": true
+    },
+    "operations": [
+      {
+        "operationId": "ff01686904ce5266658d00cdbfe9ca225896daa8dd9ab1dd42d4bd15628f34a7",
+        "themeId": "theme-1798211617658",
+        "output": "snippet",
+        "filename": "filament-panel-provider-snippet.php",
+        "textBytes": 1148,
+        "textSha256": "a1e6be7dcf9b0c8e1658bc37a70bbcf39d06da1c3a12e92170ade2e43ce17f25"
+      },
+      {
+        "operationId": "da739626b463b93b0daa0a6d28b5a19edbe04b25efe2abb9dc2f875d8a1e5399",
+        "themeId": "theme-1798211617658",
+        "output": "complete-example",
+        "filename": "filament-admin-panel-provider-example.php",
+        "textBytes": 2742,
+        "textSha256": "0f06d9ce073a78c6dc036a1e952ed09b157f2d9a69a36db3c8f5acfec7d979c1"
+      },
+      {
+        "operationId": "7b64df9ff11070891855c0054756dac40d7ebcfb54e4c1f5236252f29b2f4ae9",
+        "themeId": "theme-1798211617658",
+        "output": "guidance",
+        "filename": "filament-theme-installation-guidance.txt",
+        "syntax": "vanilla",
+        "strategy": "minimal",
+        "textBytes": 2496,
+        "textSha256": "be914ebd4b67f36c8e12a01477499b8c5a0f7d2c25bf390796cb2b728e0a78f8"
+      },
+      {
+        "operationId": "d4ea851c03d13e15564f66472d052bb536802470aa3d091da56bde5de47464bd",
+        "themeId": "theme-1798211617658",
+        "output": "guidance",
+        "filename": "filament-theme-installation-guidance.txt",
+        "syntax": "tailwind",
+        "strategy": "fully-explicit",
+        "textBytes": 2423,
+        "textSha256": "4c72b28fdde4db2157aa7fd7a4e2e757e5d7aeacc82cd9b880db546b4b5f7851"
+      }
+    ],
+    "browserSourceKeys": [
+      "snippet",
+      "complete-example",
+      "guidance:vanilla:minimal",
+      "guidance:tailwind:fully-explicit"
+    ],
+    "draftUnchangedBeforeAfter": true,
+    "mutationToolCalls": 0,
+    "importPreviewToolCalls": 0,
+    "tokenOperationToolCalls": 0,
+    "modelPolicyRecords": [
+      {
+        "outcome": "started",
+        "replayAllowed": false,
+        "attempt": 1,
+        "requestedModel": "opencode-go/gpt-5.6-luna",
+        "catalogModel": "opencode-go/gpt-5.6-luna",
+        "observedModel": "unknown",
+        "failure": "unknown",
+        "sideEffect": false
+      },
+      {
+        "outcome": "passed",
+        "replayAllowed": false,
+        "attempt": 1,
+        "requestedModel": "opencode-go/gpt-5.6-luna",
+        "catalogModel": "opencode-go/gpt-5.6-luna",
+        "observedModel": "unknown",
+        "failure": "none",
+        "sideEffect": false
+      }
+    ]
+  },
+  "authorization": {
+    "firstAttempt": "Failed only on a test-side telemetry assertion after all four browser outputs were produced and approved; no mutation occurred.",
+    "retryAuthorization": "User authorized up to 3 retries; one passing attempt used.",
+    "exit": 0
+  },
+  "receiptCount": 4
+}

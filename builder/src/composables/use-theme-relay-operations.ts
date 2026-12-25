@@ -12,7 +12,10 @@ import { parseThemeRelayIntent } from '@/utils/theme-relay-intent'
 import { readThemeRelayTarget } from '@/utils/theme-relay-read'
 import { buildThemeRelayDiscovery } from '@/utils/theme-relay-discovery'
 import { parseThemeCssExportRequest } from '@/utils/theme-export-options-validation'
+import { parseThemeHandoffExportRequest } from '@/utils/theme-handoff-export-validation'
 import { useThemeCssExportRead } from '@/composables/use-theme-css-export-read'
+import { useThemeHandoffExportRead } from '@/composables/use-theme-handoff-export-read'
+import type { ThemeHandoffExportRequest } from '@/models/theme-handoff-export-request.model'
 
 type ThemeStore = ReturnType<typeof useThemeStore>
 type ImportHandoff = (payload: BrowserPayload, relay: BrowserRelay) => Promise<void>
@@ -54,6 +57,8 @@ async function publishExport(notice: OperationNoticeDto, relay: BrowserRelay, st
     const cssOptions: ReturnType<typeof parseThemeCssExportRequest> = payload.filename === 'filament-theme-intent.json' ? parseThemeCssExportRequest(payload.rawJson) : null
     // Return the promise so a CSS read failure cannot fall through to canonical JSON.
     if (cssOptions) return useThemeCssExportRead(payload, notice, relay, store, cssOptions)
+    const handoffRequest: ThemeHandoffExportRequest | null = payload.filename === 'filament-theme-intent.json' ? parseThemeHandoffExportRequest(payload.rawJson) : null
+    if (handoffRequest) return useThemeHandoffExportRead(payload, notice, relay, store, handoffRequest)
     if (payload.filename === 'filament-theme-intent.json' && payload.rawJson === '{"schemaVersion":1,"kind":"theme-discovery"}') {
       await relay.acknowledgePayload(payload.operationId, payload.digest)
       await relay.publishExportResult(notice.operationId, JSON.stringify({ schemaVersion: 11, discovery: buildThemeRelayDiscovery(createThemeRegistry()) }))

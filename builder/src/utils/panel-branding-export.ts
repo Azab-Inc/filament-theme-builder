@@ -10,17 +10,19 @@ export function exportPanelProviderBrandingPhp(settings: PanelBrandingSettings):
     '',
     '// Installation: copy referenced files into public/images/branding/ using the paths below.',
     '// Load the selected font through your application\'s own font pipeline before using this snippet.',
+    ...panelBrandingFontCommentLines(settings),
+    ...panelBrandingProviderCalls(settings),
   ]
+  return `${lines.join('\n')}\n`
+}
+
+export function panelBrandingProviderCalls(settings: PanelBrandingSettings): string[] {
+  const lines: string[] = []
   if (settings.explicitSettings.includes('appName')) lines.push(`->brandName(${phpString(settings.appName)})`)
   if (settings.explicitSettings.includes('lightLogo')) lines.push(`->brandLogo(${assetExpression(settings.lightLogo)})`)
   if (settings.explicitSettings.includes('darkLogo')) lines.push(`->darkModeBrandLogo(${assetExpression(settings.darkLogo)})`)
   if (settings.explicitSettings.includes('logoHeight')) lines.push(`->brandLogoHeight(${phpString(settings.logoHeight)})`)
   if (settings.explicitSettings.includes('favicon')) lines.push(`->favicon(${assetExpression(settings.favicon)})`)
-  if (settings.explicitSettings.includes('brandTypography') && settings.brandTypography.kind !== 'system') {
-    const fontUrl: string = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(settings.brandTypography.family).replace(/%20/g, '+')}&display=swap`
-    lines.push(`// Load this stylesheet before rendering the Filament panel: ${fontUrl}`)
-    lines.push(`// Then apply '${phpComment(settings.brandTypography.family)}' to the panel body in your application CSS.`)
-  }
   if (settings.explicitSettings.includes('contentWidth')) lines.push(`->maxContentWidth(Width::${widthEnum(settings.contentWidth)})`)
   if (settings.explicitSettings.includes('sidebar')) {
     lines.push(`->sidebarCollapsibleOnDesktop(${settings.sidebar === 'collapsible' ? 'true' : 'false'})`)
@@ -28,7 +30,22 @@ export function exportPanelProviderBrandingPhp(settings: PanelBrandingSettings):
   }
   if (settings.explicitSettings.includes('topNavigation') && settings.topNavigation !== null) lines.push(`->topNavigation(${settings.topNavigation ? 'true' : 'false'})`)
   if (settings.explicitSettings.includes('topbar') && settings.topbar !== null) lines.push(`->topbar(${settings.topbar ? 'true' : 'false'})`)
-  return `${lines.join('\n')}\n`
+  return lines
+}
+
+export function panelBrandingFontCommentLines(settings: PanelBrandingSettings): string[] {
+  if (!settings.explicitSettings.includes('brandTypography') || settings.brandTypography.kind === 'system') return []
+  const family: string = phpComment(settings.brandTypography.family)
+  const fontUrl: string = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(settings.brandTypography.family).replace(/%20/g, '+')}&display=swap`
+  return [
+    `// Load this stylesheet before rendering the Filament panel: ${fontUrl}`,
+    `// Or host and load '${family}' through your application's own font pipeline.`,
+    `// Then apply '${family}' to the panel body in your application CSS.`,
+  ]
+}
+
+export function panelBrandingNeedsWidthEnum(settings: PanelBrandingSettings): boolean {
+  return settings.explicitSettings.includes('contentWidth')
 }
 
 function assetExpression(asset: string | null): string {

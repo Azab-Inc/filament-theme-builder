@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { createActualAiGuard } from './actual-ai-task-guard.mjs'
 import { findSemanticRead } from './actual-ai-semantic-read.mjs'
 import { findCssExportRead } from './actual-ai-css-export-read.mjs'
+import { findHandoffExportRead } from './actual-ai-handoff-export-read.mjs'
 import { clientMetadata } from './actual-ai-metadata.mjs'
 
 export function parseActualAiToolResult(raw) {
@@ -12,6 +13,7 @@ export function parseActualAiToolResult(raw) {
   const coverageRead = findCoverageRead(parsed)
   const semanticRead = findSemanticRead(parsed)
   const cssExportRead = findCssExportRead(parsed)
+  const handoffExportRead = findHandoffExportRead(parsed)
   return {
     status: text.match(/\\?"status\\?"\s*:\s*\\?"([a-z_-]+)\\?"/)?.[1],
     operationId: text.match(/\\?"operation_id\\?"\s*:\s*\\?"([a-f0-9]{64})\\?"/)?.[1],
@@ -22,6 +24,7 @@ export function parseActualAiToolResult(raw) {
     ...(coverageRead ? { coverageRead } : {}),
     ...(semanticRead ? { semanticRead } : {}),
     ...(cssExportRead ? { cssExportRead } : {}),
+    ...(handoffExportRead ? { handoffExportRead } : {}),
   }
 }
 
@@ -163,7 +166,7 @@ function safeMutationResult(result) {
 
 export function safeToolArgs(args) {
   if (!args || typeof args !== 'object') return undefined
-  const allowed = ['action', 'target', 'value', 'mode', 'theme_id', 'revision', 'operation_id', 'changes', 'format', 'strategy']
+  const allowed = ['action', 'target', 'value', 'mode', 'theme_id', 'revision', 'operation_id', 'changes', 'format', 'strategy', 'syntax']
   const result = {}
   for (const key of allowed) {
     if (!(key in args)) continue

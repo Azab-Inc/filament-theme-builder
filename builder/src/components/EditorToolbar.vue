@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, type Ref } from 'vue'
 import LocalThemeManager from '@/components/LocalThemeManager.vue'
 import ThemePresetManager from '@/components/ThemePresetManager.vue'
 import ThemeShareManager from '@/components/ThemeShareManager.vue'
@@ -12,6 +13,7 @@ import ToolbarModeToggle from '@/components/ToolbarModeToggle.vue'
 import EditorHistoryControls from '@/components/EditorHistoryControls.vue'
 import ThemeExportOptionsControls from '@/components/ThemeExportOptionsControls.vue'
 import ChartExportControls from '@/components/ChartExportControls.vue'
+import ThemeExportHandoffDialog from '@/components/ThemeExportHandoffDialog.vue'
 import type { ThemeExportOptions } from '@/models/theme-export-options.model'
 import { useThemeRelayImportHandoff } from '@/composables/use-theme-relay-import-handoff'
 import type { LocalThemeRecord } from '@/models/local-theme.model'
@@ -70,6 +72,8 @@ const emit: ReturnType<typeof defineEmits> = defineEmits<{
 }>()
 
 function relayRename(id: string, name: string): void { emit('rename', id, name) }
+const handoffDialog: Ref<{ open: () => void } | null> = ref<{ open: () => void } | null>(null)
+function openHandoff(): void { handoffDialog.value?.open() }
 const { dialog: importDialog, receive: receiveRelayImport }: ReturnType<typeof useThemeRelayImportHandoff> = useThemeRelayImportHandoff()
 function updatePrimaryColor(event: Event): void {
   emit('update:primaryColor', (event.target as HTMLInputElement).value)
@@ -144,6 +148,10 @@ function replayTour(event: MouseEvent): void {
           <ThemePairingControl
             :on-import-payload="receiveRelayImport" /></ToolbarMenu
         ><ToolbarMenu label="Export" ariaLabel="Export actions">
+          <div class="toolbar-menu__group" role="group" aria-label="Export handoff">
+            <p class="toolbar-menu__group-label">Handoff</p>
+            <button type="button" aria-label="Open export handoff" @click="openHandoff">Open export handoff</button>
+          </div>
           <div class="toolbar-menu__group" role="group" aria-label="Theme exports">
             <p class="toolbar-menu__group-label">Theme</p>
             <button type="button" aria-label="Export theme JSON" @click="emit('exportCanonicalJson')">Export theme JSON</button>
@@ -210,6 +218,13 @@ function replayTour(event: MouseEvent): void {
   >
     Refreshing runtime preview…
   </p>
+  <ThemeExportHandoffDialog
+    ref="handoffDialog"
+    :syntax="exportSyntax"
+    :strategy="exportStrategy"
+    @update:syntax="emit('update:exportSyntax', $event)"
+    @update:strategy="emit('update:exportStrategy', $event)"
+  />
   <aside v-if="legacyRecoveryAvailable" role="alert" class="legacy-recovery">
     <strong>Legacy customization archived.</strong>
     <span

@@ -23,7 +23,7 @@ describe('App toolbar', (): void => {
     })
 
     const actionNames: string[] = [
-      'Save theme',       'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
+      'Save theme', 'Open export handoff', 'Export theme JSON', 'Copy vanilla CSS', 'Download vanilla CSS',
       'Export PanelProvider icon config', 'Export panel branding JSON', 'Copy PanelProvider branding config',
       'Export PanelProvider branding config', 'Copy chart PHP config', 'Download chart PHP config',
       'Copy chart trait', 'Download chart trait', 'Copy chart mode-sync script', 'Download chart mode-sync script',
@@ -94,6 +94,7 @@ describe('App toolbar', (): void => {
     expect(wrapper.findAll('.toolbar-primary-action')).toHaveLength(1)
     expect(wrapper.get('[data-inspector-status]').classes()).toContain('sr-only')
     expect(wrapper.findAll('.toolbar-menu__group-label').map((label: DOMWrapper<Element>): string => label.text())).toEqual([
+      'Handoff',
       'Theme',
       'Icons',
       'Branding',
