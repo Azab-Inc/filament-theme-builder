@@ -684,7 +684,7 @@ The UI must not imply that the project is an official Filament product or that F
 
 ## 40. Microsoft Clarity
 
-Hosted analytics use Microsoft Clarity with appropriate disclosure/consent handling.
+Hosted analytics use Microsoft Clarity only after explicit visitor opt-in. The builder forwards fixed usage events into an isolated sandbox. Withdrawal closes the analytics frame across tabs. Keep the public project ID empty until hosted compatibility is verified.
 
 Custom CSS and theme-editor content should be masked/excluded where reasonably possible. Local development must work with Clarity disabled.
 

@@ -1556,8 +1556,12 @@ Provide the production deployment topology for a VPS using Laravel Octane on Fra
 
 ## FTB-036 — Add Microsoft Clarity with privacy controls
 
-**Status:** ready-for-agent  
+**Status:** done
 **Blocked by:** [FTB-001](#ftb-001)
+
+**Index summary:** Optional sandboxed analytics, opt-in and cross-tab withdrawal; local `3ec6716` with tooling `eb77412`, 24 checks and independent review passed. [Evidence](./docs/verification/ftb-036.md)
+
+**2026-12-27:** [GitHub #36](https://github.com/Azab-Inc/filament-theme-builder/issues/36) accepted locally, not pushed. Intercepted vendor verification; keep disabled until hosted validation for [FTB-038](https://github.com/Azab-Inc/filament-theme-builder/issues/38). Consent is browser-only.
 
 ### What to build
 
@@ -1565,11 +1569,11 @@ Integrate Microsoft Clarity for basic product analytics while providing appropri
 
 ### Acceptance criteria
 
-- [ ] Clarity can be enabled through deployment configuration.
-- [ ] Appropriate privacy disclosure/consent handling is present where required.
-- [ ] Theme/custom-CSS editor content is excluded or masked from analytics capture where reasonably possible.
-- [ ] Product analytics do not become an identity/account system.
-- [ ] Local development can run without Clarity.
+- [x] Clarity can be enabled through deployment configuration.
+- [x] Appropriate privacy disclosure/consent handling is present where required.
+- [x] Theme/custom-CSS editor content is excluded or masked from analytics capture where reasonably possible.
+- [x] Product analytics do not become an identity/account system.
+- [x] Local development can run without Clarity.
 
 ---
 
