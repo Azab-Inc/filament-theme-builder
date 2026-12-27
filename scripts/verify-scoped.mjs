@@ -5,6 +5,7 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPlanDrift } from './handoff-preflight.mjs'
 import { atomicJson, progressPath } from './verification-progress.mjs'
+import { openScope, validateScope } from './verification-scope.mjs'
 import { metadataDelta, runSequence, runtimeIdentity } from './scoped-recovery.mjs'
 import { checkEnvironment, checkInputs, deadline, deadlines, inventoryDigest } from './verification-policy.mjs'
 import { commandMetadata, computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan, reuseDecision } from './verification-checkpoint.mjs'
@@ -108,7 +109,7 @@ function recordCheck(entry, sessionID, verbose, announce) {
   let result
   let excerpt
   try {
-    announce(log)
+    announce(log, attempt)
     result = spawnSync(process.execPath, recorderArguments(entry, sessionID, invocation), { cwd: process.cwd(), timeout: deadline(entry) + deadlines.supervisorGrace, env: { ...checkEnvironment(entry.env), ...(attempt ? { FTB_BROWSER_ATTEMPT: attempt } : {}), ...(entry.id === 'units' ? { FTB_TIMING_ID: sessionID } : {}) }, stdio: ['ignore', fd, fd] })
     const bytes = fstatSync(fd).size
     excerpt = Buffer.alloc(Math.min(bytes, 4096))
@@ -141,7 +142,7 @@ function previousChecks(options, base, inputHash) {
   if (!options.resume || !existsSync(options.manifest)) return []
   try {
     const manifest = readJson(options.manifest)
-    if (manifest.stage !== options.stage || manifest.inputHash !== inputHash || manifest.criteriaFile !== options.criteriaFile ||
+    if (manifest.stage !== options.stage || (options.metadataOnly && manifest.inputHash !== inputHash) || manifest.criteriaFile !== options.criteriaFile ||
       manifest.checkpoint !== options.checkpoint || manifest.checker !== options.checker ||
       manifest.checkpointHash !== sha256(readFileSync(options.checkpoint)) || manifest.checkerHash !== sha256(readFileSync(options.checker))) return []
     const checkpoint = readJson(options.checkpoint)
@@ -203,6 +204,7 @@ function runScoped(options) {
   if (!base) throw new Error('unable to resolve git base revision')
   const patchIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
   const inputHash = sha256(readFileSync(options.criteriaFile))
+  const scope = openScope(options, plan, document)
   const prior = previousChecks(options, base, inputHash)
   const files = prior.length ? recorderFiles() : null
   const sessionID = prior[0]?.sessionID ?? `ftb-scoped-${randomUUID()}`
@@ -220,8 +222,10 @@ function runScoped(options) {
   const progress = progressPath(options.criteriaFile)
   const started = Date.now()
   const timing = resolve('.git', `${sessionID}-units.json`)
-  function report(status, current = null, log = null) {
+  function report(status, current = null, log = null, attempt) {
     const state = { status, started, updated: Date.now(), pid: process.pid, current, log, timing, completed: reuse.map(r => r.id), failed: records.filter(r => r.exit || r.record.exit).map(r => r.record.checkID), remaining: plan.commands.slice(records.length).map(c => c.id) }
+    if (attempt) state.browserProgress = resolve('test-results/scoped', attempt, 'progress.json')
+    state.unresolved = scope.history.unresolved
     atomicJson(progress, state)
     atomicJson(progressPath(), state)
   }
@@ -231,13 +235,14 @@ function runScoped(options) {
   const drift = checkPlanDrift({ checker, stage: options.stage, projectRoot: process.cwd(), plan: { ...verificationPlan(), checks: plan.commands.map((entry) => ({ id: entry.id, argv: [entry.command, ...entry.args], cwd: entry.cwd })) } })
   if (drift.length > 0) throw new Error(`generated scoped checker drift: ${drift.map(({ message }) => message).join('; ')}`)
   const planHash = verificationPlan().hash
-  function persist(endIdentity, success = false) {
+  function persist(endIdentity, success = false, outcome) {
+    const scopeHash = scope.persist(outcome)
     const checkpoint = { repo: process.cwd(), sessionID, base, patchIdentity, endIdentity, stale: patchIdentity !== endIdentity, reuse, planHash, completed: success, success, commands: records.map(({ record }, index) => ({ ...record, id: plan.commands[index].id })), expectedCommandCount: plan.commands.length }
     checkpoint.runtime = runtime
     checkpoint.artifacts = records.flatMap(({ artifacts, record }) => artifacts ? [{ id: record.checkID, path: artifacts }] : [])
     atomicJson(options.checker, checker)
     atomicJson(options.checkpoint, checkpoint)
-    atomicJson(options.manifest, { version: 1, artifacts: checkpoint.artifacts, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash })
+    atomicJson(options.manifest, { version: 1, scopeHash, unresolved: scope.history.unresolved, artifacts: checkpoint.artifacts, stage: options.stage, criteriaFile: options.criteriaFile, checkpoint: options.checkpoint, checker: options.checker, checkerHash: sha256(readFileSync(options.checker)), checkpointHash: sha256(readFileSync(options.checkpoint)), records: records.map(({ recordPath }) => recordPath), criteria: plan.criteria, supportedCheckIds: plan.commands.map(({ id }) => id), inputHash })
   }
   report('running')
   const failed = runSequence(plan.commands, options.keepGoing, entry => {
@@ -246,23 +251,24 @@ function runScoped(options) {
     const policy = options.metadataOnly && entry.id.startsWith('browser-') ? { ...entry, resumeReusable: true } : entry
     const previous = reusableRecord(saved, metadata, policy, process.cwd(), files)
     if (options.metadataOnly && entry.id.startsWith('browser-') && !previous) throw new Error(`Missing or invalid browser evidence: ${entry.id}; use --resume`)
-    const result = previous ?? recordCheck(entry, sessionID, options.verbose, log => {
-      report('running', entry.id, log)
+    const result = previous ?? recordCheck(entry, sessionID, options.verbose, (log, attempt) => {
+      report('running', entry.id, log, attempt)
       console.log(`[${records.length + 1}/${plan.commands.length}] ${entry.id} started (limit ${deadline(entry) / 1000}s)`)
     })
     records.push(result)
     const passed = result.exit === 0 && result.record.exit === 0
-    if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); persist(patchIdentity); report('running'); return false }
+    if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); persist(patchIdentity, false, { ...result.record, exit: result.exit || result.record.exit }); report('running'); return false }
     const bytes = readFileSync(result.recordPath)
     reuse.push({ ...metadata, artifacts: result.artifacts, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
       outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
-    persist(patchIdentity)
+    persist(patchIdentity, false, result.record)
     report('running')
     console.log(`${entry.id}: ${result.reused ? 'reused' : 'passed'} ${Math.round(result.durationMs)}ms ${relative(process.cwd(), result.log)}`)
     return true
   })
   const endIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
-  const success = (!runtime || runtime === runtimeIdentity()) && reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
+  const success = !scope.history.unresolved.length && (!runtime || runtime === runtimeIdentity()) && reuse.length === plan.commands.length && patchIdentity === endIdentity && inputHash === sha256(readFileSync(options.criteriaFile))
+  if (scope.history.unresolved.length) console.error('Unresolved failures:', scope.history.unresolved.join(', '))
   persist(endIdentity, success)
   report(success ? 'passed' : 'failed')
   console.log(JSON.stringify({ status: success ? 'passed' : 'failed', stage: options.stage, passed: reuse.length, failed: failed.map(entry => entry.id), skipped: plan.commands.slice(records.length).map(({ id }) => id), manifest: options.manifest }))
@@ -270,6 +276,7 @@ function runScoped(options) {
 }
 
 function assertManifestIntegrity(options, manifest, plan) {
+  validateScope(options, manifest, plan)
   if (manifest.stage !== options.stage || manifest.criteriaFile !== options.criteriaFile) throw new Error('scoped manifest identity does not match requested handoff')
   if (manifest.inputHash !== sha256(readFileSync(options.criteriaFile))) throw new Error('scoped criteria file changed after recording')
   const checker = readJson(manifest.checker)
@@ -291,6 +298,7 @@ function assertManifestIntegrity(options, manifest, plan) {
 
 function runCheck(options) {
   const plan = readCriteriaFile(options.criteriaFile)
+  validateScope(options, readJson(options.manifest), plan)
   const checkpoint = readJson(options.checkpoint)
   const result = currentState(options, plan, checkpoint)
   console.log(JSON.stringify(result))

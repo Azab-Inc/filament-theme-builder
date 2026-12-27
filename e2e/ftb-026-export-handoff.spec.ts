@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { builderBaseUrl } from './urls'
 import { resetBuilderStorage } from './support/reset-builder-storage'
 import { journeyBudget } from './support/verification-timeouts'
+import { openHandoff } from './support/toolbar'
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires the existing Compose gateway.')
 test.setTimeout(journeyBudget.multiSurface)
@@ -19,14 +20,6 @@ async function resetBuilder(page: Page): Promise<void> {
   await page.goto(builderBaseUrl)
   await page.evaluate(resetBuilderStorage)
   await page.reload()
-}
-
-async function openHandoff(page: Page): Promise<Locator> {
-  await page.getByLabel('Export actions', { exact: true }).click()
-  await page.getByRole('button', { name: 'Open export handoff', exact: true }).click()
-  const dialog: Locator = handoffDialog(page)
-  await expect(dialog).toBeVisible()
-  return dialog
 }
 
 async function closeHandoff(page: Page): Promise<void> {
@@ -215,8 +208,10 @@ test('independent same-session tabs export their own draft across reset, history
     await pageB.getByRole('button', { name: 'Create theme' }).click()
     await renameCurrent(pageB, 'Tab B')
     await pageB.keyboard.press('Escape')
-    await configureBrandingOnly(pageA, 'Tab A Brand', '2rem', 'disabled')
-    await configureBrandingOnly(pageB, 'Tab B Brand', '3rem', 'enabled')
+    await test.step('Configure conflicting tab drafts', async (): Promise<void> => {
+      await configureBrandingOnly(pageA, 'Tab A Brand', '2rem', 'disabled')
+      await configureBrandingOnly(pageB, 'Tab B Brand', '3rem', 'enabled')
+    })
     await expect(pageA.getByLabel('Active theme', { exact: true })).toHaveText('Tab A')
     await expect(pageB.getByLabel('Active theme', { exact: true })).toHaveText('Tab B')
 
@@ -272,7 +267,7 @@ test('independent same-session tabs export their own draft across reset, history
     await pageB.getByLabel('Theme JSON file', { exact: true }).setInputFiles(importPath!)
     await expect(pageB.getByRole('dialog', { name: 'Import preview' })).toBeVisible()
     await pageB.getByLabel('Theme name', { exact: true }).fill('Imported B')
-    await pageB.getByRole('button', { name: 'Confirm import' }).click()
+    await test.step('Confirm import in tab B', async (): Promise<void> => pageB.getByRole('button', { name: 'Confirm import' }).click())
     await expect(pageB.getByLabel('Active theme', { exact: true })).toHaveText('Imported B')
     await pageB.keyboard.press('Escape')
     const importedDialog: Locator = await openHandoff(pageB)
@@ -283,8 +278,7 @@ test('independent same-session tabs export their own draft across reset, history
     const importedGuidance: string = await readOutput(importedDialog, 'guidance')
     expect(importedGuidance).not.toContain('->topNavigation(')
     await closeHandoff(pageB)
-    await pageA.reload()
-    await pageB.reload()
+    await test.step('Reload both tabs', async (): Promise<void> => { await Promise.all([pageA.reload(), pageB.reload()]) })
     await expect(pageA.getByLabel('Active theme', { exact: true })).toHaveText('Tab A')
     await expect(pageB.getByLabel('Active theme', { exact: true })).toHaveText('Imported B')
   } finally {

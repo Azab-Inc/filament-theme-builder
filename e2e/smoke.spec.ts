@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { builderBaseUrl, composeBaseUrl, demoBaseUrl, previewUrl } from './urls'
+import { journeyBudget } from './support/verification-timeouts'
+import { resetBuilderStorageOnce } from './support/reset-builder-storage'
+
+test.setTimeout(journeyBudget.ordinary)
 
 test('builder embeds the Filament preview', async ({ page }) => {
   await page.goto(builderBaseUrl)
@@ -32,7 +36,7 @@ test('builder embeds the Filament preview', async ({ page }) => {
     return CSS.supports('color', shade)
   })).toBe(true)
   await expect(page.getByTitle('Filament preview')).toHaveAttribute('src', iframeUrl!)
-  await page.getByLabel('Undo').click()
+  await page.getByLabel('Undo', { exact:true }).click()
   await expect.poll(() => frame.locator('html').evaluate((element) =>
     getComputedStyle(element).getPropertyValue('--ftb-primary').trim(),
   )).toBe('')
@@ -40,7 +44,10 @@ test('builder embeds the Filament preview', async ({ page }) => {
   await expect.poll(() => frame.locator('html').evaluate((element) =>
     getComputedStyle(element).getPropertyValue('--ftb-primary').trim(),
   )).toBe('#0f766e')
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('ftb-theme')))
+  await expect.poll((): Promise<string | null> => page.evaluate((): string | null => {
+    const id: string | null = sessionStorage.getItem('ftb-theme-active') ?? localStorage.getItem('ftb-theme-active')
+    return id ? localStorage.getItem(`ftb-theme:${id}`) : null
+  }))
     .toContain('"primary":"#0f766e"')
   await page.reload()
   await expect(page.locator('#toolbar-primary-color')).toHaveValue('#0f766e')
@@ -52,7 +59,7 @@ test('builder embeds the Filament preview', async ({ page }) => {
 test('builder primary color updates a native Filament control in the iframe', async ({ page }) => {
   test.skip(process.env.COMPOSE_E2E !== '1', 'requires a running Compose stack')
 
-  await page.addInitScript(() => localStorage.removeItem('ftb-theme'))
+  await page.addInitScript(resetBuilderStorageOnce)
   await page.goto(composeBaseUrl)
   const previewFrame = page.frame({ url: /\/demo\/admin/ })
   expect(previewFrame).toBeTruthy()
@@ -306,7 +313,8 @@ test('compose gateway serves builder and same-origin Filament', async ({ page })
   test.skip(process.env.COMPOSE_E2E !== '1', 'requires a running Compose stack')
   const response = await page.goto(composeBaseUrl)
   expect(response?.ok()).toBeTruthy()
-  await expect(page.locator('body')).not.toContainText('Laravel')
+  await expect(page.locator('main.preview-shell [data-editor-panel]')).toBeVisible()
+  await expect(page.locator('main.preview-shell iframe[data-editor-iframe]')).toBeVisible()
 
   const admin = await page.request.get(`${composeBaseUrl}/demo/admin/login`)
   expect(admin.ok()).toBeTruthy()

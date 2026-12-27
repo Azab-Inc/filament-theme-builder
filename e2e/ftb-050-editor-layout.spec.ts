@@ -2,6 +2,8 @@ import { expect, test, type Locator } from '@playwright/test'
 
 import { builderBaseUrl, previewUrl } from './urls'
 import { assertEditorNavigationFixture } from './support/editor-navigation-fixture'
+import { journeyBudget } from './support/verification-timeouts'
+import { openToolbarMenu } from './support/toolbar'
 
 const viewports = [
   { name: 'desktop', width: 1280, height: 900 },
@@ -10,7 +12,25 @@ const viewports = [
 ] as const
 
 test.describe('FTB-050 promoted editor navigation', () => {
-  test.setTimeout(120_000)
+  test.setTimeout(journeyBudget.multiSurface)
+
+  test('zoomed Tools and Export stay inside the viewport with analytics configured', async ({page}: {page: import('@playwright/test').Page}): Promise<void> => {
+    await page.route('**/api/analytics-config', (route: import('@playwright/test').Route): Promise<void> => route.fulfill({ json:{version:1,enabled:true,projectId:'test1234'} }))
+    await page.setViewportSize({width:640,height:900})
+    await page.goto(builderBaseUrl)
+    await page.getByRole('button',{name:'Decline analytics'}).click()
+    await page.evaluate((): void => { document.documentElement.style.zoom = '2' })
+    for (const name of ['Theme tools','Export actions'] as const) {
+      await openToolbarMenu(page,name)
+      const panel: Locator = page.locator('[data-toolbar-menu][open] > .toolbar-menu__panel')
+      await expect(panel).toBeInViewport({ratio:0.99})
+      const last: Locator = panel.locator('button:visible').last()
+      await last.focus()
+      await expect(last).toBeInViewport()
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+    }
+  })
 
   for (const viewport of viewports) {
     test(`keeps the editor panel and live demo usable at ${viewport.name} width`, async ({ page }) => {

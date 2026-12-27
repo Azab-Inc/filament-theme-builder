@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, afterAll, describe, expect, it } from 'vitest'
 import App from '@/App.vue'
 import ColorField from '@/components/ColorField.vue'
 import { useThemeStore } from '@/stores/theme'
@@ -10,28 +10,24 @@ import { PALETTE_NAMES } from '@/models/foundations.model'
 import { HEAVY_APP_TEST_TIMEOUT } from './support/heavy-app-timeout'
 
 describe('production-composed color field inventory', { timeout: HEAVY_APP_TEST_TIMEOUT }, () => {
-  it('renders the Product name foreground text field alongside the existing background field', (): void => {
+  describe('read-only controls', (): void => {
+  let wrapper: VueWrapper
+  beforeAll((): void => {
     localStorage.clear()
     window.history.replaceState({}, '', '/')
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [createPinia()] } })
+    wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  }, HEAVY_APP_TEST_TIMEOUT)
+  afterAll((): void => { wrapper?.unmount(); localStorage.clear() })
+  it('renders the Product name foreground text field alongside the existing background field', (): void => {
 
     expect(wrapper.get('#product-name-global-color').attributes('aria-label')).toBe('Product name global text color')
     expect(wrapper.get('[aria-label="Reset Product name global text color"]')).toBeTruthy()
     expect(wrapper.get('#product-name-label-global-color').attributes('aria-label')).toBe('Product name field label global text color')
 
-    wrapper.unmount()
-    localStorage.clear()
   })
 
   it('renders the registry-driven action button foreground field', (): void => {
-    localStorage.clear()
-    window.history.replaceState({}, '', '/')
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [createPinia()] } })
-
     expect(wrapper.get('#action-button-global-color').attributes('aria-label')).toBe('Action button global text color')
-
-    wrapper.unmount()
-    localStorage.clear()
   })
 
   it.each([
@@ -66,14 +62,7 @@ describe('production-composed color field inventory', { timeout: HEAVY_APP_TEST_
     ['navigation-sidebar-label', 'Sidebar navigation label'],
     ['navigation-global-search', 'Global search'],
   ])('renders the registry-driven %s foreground field', (fieldPrefix: string, label: string): void => {
-    localStorage.clear()
-    window.history.replaceState({}, '', '/')
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [createPinia()] } })
-
     expect(wrapper.get(`#${fieldPrefix}-global-color`).attributes('aria-label')).toBe(`${label} global text color`)
-
-    wrapper.unmount()
-    localStorage.clear()
   })
 
   it.each([
@@ -81,14 +70,7 @@ describe('production-composed color field inventory', { timeout: HEAVY_APP_TEST_
     ['table-cell-text', 'Table text cell'],
     ['navigation-sidebar-badge', 'Sidebar navigation badge'],
   ])('renders the registry-driven %s foreground field', (fieldPrefix: string, label: string): void => {
-    localStorage.clear()
-    window.history.replaceState({}, '', '/')
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [createPinia()] } })
-
     expect(wrapper.get(`#${fieldPrefix}-global-color`).attributes('aria-label')).toBe(`${label} global text color`)
-
-    wrapper.unmount()
-    localStorage.clear()
   })
 
   it.each([
@@ -97,14 +79,8 @@ describe('production-composed color field inventory', { timeout: HEAVY_APP_TEST_
     ['button-secondary', 'Secondary button', 'variant'],
     ['button-secondary', 'Secondary button', 'state'],
   ])('renders the verified %s %s foreground field', (fieldPrefix: string, label: string, scope: string): void => {
-    localStorage.clear()
-    window.history.replaceState({}, '', '/')
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [createPinia()] } })
-
     expect(wrapper.get(`#${fieldPrefix}-${scope}-color`).attributes('aria-label')).toContain(`${label} ${scope} text color`)
-
-    wrapper.unmount()
-    localStorage.clear()
+  })
   })
 
   it('wires toolbar, every palette/mode, semantic scopes and raw colors without writes on opening', async (): Promise<void> => {

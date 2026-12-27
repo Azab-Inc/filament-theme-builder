@@ -1,5 +1,6 @@
 import { resolve, basename } from 'node:path'
 import { atomicJson } from './verification-progress.mjs'
+import { readFileSync } from 'node:fs'
 
 export function timingSummary(files) {
   const sorted = [...files].sort((a, b) => a.ms - b.ms)
@@ -13,7 +14,9 @@ export default class UnitProgress {
   last = 0
   onTestRunStart(specs) { this.total = specs.length; this.publish() }
   onTestModuleEnd(module) {
-    this.files.push({ file: basename(module.moduleId), ms: Math.round(module.diagnostic().duration) })
+    const source = readFileSync(module.moduleId, 'utf8')
+    this.files.push({ file: basename(module.moduleId), ms: Math.round(module.diagnostic().duration),
+      appMountSites: source.match(/\bmount\(App\b/g)?.length ?? 0, cases: [...module.children.allTests()].length })
     this.publish()
   }
   publish() {

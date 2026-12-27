@@ -9,11 +9,11 @@ import { actualAiSpecRegistry } from './actual-ai-task-guard.mjs'
 export function validateFilteredCommands(commands = browserCommands()) {
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
   for (const { id, args, env } of commands) {
-    const index = args.indexOf('--grep')
+    const index = args.findIndex(arg => arg === '--grep' || arg === '--grep-invert')
     if (index < 0) continue
     const pattern = args[index + 1]
     for (const spec of browserCommandSpecFiles([{ args }])) {
-      const result = spawnSync(process.execPath, [cli, 'test', spec, '--list', '--grep', pattern, '--reporter=list'], {
+      const result = spawnSync(process.execPath, [cli, 'test', spec, '--list', args[index], pattern, '--reporter=list'], {
         env: { ...process.env, ...env, COMPOSE_E2E: '1' }, timeout: 30000, encoding: 'utf8',
       })
       if (result.status !== 0 || !/Total: [1-9]\d* test/.test(result.stdout)) {

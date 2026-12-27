@@ -1,5 +1,9 @@
 @theme {
   /* Shared builder chrome palette. */
+  /* Runtime menu bounds; the toolbar measures the zoomed viewport on open. */
+  --menu-height: 70vh;
+  --menu-width: 100vw;
+  --menu-shift: 0px;
   --color-builder-bg: #f3f5f4;
   --color-builder-surface: #ffffff;
   --color-builder-text: #20272e;

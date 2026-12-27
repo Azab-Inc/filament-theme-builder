@@ -7,6 +7,16 @@ and forwards the stage plus checkpoint and checker to the shared script.
 
 ## Scoped handoff
 
+Run `npm run verify:diagnose -- browser-smoke browser-clarity` for immediate diagnostics against the existing Compose gateway. This executes the canonical browser commands without replacing acceptance evidence. Scoped plans run browser checks before broad units/build. Use `npm run verify:status -- --criteria-file .git/name.json --compact` for current progress. Browser `progress.json` includes the live test and named step; `timing.json` records final cases. Unit slowest-file entries include test counts and static `mount(App)` sites (a loop may execute one site many times).
+
+### Scope changes and recovery
+
+Keep one criteria path per task and stage. The adjacent `<criteria>.<stage>.scope.json` retains the original criteria, revisions and failed invocation IDs. `--resume` accepts additive criteria and compares each retained command's environment, revision, inputs and artifacts independently. Normal browser checks always rerun. Editing one Playwright spec does not invalidate PHP or builder unit results. Update the input map when introducing a new shared fixture dependency.
+
+Removing an assertion, criterion or check requires an approved decision. Review the delta, then include `scopeDecision` in the criteria document with the reported `transition` digest, `approvalRef`, `reason`, and `evidence` reference. This is a local audit record, not proof of authorization. An unresolved failure still blocks handoff: restore the failed check and verify a passing run. Reuse the same files after interruption. Never replace the history to get a green result.
+
+Legacy `browser-theme-export` criteria expand into `browser-export-ui`, `browser-export-handoff`, `browser-export-consumer`, `browser-export-mcp` and `browser-export-tabs`. Jenkins runs all five. For failures inspect the named step and effective timeout in `progress.json` before changing budgets.
+
 `--continue-on-failure` collects independent failures serially. Any failure still rejects handoff. Full units automatically select the fast `registry` prerequisite. Browser output lives in `test-results/scoped/<session>/<attempt>/`, with paths in the manifest and timing percentiles in `timing.json`. Retain up to ten completed attempts per scoped check per session. A CLI reporter override bypasses the timing reporter.
 
 For edits limited to the ticket/index/order or numbered verification Markdown, use `--metadata-only` instead of `--resume` on a completed browser plan. This checks local tracker parity and requires the same Compose container identities/start times, Git revision, source, environment and recorded commands. Revalidate handoff afterward. Normal resumes still run browsers freshly. Use `**Acceptance requires:**` for unmet closure dependencies distinct from `**Blocked by:**` implementation prerequisites.

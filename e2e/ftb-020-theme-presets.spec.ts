@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { resetBuilderStorageOnce } from './support/reset-builder-storage'
+import { journeyBudget } from './support/verification-timeouts'
+test.setTimeout(journeyBudget.ordinary)
 import {
   expectPageBackground,
   expectPreviewMode,
@@ -94,7 +96,7 @@ test.describe('FTB-020 starter theme presets', (): void => {
   }: {
     page: Page
   }): Promise<void> => {
-    test.setTimeout(120_000)
+    test.setTimeout(journeyBudget.multiSurface)
     let modified: boolean = false
     for (const name of presetNames) {
       const dialog: Locator = await openThemePresets(page)

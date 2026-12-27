@@ -4,11 +4,26 @@ import { reusableRecord, recorderArguments } from './verify-scoped.mjs'
 import { affectedBrowserChecks, commandMetadata } from './verification-checkpoint.mjs'
 import test from 'node:test'
 
+test('browser progress distinguishes the running step from the last successful step', async t => {
+  const { default: Reporter } = await import('./browser-timing-reporter.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'browser-progress-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const reporter = new Reporter()
+  const journey = { title:'reload', timeout:120000, location:{ file:'demo.spec.ts', line:5 } }
+  reporter.onBegin({projects:[{outputDir:dir}]}, {allTests:() => [journey]})
+  reporter.onTestBegin(journey)
+  reporter.onStepEnd(journey, {}, {category:'test.step', title:'edit'})
+  reporter.onStepBegin(journey, {}, {category:'test.step', title:'reload'})
+  const progress = JSON.parse(readFileSync(join(dir,'progress.json')))
+  assert.equal(progress.activeStep,'reload')
+  assert.equal(progress.lastStep,'edit')
+  assert.equal(progress.timeout,120000)
+})
+
 test('CSS export UI/domain/relay changes select the registered model-free export journeys', () => {
-  const check = browserCommands().find(({ id }) => id === 'browser-theme-export')
-  assert.ok(check)
-  assert.ok(check.args.includes('e2e/ftb-025-theme-export.spec.ts'))
-  assert.ok(check.args.includes('e2e/ftb-025-theme-export-mcp.spec.ts'))
+  const check = browserCommands().find(({ id }) => id === 'browser-export-consumer')
+  assert.ok(check?.args.includes('e2e/ftb-025-theme-export.spec.ts'))
+  assert.ok(browserCommands().find(c => c.id === 'browser-export-mcp')?.args.includes('e2e/ftb-025-theme-export-mcp.spec.ts'))
   for (const path of ['builder/src/utils/theme-css-export.ts', 'builder/src/utils/fully-explicit-theme-export.ts', 'builder/src/utils/tailwind-css-export.ts', 'builder/src/components/ThemeExportOptionsControls.vue', 'demo/app/Mcp/Tools/LocalThemeExport.php']) {
     assert.ok(affectedBrowserChecks([path]).some(({ id }) => id === check.id), path)
   }
@@ -17,7 +32,37 @@ test('CSS export UI/domain/relay changes select the registered model-free export
 test('scoped checks run prerequisites before suites independent of criteria order', () => {
   const checks = ['browser-resource-badges', 'php', 'tooling', 'e2e-types', 'lint', 'wiring']
   const plan = deriveScopedPlan({ criteria: [{ id: 'mixed', assertions: ['coverage'], checks }] })
-  assert.deepEqual(plan.commands.map(({ id }) => id), ['lint', 'wiring', 'e2e-types', 'tooling', 'php', 'browser-resource-badges'])
+  assert.deepEqual(plan.commands.map(({ id }) => id), ['lint', 'wiring', 'e2e-types', 'browser-resource-badges', 'tooling', 'php'])
+})
+
+test('analytics boundaries and toolbar changes select real journeys', () => {
+  for (const path of ['builder/src/composables/use-clarity-runtime.ts','builder/src/components/AnalyticsDisclosure.vue','builder/src/components/ThemeShareDialog.vue','demo/routes/api.php','demo/resources/views/filament/preview-bridge.blade.php','compose.prod.yaml']) {
+    assert.ok(affectedBrowserChecks([path]).some(c => c.id === 'browser-clarity'), path)
+  }
+  assert.ok(browserCommands().some(c => c.args.includes('e2e/smoke.spec.ts')))
+  assert.ok(affectedBrowserChecks(['builder/src/components/EditorToolbar.vue']).some(c => c.id === 'browser-editor-layout'))
+})
+
+test('e2e spec changes do not invalidate PHP or builder units but shared fixtures do', async () => {
+  const { inventoryDigest, checkInputs } = await import('./verification-policy.mjs')
+  for (const id of ['php','units']) {
+    const digest = path => inventoryDigest({ [path]: 'changed' }, checkInputs(id))
+    assert.equal(digest('e2e/example.spec.ts'), inventoryDigest({}))
+    assert.notEqual(digest('builder/src/registry/filament-chart-fixtures.json'), inventoryDigest({}))
+    assert.notEqual(digest('demo/resources/views/filament/preview-bridge.blade.php'), inventoryDigest({}))
+  }
+})
+
+test('scope history retains failed checks through additive changes and rejects silent removal', async () => {
+  const { reviseScope } = await import('./verification-scope.mjs')
+  const criteria = [{ id:'privacy', checks:['php','browser-clarity'], assertions:['masked'] }]
+  const first = reviseScope(null, criteria)
+  first.unresolved = ['browser-clarity']
+  const added = reviseScope(first, [...criteria, { id:'build', checks:['units'], assertions:['builds'] }])
+  assert.deepEqual(added.original, criteria)
+  assert.deepEqual(added.unresolved, ['browser-clarity'])
+  assert.throws(() => reviseScope(added, criteria), /scope decision/)
+  assert.throws(() => reviseScope(first, [{ ...criteria[0], checks:['php'] }]), /scope decision/)
 })
 
 test('full unit command has a batch timeout without weakening individual tests', () => {

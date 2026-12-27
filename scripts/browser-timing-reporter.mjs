@@ -1,12 +1,46 @@
-import { mkdirSync, writeFileSync, readdirSync, lstatSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readdirSync, lstatSync, rmSync, readFileSync } from 'node:fs'
+import { atomicJson } from './verification-progress.mjs'
 import { basename, dirname, resolve } from 'node:path'
 
 export default class BrowserTimingReporter {
   rows = []
-  onBegin(config) { this.dir = config.projects[0].outputDir }
+  onBegin(config, suite) {
+    this.dir = config.projects[0].outputDir
+    mkdirSync(this.dir, { recursive:true })
+    this.total = suite.allTests().length
+    this.history = resolve('test-results/scoped/browser-history.json')
+    try { this.previous = JSON.parse(readFileSync(this.history, 'utf8')) } catch { this.previous = {} }
+  }
+  publish() {
+    atomicJson(resolve(this.dir, 'progress.json'), { ...this.active, completed:this.rows.length,
+      total:this.total, updated:Date.now(), failure:this.failure })
+  }
+  onTestBegin(test) {
+    this.active = { title:test.title, started:Date.now(), timeout:test.timeout, previousMs:this.previous[test.id] }
+    this.publish()
+  }
+  onStepBegin(test, result, step) {
+    if (step.category !== 'test.step') return
+    this.active.activeStep = step.title
+    this.active.timeout = test.timeout
+    this.publish()
+  }
+  onStepEnd(test, result, step) {
+    if (step.category !== 'test.step' || step.error) return
+    this.active.lastStep = step.title
+    this.active.activeStep = undefined
+    this.publish()
+  }
   onTestEnd(test, result) {
+    if (result.status === 'passed') this.previous[test.id] = result.duration
+    if (result.error || result.status === 'timedOut') {
+      this.failure = { ...this.active, timeout:test.timeout, status:result.status, durationMs:result.duration }
+      console.error('[browser failure]', JSON.stringify(this.failure))
+    }
     this.rows.push({ file: basename(test.location.file), line: test.location.line, durationMs: result.duration, status: result.status,
       failure: result.status === 'timedOut' ? 'journey-timeout' : result.error ? 'action-or-assertion' : undefined })
+    this.active = null
+    this.publish()
   }
   onEnd() {
     if (!this.dir || !this.rows.length) return
@@ -14,6 +48,7 @@ export default class BrowserTimingReporter {
     const parent = dirname(this.dir)
     if (dirname(parent) !== root || !/^(?:manual|ftb-scoped-[a-f0-9-]{36})$/.test(basename(parent))) return
     mkdirSync(this.dir, { recursive: true })
+    atomicJson(this.history, this.previous)
     const times = this.rows.map(row => row.durationMs).sort((a,b) => a-b)
     const percentile = fraction => times[Math.ceil(times.length * fraction) - 1]
     const summary = { p50Ms: percentile(.5), p95Ms: percentile(.95), cases: this.rows }

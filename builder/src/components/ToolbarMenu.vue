@@ -2,6 +2,21 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 defineProps<{ label: string; ariaLabel: string }>()
 const menu: Ref<HTMLDetailsElement | null> = ref<HTMLDetailsElement | null>(null)
+function fitPanel(): void {
+  const root: HTMLDetailsElement | null = menu.value
+  if (!root?.open) return
+  const panel: HTMLElement | null = root.querySelector('.toolbar-menu__panel')
+  if (!panel) return
+  const anchor: DOMRect = root.getBoundingClientRect()
+  const zoom: number = anchor.width / root.offsetWidth || 1
+  const gap: number = 4 * zoom
+  panel.style.setProperty('--menu-width', `${(innerWidth - gap * 2) / zoom}px`)
+  panel.style.setProperty('--menu-shift', '0px')
+  const bounds: DOMRect = panel.getBoundingClientRect()
+  const shift: number = Math.max(gap - bounds.left, Math.min(0, innerWidth - gap - bounds.right))
+  panel.style.setProperty('--menu-shift', `${shift / zoom}px`)
+  panel.style.setProperty('--menu-height', `${Math.max(0, innerHeight - bounds.top - gap) / zoom}px`)
+}
 function dismissOutside(event: PointerEvent): void {
   const modals: NodeListOf<HTMLDialogElement> = document.querySelectorAll<HTMLDialogElement>('[data-toolbar-menu-modal]')
   if (Array.from(modals).some((modal: HTMLDialogElement): boolean => modal.open)) return
@@ -24,15 +39,18 @@ function closeAfterAction(event: MouseEvent): void {
 }
 function keepMenusExclusive(): void {
   if (!menu.value?.open) return
+  fitPanel()
   document.querySelectorAll<HTMLDetailsElement>('[data-toolbar-menu][open]').forEach((item: HTMLDetailsElement): void => {
     if (item !== menu.value) item.removeAttribute('open')
   })
 }
 onMounted((): void => {
+  window.addEventListener('resize', fitPanel)
   document.addEventListener('pointerdown', dismissOutside, true)
   document.addEventListener('keydown', dismissEscape)
 })
 onUnmounted((): void => {
+  window.removeEventListener('resize', fitPanel)
   document.removeEventListener('pointerdown', dismissOutside, true)
   document.removeEventListener('keydown', dismissEscape)
 })

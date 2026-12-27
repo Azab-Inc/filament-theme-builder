@@ -1,4 +1,4 @@
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, type Pinia } from 'pinia'
 import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
@@ -41,7 +41,6 @@ describe('semantic component color persistence', { timeout: HEAVY_APP_TEST_TIMEO
   ])('keeps light and dark values separate and restores %s after reload', (targetId: string, lightValue: string): void => {
     localStorage.clear()
     const firstPinia: Pinia = createPinia()
-    const first: VueWrapper = mount(App, { global: { plugins: [firstPinia] } })
     const firstStore: ReturnType<typeof useThemeStore> = useThemeStore(firstPinia)
     firstStore.setOverride({ targetId, controlId: 'color', scope: 'global', value: lightValue, mode: 'light' })
     firstStore.setOverride({ targetId, controlId: 'color', scope: 'global', value: '#0ea5e9', mode: 'dark' })
@@ -55,15 +54,12 @@ describe('semantic component color persistence', { timeout: HEAVY_APP_TEST_TIMEO
     firstStore.redo()
     expect(firstStore.resolve({ targetId, controlId: 'color', mode: 'dark' })).toMatchObject({ value: lightValue, source: 'global' })
     firstStore.saveTheme()
-    first.unmount()
     firstStore.$dispose()
 
     const secondPinia: Pinia = createPinia()
-    const second: VueWrapper = mount(App, { global: { plugins: [secondPinia] } })
     const secondStore: ReturnType<typeof useThemeStore> = useThemeStore(secondPinia)
     expect(secondStore.resolve({ targetId, controlId: 'color', mode: 'light' })).toMatchObject({ value: lightValue, source: 'global' })
     expect(secondStore.resolve({ targetId, controlId: 'color', mode: 'dark' })).toMatchObject({ value: lightValue, source: 'global' })
-    second.unmount()
     secondStore.$dispose()
     localStorage.clear()
   })
@@ -71,7 +67,6 @@ describe('semantic component color persistence', { timeout: HEAVY_APP_TEST_TIMEO
   it('keeps verified primary-button variant and hover-state text colors independent across modes and history', (): void => {
     localStorage.clear()
     const pinia: Pinia = createPinia()
-    const wrapper: VueWrapper = mount(App, { global: { plugins: [pinia] } })
     const store: ReturnType<typeof useThemeStore> = useThemeStore(pinia)
     const variantRequest: ResolveRequest = { targetId: 'button.primary', controlId: 'color', componentId: 'button', variantId: 'primary' }
     const stateRequest: ResolveRequest = { ...variantRequest, stateId: 'hover' }
@@ -87,15 +82,12 @@ describe('semantic component color persistence', { timeout: HEAVY_APP_TEST_TIMEO
     store.redo()
     expect(store.resolve({ ...stateRequest, mode: 'dark' })).toMatchObject({ value: '#2563eb', source: 'variant' })
     store.saveTheme()
-    wrapper.unmount()
     store.$dispose()
 
     const restoredPinia: Pinia = createPinia()
-    const restored: VueWrapper = mount(App, { global: { plugins: [restoredPinia] } })
     const restoredStore: ReturnType<typeof useThemeStore> = useThemeStore(restoredPinia)
     expect(restoredStore.resolve({ ...stateRequest, mode: 'light' })).toMatchObject({ value: '#2563eb', source: 'variant' })
     expect(restoredStore.resolve({ ...stateRequest, mode: 'dark' })).toMatchObject({ value: '#2563eb', source: 'variant' })
-    restored.unmount()
     restoredStore.$dispose()
     localStorage.clear()
   })

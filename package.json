@@ -10,6 +10,7 @@
     "type-check:e2e": "npm --prefix builder exec tsc -- --noEmit -p tsconfig.e2e.json",
     "lint:changed": "node scripts/changed-code-check.mjs",
     "verify:local": "node scripts/verification-checkpoint.mjs",
+    "verify:diagnose": "node scripts/verification-checkpoint.mjs diagnose",
     "verify:scoped": "node scripts/verify-scoped.mjs",
     "verify:status": "node scripts/verification-progress.mjs",
     "verify:recovery": "node --test scripts/verification-recovery.test.mjs",

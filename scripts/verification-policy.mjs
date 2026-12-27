@@ -18,10 +18,10 @@ const shared = ['scripts', 'docker', 'Jenkinsfile', 'Dockerfile', 'Dockerfile.de
 const sources = [...shared, 'builder', 'demo', 'e2e', 'COVERAGE.md', 'docs/superpowers/specs']
 export function checkInputs(id) {
   if (id?.startsWith('browser-')) return [...sources, 'SPECS.md', 'ARCHITECTURE.md', 'docs/verification/ftb-056-inventory.md', 'opencode.json']
-  if (id === 'units' || id === 'units-changed') return [...sources, 'SPECS.md', 'ARCHITECTURE.md', 'docs/verification/ftb-056-inventory.md']
+  if (id === 'units' || id === 'units-changed' || id === 'registry') return [...shared, 'builder', 'demo', 'COVERAGE.md', 'docs/superpowers/specs', 'SPECS.md', 'ARCHITECTURE.md', 'docs/verification/ftb-056-inventory.md']
   if (id === 'builder-types' || id === 'builder-build') return [...shared, 'builder', 'demo/resources', 'COVERAGE.md']
   if (id === 'e2e-types') return sources
-  if (id === 'php') return [...sources, 'SPECS.md']
+  if (id === 'php') return [...shared, 'demo', 'builder/src/registry', 'COVERAGE.md', 'docs/superpowers/specs', 'SPECS.md']
   if (id === 'trackers') return [...sources, 'TICKETS.md', 'ISSUES.md', 'SPECS.md', 'implementation-order.md', 'docs/verification']
   // Unknown commands and root contracts bind the whole checkout.
   return undefined

@@ -420,22 +420,24 @@ export function deriveScopedPlan({ criteria, plan = verificationPlan() } = {}) {
     if (typeof criterion?.id !== 'string' || criterion.id.trim() === '') throw new Error('criterion ID is required')
     if (criterionIds.has(criterion.id)) throw new Error(`duplicate criterion "${criterion.id}"`)
     if (!Array.isArray(criterion.assertions) || criterion.assertions.length === 0 || criterion.assertions.some((assertion) => typeof assertion !== 'string' || assertion.trim() === '')) throw new Error(`criterion "${criterion.id}" assertions are required`)
-    if (!Array.isArray(criterion.checks) || criterion.checks.length === 0) throw new Error(`criterion "${criterion.id}" checks are required`)
+    if (!Array.isArray(criterion.checks) || criterion.checks.length === 0 || !criterion.checks.every(id => typeof id === 'string')) throw new Error(`criterion "${criterion.id}" checks are required`)
     criterionIds.add(criterion.id)
     const checks = []
-    for (const id of criterion.checks) {
+    for (const id of criterion.checks.flatMap(expandCheckId)) {
       if (typeof id !== 'string' || !canonicalIds.has(id) || !canonical.has(id)) throw new Error(`unknown check "${String(id)}"`)
       checkIds.add(id)
       checks.push(id)
     }
     normalized.push({ id: criterion.id, assertions: [...criterion.assertions], checks })
   }
-  if (checkIds.has('units') && !checkIds.has('registry')) {
+  if (checkIds.has('units')) {
     checkIds.add('registry')
-    normalized.find(criterion => criterion.checks.includes('units')).checks.push('registry')
+    for (const criterion of normalized) {
+      if (criterion.checks.includes('units') && !criterion.checks.includes('registry')) criterion.checks.push('registry')
+    }
   }
-  const order = ['lint', 'wiring', 'registry', 'e2e-types', 'builder-types', 'tooling', 'units', 'builder-build', 'php']
-  const rank = (id) => order.includes(id) ? order.indexOf(id) : order.length
+  const order = ['lint', 'wiring', 'registry', 'e2e-types', 'builder-types', 'browser-smoke', 'browser-clarity', 'browser-editor-layout', 'browser-export-ui', 'browser', 'tooling', 'units', 'builder-build', 'php']
+  const rank = (id) => order.includes(id) ? order.indexOf(id) : id.startsWith('browser-') ? order.indexOf('browser') : order.length
   const commandIds = [...checkIds].sort((a, b) => rank(a) - rank(b))
   return { version: 1, criteria: normalized, commands: commandIds.map((id) => ({ ...canonical.get(id), argv: [canonical.get(id).command, ...canonical.get(id).args] })), criteriaMap: Object.fromEntries(normalized.map(({ id, checks }) => [id, checks])) }
 }
@@ -446,7 +448,10 @@ export function readCriteriaFile(path) {
   return deriveScopedPlan({ criteria: document.criteria })
 }
 
+const exportChecks = ['browser-export-ui', 'browser-export-handoff', 'browser-export-consumer', 'browser-export-mcp', 'browser-export-tabs']
+export function expandCheckId(id) { return id === 'browser-theme-export' ? exportChecks : [id] }
 const browserDependencies = [
+  [/^builder\/src\/(?:components\/(?:BuilderShell|ToolbarMenu|EditorToolbar|EditorWorkspace|PreviewViewport)|styles\/(?:editor-responsive|dashboard-editor-layout))/, ['browser-editor-layout','browser-smoke']],
   [/^(?:builder\/src\/(?:utils\/(?:theme-css-export|fully-explicit-theme-export|tailwind-css-export|export-css-parser|theme-export-options-validation|theme-export-handoff-features|theme-export-handoff-constants|theme-handoff-export-validation|panel-provider-snippet|panel-provider-example|panel-branding-export|icon-export|theme-installation-guidance)|components\/(?:ThemeExportOptions|ThemeExportHandoff|EditorToolbar)|composables\/use-(?:builder-exports|theme-css-export-read|theme-handoff-export-read|theme-handoff-export|export-clipboard))|demo\/app\/Mcp\/(?:Tools\/LocalThemeExport|ThemeRelay\/ThemeExportQueryValidator))/, ['browser-theme-export']],
   [/^(?:builder\/src\/(?:components\/(?:ChartAppearance|ChartRenderer|ChartSeries|ChartType|ChartExport)|composables\/use-chart-|registry\/(?:chart-|filament-chart-|theme-registry)|utils\/(?:theme-relay-|vanilla-css-export-semantic|chart-))|demo\/(?:resources\/(?:views\/filament\/preview-|theme-registry\/filament-chart-|js\/preview-chart-)|app\/(?:Mcp\/Tools\/LocalThemeTokenOperation|Filament\/Widgets\/|Filament\/Pages\/Showcase\/ChartFixtures|Filament\/Support\/ChartFixture))|e2e\/support\/chart-(?:runtime|fixtures))/, ['browser-chart-appearance']],
   [/^(?:e2e\/support\/actual-ai|scripts\/(?:actual-ai|opencode-mcp-profile))/, ['browser-ai-harness']],
@@ -454,10 +459,13 @@ const browserDependencies = [
   [/^demo\/resources\/(?:views\/filament\/preview-bridge|theme-registry\/)/, ['browser-component-variants', 'browser-bridge-inspector', 'browser-unique-id']],
   [/unique-element-id/, ['browser-unique-id']],
   [/^builder\/src\/.*(?:theme-relay|ThemePairing)/, ['browser-pairing', 'browser-topbar-relay', 'browser-component-variants']],
+  [/^(?:builder\/(?:public\/clarity|src\/(?:composables\/use-clarity-|components\/(?:Analytics|Advanced|Editor|BuilderShell|Preview|Theme|LocalTheme|ToolbarMenu)|(?:models|utils)\/(?:analytics-|clarity-)))|demo\/(?:app\/(?:Http\/Controllers\/AnalyticsConfigController|Support\/Analytics)|config\/analytics\.php|routes\/api\.php|resources\/views\/filament\/preview-bridge)|compose\.prod\.yaml|e2e\/(?:support\/toolbar|ftb-036-clarity-analytics\.spec\.ts))/, ['browser-clarity']],
+  [/^(?:e2e\/support\/toolbar|builder\/src\/components\/ToolbarMenu)/, exportChecks],
 ]
 
 export function affectedBrowserChecks(paths) {
   const ids = new Set(browserDependencies.flatMap(([pattern, targets]) => paths.some(path => pattern.test(path)) ? targets : []))
+  if (ids.has('browser-theme-export')) for (const id of exportChecks) ids.add(id)
   return browserCommands().filter(entry => ids.has(entry.id))
 }
 
@@ -468,7 +476,14 @@ export function browserCommands({ changedSpecs = null } = {}) {
     return specs.length === 0 ? [] : [{ id: 'browser-changed', command: 'npx', args: ['playwright', 'test', ...specs, '--reporter=line'], cwd: '.', env, resumeReusable: false }]
   }
   const checks = [
-    { id: 'browser-theme-export', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-025-theme-export.spec.ts', 'e2e/ftb-025-theme-export-mcp.spec.ts', 'e2e/ftb-026-export-handoff.spec.ts', 'e2e/ftb-026-export-handoff-mcp.spec.ts', 'e2e/export-menu-accepted-style.spec.ts', 'e2e/editor-toolbar-simplification.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    ...[
+      ['browser-smoke', 'e2e/smoke.spec.ts'],
+      ['browser-export-ui', 'e2e/export-menu-accepted-style.spec.ts', 'e2e/editor-toolbar-simplification.spec.ts'],
+      ['browser-export-consumer', 'e2e/ftb-025-theme-export.spec.ts'],
+      ['browser-export-mcp', 'e2e/ftb-025-theme-export-mcp.spec.ts', 'e2e/ftb-026-export-handoff-mcp.spec.ts'],
+      ['browser-export-handoff', 'e2e/ftb-026-export-handoff.spec.ts', '--grep', 'exports per-draft'],
+      ['browser-export-tabs', 'e2e/ftb-026-export-handoff.spec.ts', '--grep-invert', 'exports per-draft'],
+    ].map(([id,...specs]) => ({ id, command:'npx', args:['playwright','test',...specs], cwd:'.', env, resumeReusable:false })),
     { id: 'browser-coverage-manifest', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-component-variants', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-071-component-variants.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-chart-appearance', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-072-chart-appearance.spec.ts', 'e2e/ftb-072-chart-rendering.spec.ts', 'e2e/ftb-072-chart-mcp.spec.ts', 'e2e/ftb-073-chart-series-variants.spec.ts', 'e2e/ftb-073-chart-mcp.spec.ts', 'e2e/ftb-074-chart-fixtures.spec.ts', 'e2e/ftb-075-chart-export.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
@@ -494,6 +509,7 @@ export function browserCommands({ changedSpecs = null } = {}) {
     { id: 'browser-custom-css', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-023-custom-css.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-theme-sharing', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-029-theme-sharing.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-resource-badges', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-041-resource-badges.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    { id: 'browser-clarity', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-036-clarity-analytics.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
   ]
   return checks.map((entry) => ({ ...entry, args: entry.args.filter(arg => arg !== '--reporter=line'), timeoutMs: deadline(entry) }))
 }
@@ -546,6 +562,13 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const mode = process.argv[2] ?? 'run'
   const changedRequested = process.argv.includes('--changed')
   const criteriaArgument = process.argv.find((argument) => argument === '--criteria-file')
+  if (mode === 'diagnose') {
+    const ids = process.argv.slice(3)
+    const checks = browserCommands().filter(c => ids.includes(c.id))
+    if (!checks.length || checks.length !== new Set(ids).size) throw new Error('Provide canonical browser check IDs')
+    for (const {command,args,env} of checks) execFileSync(command,args,{stdio:'inherit',env:checkEnvironment(env)})
+    process.exit(0)
+  }
   const criteriaPathArgument = criteriaArgument ? process.argv[process.argv.indexOf(criteriaArgument) + 1] : undefined
   if (criteriaArgument && (!criteriaPathArgument || criteriaPathArgument.startsWith('--'))) {
     console.error('verification-checkpoint: --criteria-file requires a path')

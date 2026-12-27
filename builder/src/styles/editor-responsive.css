@@ -70,7 +70,7 @@
   @apply absolute [z-index:10] [top:calc(100%_+_.35rem)] [right:0] grid [min-width:220px] [max-width:calc(100vw_-_24px)] gap-0 [padding:4px] [border:var(--color-builder-theme-dialog-local-theme-dialog-border)] [border-radius:4px] [background:var(--color-builder-theme-dialog-local-theme-dialog-surface)] [box-shadow:var(--color-builder-responsive-toolbar-menu-panel-elevation)];
 
   &.toolbar-menu__panel--refined {
-    @apply p-2 gap-1 rounded-md;
+    @apply p-2 gap-1 rounded-md overflow-auto overscroll-contain [grid-template-columns:minmax(0,1fr)] [max-height:var(--menu-height,70vh)] [max-width:var(--menu-width,100vw)] [translate:var(--menu-shift,0)_0];
   }
 
   &.tools-menu--sections {

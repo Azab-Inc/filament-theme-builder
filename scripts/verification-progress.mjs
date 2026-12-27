@@ -24,14 +24,22 @@ export function status(path) {
   }
   const lastActivity = state.log && existsSync(state.log) ? statSync(state.log).mtimeMs : state.updated
   const timing = state.timing && existsSync(state.timing) ? JSON.parse(readFileSync(state.timing, 'utf8')) : null
+  if (state.browserProgress && existsSync(state.browserProgress)) {
+    state.browser = JSON.parse(readFileSync(state.browserProgress, 'utf8'))
+    if (state.browser.started) state.browser.elapsedSeconds = Math.floor((now - state.browser.started) / 1000)
+  }
   return { ...state, status: state.status === 'running' && !running ? 'interrupted' : state.status,
     elapsedSeconds: Math.floor(((running ? now : state.updated) - state.started) / 1000),
-    lastActivity: new Date(Math.max(lastActivity, timing?.updated ?? 0)).toISOString(),
+    lastActivity: new Date(Math.max(lastActivity, timing?.updated ?? 0, state.browser?.updated ?? 0)).toISOString(),
     ...(timing ? { files: timing.completed, totalFiles: timing.total, p50Ms: timing.p50Ms, p95Ms: timing.p95Ms, slowest: timing.slowest } : {}) }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const index = process.argv.indexOf('--criteria-file')
   const path = progressPath(index < 0 ? undefined : process.argv[index + 1])
-  console.log(JSON.stringify(existsSync(path) ? status(path) : { status: 'no-run' }, null, 2))
+  const result = existsSync(path) ? status(path) : { status:'no-run' }
+  if (process.argv.includes('--compact') && result.completed) {
+    const {status,current,elapsedSeconds,completed,remaining,failed,unresolved,browser,files,totalFiles} = result
+    console.log(JSON.stringify({status,current,elapsedSeconds,completed:completed.length,remaining:remaining.length,failed,unresolved,browser,files,totalFiles}))
+  } else console.log(JSON.stringify(result, null, 2))
 }
