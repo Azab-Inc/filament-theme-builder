@@ -16,7 +16,7 @@ function restoreFocus(): void {
 </script>
 
 <template>
-  <div data-theme-share-manager @click.stop>
+  <div data-theme-share-manager data-clarity-mask="true" @click.stop>
     <button ref="trigger" type="button" aria-label="Share theme" @click="openShare">Share theme</button>
     <ThemeShareDialog ref="dialog" @close="restoreFocus" />
   </div>

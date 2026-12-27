@@ -35,6 +35,7 @@ defineExpose({ open })
       ref="dialog"
       class="theme-preset-dialog"
       data-toolbar-menu-modal
+      data-clarity-mask="true"
       aria-labelledby="theme-preset-dialog-title"
       @cancel.prevent
       @close="resetOnClose"

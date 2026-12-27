@@ -87,6 +87,10 @@ COMPOSE_E2E=1 COMPOSE_PROD_E2E=1 COMPOSE_BASE_URL=http://127.0.0.1:9080 npm run 
 same production gateway). Without `COMPOSE_E2E=1`, `npm run e2e` behaves exactly
 as before: it launches its own dev servers and skips the Compose tests.
 
+## Hosted runtime settings
+
+Leave `FTB_CLARITY_PROJECT_ID` empty (default) to disable analytics. For an approved deployment, set the public project ID in the production Compose environment and recreate the runtime with refreshed Laravel configuration. See the [deployment configuration map and sandbox limitations](./ARCHITECTURE.md#deployment-configuration-map) before enabling. The local builder works without a configured analytics service.
+
 ## Local npm/Sail workflow
 
 This is the original contributor workflow and remains fully supported alongside

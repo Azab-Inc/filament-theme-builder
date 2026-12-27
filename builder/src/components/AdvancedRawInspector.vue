@@ -76,6 +76,7 @@ function resetProperties(properties: ReadonlyArray<import('@/models/raw-override
     aria-labelledby="editor-tab-inspector"
     data-advanced-inspector
     data-editor-section="inspector"
+    data-clarity-mask="true"
   >
     <h2 id="advanced-inspector-heading">Advanced Inspector</h2>
     <InspectorTargetControls :evidence="evidence" :selector="selector" @choose="emit('choose-target', $event)" @choose-chart-target="emit('choose-chart-target', $event)" />

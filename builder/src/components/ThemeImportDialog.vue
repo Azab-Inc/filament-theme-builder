@@ -75,7 +75,7 @@ onUnmounted(() => { backdropPointer = false })
   <button type="button" aria-label="Import theme" @click="openPicker">Import theme</button>
   <input ref="fileInput" class="hidden" type="file" accept=".json,application/json" aria-label="Theme JSON file" @change="selectFile" />
   <Teleport to="body">
-  <dialog v-if="model.state.open" ref="dialog" :data-operation-id="model.state.operationId ?? undefined" data-toolbar-menu-modal role="dialog" aria-label="Import preview" class="m-auto max-h-[90vh] w-[min(36rem,calc(100%-2rem))] overscroll-contain rounded-lg border border-slate-300 bg-white p-6 text-slate-900 shadow-xl" @cancel="cancelDialog" @pointerdown="pointerDown" @pointerup="pointerUp">
+  <dialog v-if="model.state.open" ref="dialog" :data-operation-id="model.state.operationId ?? undefined" data-toolbar-menu-modal data-clarity-mask="true" role="dialog" aria-label="Import preview" class="m-auto max-h-[90vh] w-[min(36rem,calc(100%-2rem))] overscroll-contain rounded-lg border border-slate-300 bg-white p-6 text-slate-900 shadow-xl" @cancel="cancelDialog" @pointerdown="pointerDown" @pointerup="pointerUp">
     <h2 class="text-xl font-semibold">Import preview</h2>
     <p v-if="model.state.error" role="alert" tabindex="-1" class="my-3 text-red-700">{{ model.state.error }}</p>
     <p v-if="model.state.shared && !model.state.preview && !model.state.error" role="status">Loading shared theme…</p>

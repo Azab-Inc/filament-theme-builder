@@ -21,6 +21,7 @@ defineEmits<{
     tabindex="0"
     aria-labelledby="editor-tab-advanced"
     data-editor-section="advanced"
+    data-clarity-mask="true"
   >
     <h2 id="advanced-custom-css-heading">Advanced custom CSS escape hatch</h2>
     <p>

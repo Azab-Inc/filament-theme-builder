@@ -1,6 +1,7 @@
 <script id="ftb-preview-bridge">
     (() => {
         if (window.__ftbPreviewContextBridgeInstalled) return;
+        if (window.parent !== window) document.documentElement.setAttribute('data-clarity-mask', 'true');
         const configuredOrigins = @json(config('preview.allowed_origins'));
         const allowedOrigins = configuredOrigins.length > 0 ? configuredOrigins : [window.location.origin];
         const previewContextKey = 'ftb_branding';

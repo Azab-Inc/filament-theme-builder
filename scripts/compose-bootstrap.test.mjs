@@ -33,6 +33,11 @@ test('production gateway defaults to all interfaces on port 9080 while retaining
   assert.match(productionCompose, /\$\{GATEWAY_HOST:-0\.0\.0\.0\}:\$\{GATEWAY_PORT:-9080\}:80/)
 })
 
+test('production compose forwards optional Clarity analytics configuration to bootstrap and runtime services', () => {
+  const matches = productionCompose.match(/FTB_CLARITY_PROJECT_ID: \$\{FTB_CLARITY_PROJECT_ID:-\}/g) ?? []
+  assert.equal(matches.length, 2)
+})
+
 test('development demo container supervises schedule:work with the existing web process', async () => {
   const devEntrypoint = await readFile(devEntrypointPath, 'utf8')
   assert.match(devCompose, /command: \["\/scripts\/compose-dev-entrypoint\.sh"\]/)

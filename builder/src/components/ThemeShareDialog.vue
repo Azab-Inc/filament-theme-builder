@@ -76,6 +76,7 @@ defineExpose({ open })
 <template>
   <Teleport to="body">
     <dialog
+      data-clarity-mask="true"
       ref="dialog"
       class="theme-share-dialog"
       data-toolbar-menu-modal

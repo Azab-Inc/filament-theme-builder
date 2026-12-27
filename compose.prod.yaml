@@ -20,6 +20,7 @@ services:
       DEMO_RESET_LOCK_PATH: /var/lib/demo/demo-reset.lock
       TEMP_UPLOADS_PATH: /var/www/html/storage/app/private/tmp
       SHARES_DATABASE: /var/lib/shares/shares.sqlite
+      FTB_CLARITY_PROJECT_ID: ${FTB_CLARITY_PROJECT_ID:-}
     volumes: &runtime-volumes
       - demo_db:/var/lib/demo
       - demo_storage:/var/www/html/storage/app/private
@@ -45,6 +46,7 @@ services:
       DEMO_RESET_LOCK_PATH: /var/lib/demo/demo-reset.lock
       TEMP_UPLOADS_PATH: /var/www/html/storage/app/private/tmp
       SHARES_DATABASE: /var/lib/shares/shares.sqlite
+      FTB_CLARITY_PROJECT_ID: ${FTB_CLARITY_PROJECT_ID:-}
       OCTANE_SERVER: frankenphp
     volumes: *runtime-volumes
     depends_on:

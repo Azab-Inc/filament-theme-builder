@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, provide, reactive, ref } from 'vue'
+import { computed, provide, reactive, ref, type Ref } from 'vue'
 import type { ModeLinkTarget } from '@/models/mode-link-target.model'
 import { PALETTE_NAMES, PALETTE_SHADES } from '@/models/foundations.model'
 import EditorToolbar from '@/components/EditorToolbar.vue'
 import PreviewFrame from '@/components/PreviewFrame.vue'
 import EditorWorkspace from '@/components/EditorWorkspace.vue'
+import AnalyticsDisclosure from '@/components/AnalyticsDisclosure.vue'
 import { useBuilderShell } from '@/composables/use-builder-shell'
 import { useOnboardingTour } from '@/composables/use-onboarding-tour'
 
@@ -12,6 +13,9 @@ const previewUrl = import.meta.env.VITE_DEMO_URL ?? '/demo/admin'
 const model = useBuilderShell(previewUrl)
 const shell = reactive(model)
 const previewReady = ref(false)
+const analyticsDisclosure: Ref<InstanceType<typeof AnalyticsDisclosure> | null> = ref(null)
+const analyticsEnabled: Ref<boolean> = ref(false)
+function openPrivacySettings(): void { analyticsDisclosure.value?.openSettings() }
 const tour = useOnboardingTour({ ready: () => previewReady.value && model.inspector.previewHandshakeReady.value })
 function handlePreviewLoad(): void {
   shell.preview.onPreviewLoad()
@@ -43,6 +47,7 @@ provide('theme-color-values', computed((previous?: Record<string, string>): Reco
 <template>
   <main class="preview-shell">
     <a class="sr-only focus:not-sr-only" href="#builder-editor-panel">Skip to theme editor</a>
+    <AnalyticsDisclosure ref="analyticsDisclosure" @enabled="analyticsEnabled = $event" />
     <EditorToolbar
       :primary-color="shell.primaryColor"
       :can-undo="shell.canUndo"
@@ -59,6 +64,8 @@ provide('theme-color-values', computed((previous?: Record<string, string>): Reco
       :active-theme-id="shell.theme.activeThemeId"
       :active-mode="shell.activeMode"
       :storage-error="shell.theme.storageError"
+      :analytics-enabled="analyticsEnabled"
+      @privacy-settings="openPrivacySettings"
       @update:primary-color="shell.primaryColor = $event"
       @update:export-syntax="shell.exportSyntax = $event"
       @update:export-strategy="shell.exportStrategy = $event"

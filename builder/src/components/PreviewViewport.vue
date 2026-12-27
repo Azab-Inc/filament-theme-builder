@@ -50,7 +50,7 @@ function setIframeRef(element: Element | ComponentPublicInstance | null): void {
       >Before / after</button>
     </div>
     <p v-if="comparing" class="preview-viewport__note" data-preview-inspector-note>Inspector works on the Current theme preview only.</p>
-    <div ref="stage" class="preview-stage__viewport" data-preview-viewport>
+    <div ref="stage" class="preview-stage__viewport" data-preview-viewport data-clarity-mask="true">
       <div class="preview-canvas" data-preview-canvas :style="canvasStyle">
         <div v-if="comparing" class="preview-stock" data-preview-stock-layer :style="stockLayerStyle">
           <iframe

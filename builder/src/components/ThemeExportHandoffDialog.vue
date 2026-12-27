@@ -73,6 +73,7 @@ defineExpose({ open })
       class="theme-export-handoff-dialog"
       data-toolbar-menu-modal
       aria-label="Export handoff"
+      data-clarity-mask="true"
       @cancel.prevent="close"
       @close="resetOnClose"
     >

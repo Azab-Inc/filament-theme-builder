@@ -34,7 +34,8 @@ withDefaults(defineProps<{
   activeThemeId?: string
   activeMode: ThemeMode
   storageError?: string | null
-}>(), { themes: () => [], activeThemeId: '', storageError: null, exportSyntax: 'vanilla', exportStrategy: 'minimal' })
+  analyticsEnabled?: boolean
+}>(), { themes: () => [], activeThemeId: '', storageError: null, exportSyntax: 'vanilla', exportStrategy: 'minimal', analyticsEnabled: false })
 
 const emit: ReturnType<typeof defineEmits> = defineEmits<{
   'update:primaryColor': [color: string]
@@ -68,6 +69,7 @@ const emit: ReturnType<typeof defineEmits> = defineEmits<{
   duplicate: [id: string]
   delete: [id: string]
   takeTour: [source: HTMLElement]
+  privacySettings: []
   close: []
 }>()
 
@@ -146,7 +148,14 @@ function replayTour(event: MouseEvent): void {
             <ThemeImportDialog ref="importDialog" />
           </div>
           <ThemePairingControl
-            :on-import-payload="receiveRelayImport" /></ToolbarMenu
+            :on-import-payload="receiveRelayImport" /><button
+            v-if="analyticsEnabled"
+            type="button"
+            aria-label="Privacy settings"
+            @click="emit('privacySettings')"
+          >
+            Privacy settings
+          </button></ToolbarMenu
         ><ToolbarMenu label="Export" ariaLabel="Export actions">
           <div class="toolbar-menu__group" role="group" aria-label="Export handoff">
             <p class="toolbar-menu__group-label">Handoff</p>

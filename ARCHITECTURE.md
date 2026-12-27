@@ -11,6 +11,20 @@ The repository contains a Vue builder (`builder/`) and a Laravel 13 / Filament
 available at `/demo/admin/login`; profile pages still require the seeded demo
 user.
 
+## Deployment configuration map
+
+| Change | Production | Development and verification |
+| --- | --- | --- |
+| Builder assets and `VITE_DEMO_URL` | `Dockerfile` compiles Vue at image build time. `demo/Caddyfile` serves `builder-dist` with an SPA fallback. Runtime PHP variables do not change compiled assets. | `docker/Caddyfile.dev` proxies the default route to builder Vite. Verify asset and API routing with `browser-smoke`. |
+| Runtime public configuration | Both gateways route `/api/*` to Laravel. Forward deployment settings to bootstrap and runtime in `compose.prod.yaml`; read `env()` in config files. Return only validated public values through `demo/routes/api.php`. | Test env mapping in `demo/tests/Feature/AnalyticsConfigTest.php`, Compose forwarding in `scripts/compose-bootstrap.test.mjs`, and default-off behavior against the real gateway. |
+| Filament and MCP | `/demo/*` serves the preview; `/local-theme/relay/*` is a separately gated, session-bound interface. | Keep visitor consent in the browser. No theme operation or MCP confirmation can grant analytics consent. |
+
+### Optional analytics boundary
+
+`GET /api/analytics-config` returns a public Clarity project ID or disabled state. After opt-in, `use-clarity-runtime.ts` creates an opaque sandbox with a fixed data document, no referrer and no same-origin access. Only `builder_open`, `export_open` and `inspector_toggle` are sent by the builder. Withdrawal destroys the frame; storage changes coordinate tabs. No editor replay is intended. DOM mask markers are defense in depth: custom CSS also exists in the same-origin preview's style sheet.
+
+`browser-clarity` distinguishes marker checks from an intercepted script probing parent DOM, preview, storage, URLs and event arguments with synthetic sentinels. It does not certify external ingestion, browser-specific cookie policy, or vendor support for sandboxed execution. Before enabling hosted analytics, verify these with a dedicated test project, synthetic data and separate authorization. Keep the setting empty if unsupported.
+
 ## Demo domain and data flow
 
 The e-commerce model is defined by the domain migrations in
@@ -81,6 +95,7 @@ Use the Actions showcase at `/demo/admin/actions-showcase` with `e2e/support/ftb
 
 - **Browser specs:** register each spec in `browserCommands()` in `scripts/verification-checkpoint.mjs`. `npm run check:e2e-wiring` lists tests for each filtered spec to catch stale `--grep` patterns. Check that the selected titles include your journey; a nonempty subset may omit it.
 - **Desktop sidebar:** use `desktopPreview(page)` after authentication and builder setup. `reloadPreview(frame)` waits for that frame's navigation and theme injection. Assert the expected projected values afterward. See `e2e/support/desktop-preview.ts` and `e2e/support/ftb-056-text-fixture.ts`.
+- **Toolbar and timeouts:** use `openToolbarMenu` and `openHandoff` from `e2e/support/toolbar.ts`. Open the disclosure before selecting actions. `e2e/support/verification-timeouts.ts` defines journey budgets; a spec's `test.setTimeout` overrides the CLI default.
 
 - **Theme model:** builder domain models live under `builder/src/models/`; schema
   migrations and serialization are centralized in

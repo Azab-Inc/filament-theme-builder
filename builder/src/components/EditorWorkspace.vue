@@ -9,6 +9,6 @@ const props = defineProps<{ shell: BuilderShellModel }>()
 <template>
   <section id="builder-editor-panel" class="editor-panel" data-editor-panel aria-label="Editor panel" tabindex="-1">
     <EditorNavigation :shell="props.shell" />
-    <div class="editor-content" data-editor-content><EditorSections :shell="props.shell" /></div>
+    <div class="editor-content" data-editor-content data-clarity-mask="true"><EditorSections :shell="props.shell" /></div>
   </section>
 </template>
