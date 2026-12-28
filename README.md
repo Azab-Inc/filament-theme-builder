@@ -2,6 +2,14 @@
 
 A visual theme builder for FilamentPHP, with a live Vue builder and an independent Laravel/Filament demo panel.
 
+Filament Theme Builder lets developers design a Filament 5 theme against the real Filament UI, preview changes immediately, and export maintainable `theme.css` and optional PanelProvider configuration. Product direction is in [PRD.md](./PRD.md) and the implementation contract is in [SPECS.md](./SPECS.md).
+
+## Release status
+
+The project is pre-1.0 and uses 0.x releases while the Filament 5 coverage manifest is incomplete. The repository contains the Phase 1 online builder and demo foundation; the public Alpha ([FTB-038](./TICKETS.md#ftb-038)) is not yet published, and 1.0 ([FTB-040](./TICKETS.md#ftb-040)) waits on the coverage contract in [COVERAGE.md](./COVERAGE.md). Phase 2 Composer package integration is deferred until after 1.0; see the [Phase 2 specification](./docs/phase-2/SPECS.md).
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution requirements, [ARCHITECTURE.md](./ARCHITECTURE.md) for system boundaries, and [TICKETS.md](./TICKETS.md) for current implementation status and evidence.
+
 ## Prerequisites
 
 - For the Docker Compose workflows: Docker Engine/Desktop with the Docker Compose plugin. No host Node.js, PHP, or Composer installation is required.
@@ -110,4 +118,12 @@ All development servers bind to loopback only: builder at `http://127.0.0.1:5173
 
 After setup, install Playwright's Chromium browser once with `npx playwright install chromium`; on Linux hosts missing browser system libraries, use `npx playwright install --with-deps chromium`. The demo login route is checked as a rendered Filament page; this workflow does not add public panel access or demo credentials.
 
-Jenkins is the project's planned/used CI. Do not add GitHub Actions.
+## CI/CD
+
+This project uses [Jenkins](./Jenkinsfile) as its CI/CD platform. GitHub Actions are not used and must not be added.
+
+## Documentation and contributing
+
+The project documentation set is [README.md](./README.md), [PRD.md](./PRD.md), [SPECS.md](./SPECS.md), [TICKETS.md](./TICKETS.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [ARCHITECTURE.md](./ARCHITECTURE.md), and [COVERAGE.md](./COVERAGE.md). Start with [CONTRIBUTING.md](./CONTRIBUTING.md) before making changes.
+
+A full documentation website is out of scope for this repository; it will live in a separate future docs-site repository.

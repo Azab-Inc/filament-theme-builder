@@ -1,15 +1,136 @@
 # Architecture
 
-This document records the implemented demo-panel boundary. It does not describe
-the future upload/reset or production deployment work in FTB-027/028.
+This document describes the stable boundaries and concepts of Filament Theme
+Builder. Step-by-step setup and contributor commands live in
+[README.md](./README.md) and [CONTRIBUTING.md](./CONTRIBUTING.md); the
+implementation contract remains [SPECS.md](./SPECS.md). Live hosted deployment
+(FTB-035) and full Jenkins pipeline operation (FTB-034) remain separate
+operational tickets.
 
 ## Sibling applications
 
-The repository contains a Vue builder (`builder/`) and a Laravel 13 / Filament
-5 demo (`demo/`). The builder hosts the editor and embeds the demo's public
-`/demo/admin` panel. The panel is public for previewing, while login remains
-available at `/demo/admin/login`; profile pages still require the seeded demo
-user.
+The repository is one product made of two independent sibling applications:
+
+- **Builder (`builder/`)** — Vue 3, Vite, Pinia, and npm. It owns the editor
+  workspace, canonical theme state and history, registry-driven controls,
+  Inspector, local-theme persistence, JSON/import/export flows, and the client
+  side of the preview bridge.
+- **Demo (`demo/`)** — Laravel 13, PHP 8.5, and Filament 5. It owns the real
+  Filament admin panel at `/demo/admin`, deterministic showcase fixtures, the
+  preview bridge, small `/api/*` endpoints, share storage, the scheduler, and
+  optional analytics configuration.
+- **Production runtime** — one origin serves the compiled builder at `/` (with
+  `/theme/<id>` for shared themes), the Filament demo under `/demo/*`, and the
+  Laravel API under `/api/*`. The applications stay independent in source and
+  dependency trees while presenting one product in production; the builder
+  embeds the real Filament panel through an iframe preview. See
+  [README.md](./README.md) for local Compose and npm/Sail workflows.
+
+The panel is public for previewing, while login remains available at
+`/demo/admin/login`; profile pages still require the seeded demo user.
+
+## Canonical theme state
+
+Structured, versioned JSON is the single source of truth. CSS, Tailwind
+`@apply` output, and PanelProvider configuration are projections of that state,
+never separate editable sources of truth. Theme documents carry a
+`schemaVersion` and migrate sequentially to the current schema; local themes,
+JSON imports/exports, shares, and MCP input use the same representation.
+
+The state model covers metadata, global foundations, independent light and dark
+values, component/variant/state overrides, raw Inspector overrides, icons,
+panel/runtime configuration, and custom CSS. Inheritance runs from global to
+component to variant to state; children normally hold no value until explicitly
+overridden, and reset removes the override so inheritance resumes. Presets are
+ordinary theme state, and undo/redo operates on meaningful theme changes. Keep
+light and dark mode values independent: editing one mode never overwrites the
+other. The concrete models and migration/serialization seams are listed in
+the [component edit map](#component-edit-map).
+
+## Semantic theme-control registry
+
+A version-aware registry maps semantic Filament concepts to the real selectors,
+rendering mechanisms, states, variants, and controls that can affect them. Each
+entry carries a stable semantic ID, label, family, selector set, variant/state
+metadata, supported controls, compatibility metadata, and Inspector matching
+information. Stable Filament semantic classes are preferred over structural
+selectors, and canvas or renderer-backed targets use their real rendering
+mechanism rather than invented DOM selectors.
+
+The registry drives semantic editor controls, Inspector resolution, CSS
+generation, coverage tracking, and compatibility work when Filament changes
+markup. [COVERAGE.md](./COVERAGE.md) records the first-party visual coverage
+manifest that the builder also exposes interactively. Extension rules are in
+[CONTRIBUTING.md](./CONTRIBUTING.md#adding-theme-control-coverage); charts are
+covered in [theme chart controls](./docs/theme-chart-controls.md), and text
+controls use the [theme text controls checklist](./docs/theme-text-controls.md).
+
+## Live preview bridge
+
+The preview is the real Filament application in an iframe. Normal editing flows
+without reloads, Laravel requests, or Vite rebuilds:
+
+~~~text
+Vue control
+→ canonical theme state
+→ generated preview CSS or runtime refresh request
+→ postMessage (versioned protocol)
+→ preview bridge in the demo
+→ managed style element / controlled refresh
+→ real Filament DOM
+~~~
+
+Origin validation is mandatory. The bridge also handles preview mode, Inspector
+enable/disable and hover/select events, ready state, and runtime refresh
+requests. Settings that require PHP or panel configuration are classified as
+preview-emulatable, runtime-refresh-required, or export-only; the preview
+emulates only what accurately represents Filament behavior, and export-only
+settings are clearly marked. The builder import validator and the preview
+validator are separate trust boundaries, and no confirmed theme operation or
+MCP message can bypass them.
+
+## Persistence and state lifecycle
+
+- **Local themes** live in browser storage as an index plus per-theme canonical
+  state and history records, with debounced autosave. The active-theme pointer
+  is tab-scoped. Deletion is confirmed and undo/redo does not mutate unrelated
+  saved themes.
+- **JSON import/export** uses the canonical schema and sequential migrations.
+  Invalid input fails safely without damaging the current theme.
+- **Server-backed shares** live in a persistent `shares.sqlite` database
+  mounted separately from disposable demo state (for example
+  `/var/lib/shares/shares.sqlite` in the production Compose stack). A share
+  stores a non-guessable public ID, canonical payload, timestamps, expiry, and
+  privacy-preserving ownership metadata; the maximum theme payload is 256 KB.
+- **Disposable demo state** — the demo SQLite database and uploads are
+  rebuildable. A deterministic known-good snapshot is restored every ten
+  minutes, and temporary uploads are cleaned up during reset. Shares are not
+  part of that disposable state.
+- **Local MCP relay state** is process-scoped temporary state gated by
+  configuration; production relay/MCP parity follows the separate
+  [production note](./docs/ai-operability/actual-client-verification.md#production-note)
+  rather than development defaults.
+
+## Deployment topology
+
+Both Compose stacks serve the whole product from one origin:
+
+- `compose.dev.yaml` runs Vite dev servers and a Caddy gateway for hot reload.
+- `compose.prod.yaml` uses an image with prebuilt builder and demo assets (no
+  runtime Node server). A one-shot `bootstrap` service initializes environment
+  state and migrations; `demo` serves the production runtime with FrankenPHP's
+  integrated Caddy and Laravel Octane workers; `scheduler` runs the demo reset,
+  share-expiry cleanup, and upload cleanup tasks.
+- Production persists share data in the `shares_db` volume while keeping demo
+  database, uploads, framework storage, and logs in their own volumes. Optional
+  Microsoft Clarity analytics is disabled unless an approved public project ID
+  is forwarded through the deployment configuration; analytics consent is
+  browser-only and no editor content is intentionally replayed.
+
+The production runtime topology is implemented in the repository; a live hosted
+deployment remains the separate [FTB-035](./TICKETS.md#ftb-035) work. The
+deployment configuration map below lists where to change deployment-sensitive
+settings and how to verify them.
 
 ## Deployment configuration map
 
@@ -72,8 +193,9 @@ covered by `e2e/smoke.spec.ts`.
 
 The source-of-truth implementation requirements remain in
 [`SPECS.md`](./SPECS.md), especially §§14–15. Milestone status and evidence
-links are maintained in [`TICKETS.md`](./TICKETS.md). FTB-027 and FTB-028 are
-still separate operational tickets and are not implied by this foundation.
+links are maintained in [`TICKETS.md`](./TICKETS.md). Demo upload safety and
+ten-minute reset are implemented under FTB-027/FTB-028 and covered by the demo
+tests; hosted deployment and live Jenkins operation remain separate tickets.
 
 ## Verification and local MCP navigation
 
