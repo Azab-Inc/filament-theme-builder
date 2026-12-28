@@ -1472,7 +1472,7 @@ Implementation `0b247bc` and completion records `8af395d` are confirmed on remot
 
 ## FTB-033 — Establish Playwright E2E and visual regression coverage
 
-**Status:** done (2026-12-28); [GitHub #33](https://github.com/Azab-Inc/filament-theme-builder/issues/33) / Project #30 synchronization follows local verification; local implementation commit `3dfd77d` is not pushed.
+**Status:** done (2026-12-28); [GitHub #33](https://github.com/Azab-Inc/filament-theme-builder/issues/33) closed / [Project #30](https://github.com/orgs/Azab-Inc/projects/30) Done; local implementation commit `3dfd77d` and tracker sync `c9c366a` are not pushed.
 **Blocked by:** [FTB-007](#ftb-007), [FTB-011](#ftb-011), [FTB-012](#ftb-012), [FTB-013](#ftb-013), [FTB-014](#ftb-014), [FTB-015](#ftb-015), [FTB-016](#ftb-016), [FTB-019](#ftb-019), [FTB-026](#ftb-026)
 
 **Index summary:** Playwright critical edit→preview→export journey, canonical Inspector/iframe and responsive coverage, 60 deterministic showcase/forced-state screenshot baselines, visual-diff failure classification, fixture determinism and independent review pass. Latest Stage C scoped handoff valid 8/8 checks; local `3dfd77d` and evidence committed, not pushed. [Evidence](./docs/verification/ftb-033.md)
