@@ -86,7 +86,7 @@ The following are recommended in order within each dependency chain; independent
 
 ## 4. Integration, Alpha, and 1.0
 
-1. [FTB-033](./TICKETS.md#ftb-033) — **Done 2026-12-28** locally (not pushed): critical edit→preview→export journey, canonical Inspector/iframe and responsive coverage, 60 deterministic showcase/forced-state visual baselines, visual-diff failure classification, fixture determinism and independent review pass. Latest Stage C scoped handoff valid 8/8 checks. [Evidence](./docs/verification/ftb-033.md). Remaining release gates are unchanged; [FTB-034](./TICKETS.md#ftb-034) still requires FTB-035.
+1. [FTB-033](./TICKETS.md#ftb-033) — **Done 2026-12-28** locally in `3dfd77d` (not pushed): critical edit→preview→export journey, canonical Inspector/iframe and responsive coverage, 60 deterministic showcase/forced-state visual baselines, visual-diff failure classification, fixture determinism and independent review pass. Latest Stage C scoped handoff valid 8/8 checks. [Evidence](./docs/verification/ftb-033.md). Remaining release gates are unchanged; [FTB-034](./TICKETS.md#ftb-034) still requires FTB-035.
 2. [FTB-034](./TICKETS.md#ftb-034) — Jenkins pipeline after FTB-033 and FTB-035.
 
    Verification-only Jenkins wiring and guardrails are committed locally in `38c4ee6`, with evidence/guidance in `10491d6`; the shared sequential local checkpoint passes. Live Jenkins remains unverified, and deployment/release monitoring/full visual regression plus prerequisites remain outstanding. GitHub #34 remains Open / Project #30 Todo. [Evidence](./docs/verification/2026-11-27-agent-retrofit.md).
