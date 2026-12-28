@@ -1,7 +1,7 @@
 # Remaining implementation order
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-037](./TICKETS.md#ftb-037) — ready-for-agent  . Recheck live status and prerequisites before starting.
+**Next local Phase 1 candidate:** [FTB-033](./TICKETS.md#ftb-033) — ready-for-agent  . Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -82,7 +82,7 @@ The following are recommended in order within each dependency chain; independent
 4. [FTB-029](./TICKETS.md#ftb-029) — **Done (2026-12-16)** in local `d65d85f` (not pushed): persistent shares SQLite, bounded canonical schema-10/custom-CSS share API, non-guessable IDs, `/theme/<id>` confirmation-gated import preserving local themes, and reset isolation. PHP **318 tests / 3,082 assertions**, builder units **186 files / 1,167 tests**, and Compose sharing coverage pass; known canonical browser-1 `ftb-182` baseline remains documented. Issue #29 / Project #30 Done. [FTB-030](./TICKETS.md#ftb-030) identity/rate-limit/expiry UX remains the next sharing hardening slice.
 5. [FTB-035](./TICKETS.md#ftb-035) — Production deployment after FTB-001/002, FTB-028 and FTB-030.
 6. [FTB-036](./TICKETS.md#ftb-036) — **Done 2026-12-27** in local `3ec6716` with tooling `eb77412` (not pushed). Opt-in isolated analytics, 24 checks and independent review passed. [Evidence](./docs/verification/ftb-036.md). Hosted vendor validation remains a [public Alpha](https://github.com/Azab-Inc/filament-theme-builder/issues/38) prerequisite.
-7. [FTB-037](./TICKETS.md#ftb-037) — Contributor and architecture documentation, after FTB-001/032.
+7. [FTB-037](./TICKETS.md#ftb-037) — **Done 2026-12-28** in local `d4f4c55` (not pushed): README release state, explicit Jenkins-only CI and future docs-site scope; new CONTRIBUTING branch and theming-coverage guidance; ARCHITECTURE conceptual boundaries. Focused assertions 6/6, links/anchors 74, Stage B scoped handoff valid (2 checks). [Evidence](./docs/verification/ftb-037.md).
 
 ## 4. Integration, Alpha, and 1.0
 

@@ -1581,8 +1581,12 @@ Integrate Microsoft Clarity for basic product analytics while providing appropri
 
 ## FTB-037 — Publish contributor and architecture documentation
 
-**Status:** ready-for-agent  
+**Status:** done
 **Blocked by:** [FTB-001](#ftb-001), [FTB-032](#ftb-032)
+
+**Index summary:** README release state, explicit Jenkins-only CI and future docs-site scope; new CONTRIBUTING branch and theming-coverage guidance; ARCHITECTURE conceptual boundaries; local `d4f4c55`, focused assertions 6/6, links/anchors 74, Stage B handoff 2/2. [Evidence](./docs/verification/ftb-037.md)
+
+**2026-12-28:** [GitHub #37](https://github.com/Azab-Inc/filament-theme-builder/issues/37) accepted locally, not pushed. Documentation-only; no runtime, browser, or MCP behavior changed. Independent reviewer dispatch was blocked by pre-existing skip-worktree `opencode.json` drift, which was not modified; review was not required for this docs-only ticket.
 
 ### What to build
 
@@ -1590,12 +1594,12 @@ Provide the repository documentation required for outside contributors to unders
 
 ### Acceptance criteria
 
-- [ ] README explains product purpose, local setup, and current release state.
-- [ ] CONTRIBUTING explains feature-branch → dev workflow before 1.0.
-- [ ] ARCHITECTURE documents the builder/demo boundary, theme state, registry, preview bridge, persistence, and deployment at a stable conceptual level.
-- [ ] Contribution guidance requires appropriate registry/showcase/test coverage for new UI theming support.
-- [ ] Documentation explicitly states that Jenkins is used and GitHub Actions are not.
-- [ ] Documentation points to the separate future docs-site repository as out of scope for this repo.
+- [x] README explains product purpose, local setup, and current release state.
+- [x] CONTRIBUTING explains feature-branch → dev workflow before 1.0.
+- [x] ARCHITECTURE documents the builder/demo boundary, theme state, registry, preview bridge, persistence, and deployment at a stable conceptual level.
+- [x] Contribution guidance requires appropriate registry/showcase/test coverage for new UI theming support.
+- [x] Documentation explicitly states that Jenkins is used and GitHub Actions are not.
+- [x] Documentation points to the separate future docs-site repository as out of scope for this repo.
 
 ---
 
