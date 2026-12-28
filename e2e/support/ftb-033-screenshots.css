@@ -1,0 +1,7 @@
+/* Normalize Filament's sidebar enter transition during screenshot capture. */
+.fi-sidebar .fi-transition-enter,
+.fi-sidebar .fi-transition-enter-start,
+.fi-sidebar .fi-transition-enter-end {
+  transition: none !important;
+  opacity: 1 !important;
+}

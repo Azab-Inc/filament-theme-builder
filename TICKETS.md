@@ -1472,8 +1472,12 @@ Implementation `0b247bc` and completion records `8af395d` are confirmed on remot
 
 ## FTB-033 — Establish Playwright E2E and visual regression coverage
 
-**Status:** ready-for-agent  
+**Status:** done (2026-12-28); [GitHub #33](https://github.com/Azab-Inc/filament-theme-builder/issues/33) / Project #30 synchronization follows local verification; implementation commits are local, not pushed.
 **Blocked by:** [FTB-007](#ftb-007), [FTB-011](#ftb-011), [FTB-012](#ftb-012), [FTB-013](#ftb-013), [FTB-014](#ftb-014), [FTB-015](#ftb-015), [FTB-016](#ftb-016), [FTB-019](#ftb-019), [FTB-026](#ftb-026)
+
+**Index summary:** Playwright critical edit→preview→export journey, canonical Inspector/iframe and responsive coverage, 60 deterministic showcase/forced-state screenshot baselines, visual-diff failure classification, fixture determinism and independent review pass. Latest Stage C scoped handoff valid 8/8 checks; local implementation and evidence committed, not pushed. [Evidence](./docs/verification/ftb-033.md)
+
+**2026-12-28 completion:** Added `e2e/ftb-033-critical-journey.spec.ts`, `e2e/ftb-033-visual-regression.spec.ts` with 60 committed baselines, deterministic fixture/CSS support and visual-diff reporter classification; registered critical journey and visual regression in canonical browser checks and added Inspector/responsive specs to existing canonical checks. Latest Stage C scoped handoff passed 8/8 checks (with 26 Inspector tests and 60 visual regression tests); a first independent review blocker on screenshot-timeout classification was repaired with red→green regression coverage and a fresh re-review returned no blocking findings. No live Jenkins, hosted deployment, or paid actual-client run is claimed.
 
 ### What to build
 
@@ -1481,14 +1485,14 @@ Create high-level browser tests around the real builder/iframe boundary and dete
 
 ### Acceptance criteria
 
-- [ ] Playwright runs the critical user journey from edit to preview to export.
-- [ ] Inspector selection is tested across the iframe boundary.
-- [ ] Light/dark and representative responsive widths are tested.
-- [ ] Deterministic screenshots exist for the main showcase families.
-- [ ] Forced component states are included in visual regression.
-- [ ] Screenshot fixtures use deterministic demo data.
-- [ ] Test failures clearly distinguish behavior failures from visual diffs.
-- [ ] Chromium is the primary CI browser while code remains compatible with modern evergreen browsers.
+- [x] Playwright runs the critical user journey from edit to preview to export.
+- [x] Inspector selection is tested across the iframe boundary.
+- [x] Light/dark and representative responsive widths are tested.
+- [x] Deterministic screenshots exist for the main showcase families.
+- [x] Forced component states are included in visual regression.
+- [x] Screenshot fixtures use deterministic demo data.
+- [x] Test failures clearly distinguish behavior failures from visual diffs.
+- [x] Chromium is the primary CI browser while code remains compatible with modern evergreen browsers.
 
 ---
 

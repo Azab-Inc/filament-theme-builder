@@ -1,7 +1,7 @@
 # Remaining implementation order
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-033](./TICKETS.md#ftb-033) — ready-for-agent  . Recheck live status and prerequisites before starting.
+**Next local Phase 1 candidate:** [FTB-039](./TICKETS.md#ftb-039) — ready-for-agent  . Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -86,7 +86,7 @@ The following are recommended in order within each dependency chain; independent
 
 ## 4. Integration, Alpha, and 1.0
 
-1. [FTB-033](./TICKETS.md#ftb-033) — Playwright and visual regression after its listed Inspector/showcase prerequisites, including FTB-012, FTB-019 and FTB-026. Confirm the ticket-specific FTB-012 requirement rather than treating the demo-first exception as a blanket waiver.
+1. [FTB-033](./TICKETS.md#ftb-033) — **Done 2026-12-28** locally (not pushed): critical edit→preview→export journey, canonical Inspector/iframe and responsive coverage, 60 deterministic showcase/forced-state visual baselines, visual-diff failure classification, fixture determinism and independent review pass. Latest Stage C scoped handoff valid 8/8 checks. [Evidence](./docs/verification/ftb-033.md). Remaining release gates are unchanged; [FTB-034](./TICKETS.md#ftb-034) still requires FTB-035.
 2. [FTB-034](./TICKETS.md#ftb-034) — Jenkins pipeline after FTB-033 and FTB-035.
 
    Verification-only Jenkins wiring and guardrails are committed locally in `38c4ee6`, with evidence/guidance in `10491d6`; the shared sequential local checkpoint passes. Live Jenkins remains unverified, and deployment/release monitoring/full visual regression plus prerequisites remain outstanding. GitHub #34 remains Open / Project #30 Todo. [Evidence](./docs/verification/2026-11-27-agent-retrofit.md).

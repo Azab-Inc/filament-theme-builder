@@ -1,8 +1,9 @@
-import { expect, type Browser, type BrowserContext, type Frame, type Locator, type Page, type StorageState } from '@playwright/test'
+import { expect, type Browser, type BrowserContext, type Frame, type Locator, type Page } from '@playwright/test'
 import { composeBaseUrl, demoBaseUrl } from '../urls'
+import type { BrowserStorageState } from './browser-storage-state.model'
 import { resetBuilderStorage } from './reset-builder-storage'
 
-export async function createFtb056AuthState(browser: Browser): Promise<StorageState> {
+export async function createFtb056AuthState(browser: Browser): Promise<BrowserStorageState> {
   const context: BrowserContext = await browser.newContext()
   const page: Page = await context.newPage()
   try {
@@ -12,14 +13,14 @@ export async function createFtb056AuthState(browser: Browser): Promise<StorageSt
   }
 }
 
-export async function refreshFtb056Auth(page: Page): Promise<StorageState> {
+export async function refreshFtb056Auth(page: Page): Promise<BrowserStorageState> {
   await page.setExtraHTTPHeaders({ 'X-FTB-Test-Login': 'local' })
   await page.goto(`${demoBaseUrl}/demo/__ftb-test-login?test_login=local&redirect=${encodeURIComponent('/demo/admin')}`, { waitUntil: 'networkidle' })
   await expect(page).toHaveURL(`${demoBaseUrl}/demo/admin`, { timeout: 30_000 })
   return page.context().storageState()
 }
 
-export async function ensureFtb056Auth(page: Page, authState: StorageState): Promise<StorageState> {
+export async function ensureFtb056Auth(page: Page, authState: BrowserStorageState): Promise<BrowserStorageState> {
   await page.context().addCookies(authState.cookies)
   await page.goto(`${demoBaseUrl}/demo/admin`)
   if (page.url().includes('/login')) return refreshFtb056Auth(page)

@@ -19,6 +19,16 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], [resolve('scripts/browser-timing-reporter.mjs')]],
   outputDir: `test-results/scoped/${attempt}`,
+  expect: {
+    toHaveScreenshot: {
+      animations: 'disabled',
+      caret: 'hide',
+      threshold: 0.2,
+      maxDiffPixelRatio: 0.001,
+      timeout: 15_000,
+      stylePath: resolve('e2e/support/ftb-033-screenshots.css'),
+    },
+  },
   use: {
     ...devices['Desktop Chrome'],
     browserName: 'chromium',

@@ -20,6 +20,29 @@ test('browser progress distinguishes the running step from the last successful s
   assert.equal(progress.timeout,120000)
 })
 
+test('browser failures distinguish visual diffs from behavior failures and timeouts', async t => {
+  const { default: Reporter } = await import('./browser-timing-reporter.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'browser-failure-classification-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const reporter = new Reporter()
+  reporter.onBegin({projects:[{outputDir:dir}]}, {allTests:() => []})
+  const cases = [
+    ['visual', {status:'failed', duration:1200, error:{message:'Error: expect(page).toHaveScreenshot(expected) failed\nExpected an image 1280px by 900px, received 1280px by 901px.'}}, 'visual-diff'],
+    ['missing-snapshot', {status:'failed', duration:900, error:{message:"A snapshot doesn't exist at e2e/example.spec.ts-snapshots/example-chromium-linux.png."}}, 'visual-diff'],
+    ['behavior', {status:'failed', duration:800, error:{message:'Error: expect(locator).toBeVisible() failed'}}, 'action-or-assertion'],
+    ['timeout', {status:'timedOut', duration:60000, error:{message:'Test timeout of 60000ms exceeded.'}}, 'journey-timeout'],
+    ['screenshot-timeout', {status:'timedOut', duration:15000, error:{message:'Error: expect(page).toHaveScreenshot(expected) failed\nTest timeout of 15000ms exceeded.'}}, 'journey-timeout'],
+  ]
+  for (const [id, result, classification] of cases) {
+    const entry = {id, title:id, timeout:120000, location:{file:'ftb-033.spec.ts', line:1}}
+    reporter.onTestBegin(entry)
+    reporter.onTestEnd(entry, result)
+    assert.equal(reporter.rows.at(-1)?.failure, classification)
+  }
+  const progress = JSON.parse(readFileSync(join(dir,'progress.json')))
+  assert.equal(progress.failure?.classification, 'journey-timeout')
+})
+
 test('CSS export UI/domain/relay changes select the registered model-free export journeys', () => {
   const check = browserCommands().find(({ id }) => id === 'browser-export-consumer')
   assert.ok(check?.args.includes('e2e/ftb-025-theme-export.spec.ts'))
@@ -129,6 +152,9 @@ test('patch identity includes relevant tracked and untracked files but excludes 
   assert.equal(isRelevantPath('docs/notes.md'), false)
   assert.equal(isRelevantPath('demo/storage/framework/cache.php'), false)
   assert.equal(isRelevantPath('builder/dist/assets/app.js'), false)
+  assert.equal(isRelevantPath('e2e/ftb-033-visual-regression.spec.ts-snapshots/forms-light-desktop-chromium-linux.png'), true)
+  assert.equal(isRelevantPath('e2e/support/ftb-033-visual-fixture.ts'), true)
+  assert.equal(isRelevantPath('e2e/support/ftb-033-screenshots.css'), true)
 })
 
 test('compact CLI summary retains status, count, skipped checks, and checkpoint artifact path', () => {
@@ -567,16 +593,30 @@ test('local profile selects exact inspector and table/density journeys', () => {
   const commands = browserCommands().map(({ args }) => args.join(' ')).join('\n')
   assert.match(commands, /ftb-032-coverage-manifest\.spec\.ts.*ftb-032-coverage-manifest-mcp\.spec\.ts/)
   assert.match(commands, /ftb-007-bridge\.spec\.ts/)
+  assert.match(commands, /ftb-007-inspector\.spec\.ts/)
+  assert.match(commands, /ftb-019-responsive-preview\.spec\.ts/)
+  assert.match(commands, /ftb-033-critical-journey\.spec\.ts/)
+  assert.match(commands, /ftb-033-visual-regression\.spec\.ts/)
   assert.match(commands, /ftb-182-unique-element-id\.spec\.ts/)
   assert.match(commands, /demo-showcase\.spec\.ts.*--grep tables showcase/)
   assert.match(commands, /theme-foundations\.spec\.ts.*--grep changes native Products, Orders, and Inventory table density immediately without requests/)
   assert.match(commands, /foundation-density-regression\.spec\.ts.*ftb-012-density-mcp\.spec\.ts/)
   assert.match(commands, /ftb-055-topbar-mcp\.spec\.ts/)
   assert.doesNotMatch(commands, /demo-showcase\.spec\.ts e2e\/theme-foundations\.spec\.ts/)
+  assert.ok(browserCommands().find(({ id }) => id === 'browser-bridge-inspector')?.args.includes('e2e/ftb-007-inspector.spec.ts'))
+  assert.ok(browserCommands().find(({ id }) => id === 'browser-editor-layout')?.args.includes('e2e/ftb-019-responsive-preview.spec.ts'))
   const browserChecks = verificationCommands().filter(({ scope }) => scope === 'browser')
   assert.equal(browserChecks.length, browserCommands().length)
   assert.equal(browserChecks.every(({ resumeReusable }) => resumeReusable === false), true)
   assert.equal(browserCommands().every(({ resumeReusable }) => resumeReusable === false), true)
+})
+
+test('FTB-033 harness and showcase changes select the critical journey and visual regression checks', () => {
+  const harness = affectedBrowserChecks(['e2e/support/ftb-033-visual-fixture.ts', 'e2e/support/ftb-033-screenshots.css']).map(({ id }) => id)
+  assert.ok(harness.includes('browser-critical-journey'))
+  assert.ok(harness.includes('browser-visual-regression'))
+  assert.ok(affectedBrowserChecks(['demo/resources/views/filament/pages/showcase/states-showcase.blade.php']).some(({ id }) => id === 'browser-visual-regression'))
+  assert.ok(affectedBrowserChecks(['demo/database/seeders/EcommerceDemoSeeder.php']).some(({ id }) => id === 'browser-visual-regression'))
 })
 
 test('changed verification commands use bounded builder checks and skip full units', () => {

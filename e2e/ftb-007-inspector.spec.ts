@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
+import { journeyBudget } from './support/verification-timeouts'
 
 const baseUrl = process.env.COMPOSE_BASE_URL ?? 'http://127.0.0.1:4175'
 
@@ -17,9 +18,11 @@ async function navigatePreview(page: import('@playwright/test').Page, path: stri
     (iframe as HTMLIFrameElement).src = url
   }, expectedUrl)
   await expect.poll(() => page.frames().find((frame) => frame !== page.mainFrame())?.url()).toBe(expectedUrl)
+  await page.frames().find((frame: import('@playwright/test').Frame): boolean => frame !== page.mainFrame())?.waitForLoadState('load')
 }
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires a running Compose stack')
+test.setTimeout(journeyBudget.multiSurface)
 test.use({ viewport: { width: 1600, height: 1000 } })
 
 test.describe('FTB-007 semantic Inspector', () => {
@@ -54,7 +57,7 @@ test.describe('FTB-007 semantic Inspector', () => {
     await target.dispatchEvent('mouseover')
     await expect(target).toHaveClass(/ftb-inspector-hover|ftb-inspector-selected/)
     await target.dispatchEvent('click')
-    await page.getByLabel('Inspector target scope').evaluate((select) => {
+    await page.getByLabel('Inspector target scope', { exact: true }).evaluate((select) => {
       const option = [...(select as HTMLSelectElement).options].find((candidate) => candidate.textContent?.startsWith('Surface: .fi-section'))
       if (!option) throw new Error('section surface option missing')
       ;(select as HTMLSelectElement).value = option.value
@@ -103,7 +106,7 @@ test.describe('FTB-007 semantic Inspector', () => {
     await openAuthenticatedBuilder(page)
     const frame = page.frameLocator('iframe[title="Filament preview"]')
     await navigatePreview(page, '/demo/admin/forms-showcase')
-    const productName = frame.getByLabel('Product name')
+    const productName: Locator = frame.getByLabel(/Product name/)
     await expect(productName).toBeVisible()
     await page.evaluate(() => window.addEventListener('message', (event) => {
       if (event.data?.type === 'ftb:inspector:select') {
@@ -140,8 +143,8 @@ test.describe('FTB-007 semantic Inspector', () => {
     expect(selectedEvidence?.candidateSelectors).not.toContain('.fi-fo-text-input .fi-input')
     await expect(page.getByRole('status', { name: /inspector/i })).not.toContainText(/product name/i)
     await page.getByRole('tab', { name: 'Inspector' }).click()
-    await expect(page.getByLabel('Raw element selector')).toHaveValue(selectedEvidence!.targetSelector!)
-    await expect(page.getByLabel('Raw element selector')).not.toHaveValue('.fi-fo-text-input .fi-input')
+    await expect(page.getByLabel('Raw element selector', { exact: true })).toHaveValue(selectedEvidence!.targetSelector!)
+    await expect(page.getByLabel('Raw element selector', { exact: true })).not.toHaveValue('.fi-fo-text-input .fi-input')
   })
 
   test('nested sidebar icon clicks preserve the explicit icon target', async ({ page }) => {
@@ -174,9 +177,9 @@ test.describe('FTB-007 semantic Inspector', () => {
     await classless.hover()
     await classless.click()
     await expect(classless).toHaveClass(/ftb-inspector-selected/)
-    const rawSelector = page.getByLabel('Raw element selector')
+    const rawSelector: Locator = page.getByLabel('Raw element selector', { exact: true })
     await expect(rawSelector).toHaveValue('.fi-wi-stats-overview-stat-description')
-    await expect(page.getByLabel('Inspector target scope')).toHaveValue('.fi-wi-stats-overview-stat-description')
+    await expect(page.getByLabel('Inspector target scope', { exact: true })).toHaveValue('.fi-wi-stats-overview-stat-description')
     await expect(page.getByText('No safe selector was detected.')).toHaveCount(0)
   })
 
@@ -235,7 +238,6 @@ test.describe('FTB-007 semantic Inspector', () => {
   })
 
   test('audits configured page families and representative resource routes without mutations', async ({ page }) => {
-    test.setTimeout(120_000)
     await openAuthenticatedBuilder(page)
     const paths = [
       '/demo/admin', '/demo/admin/showcase', '/demo/admin/forms-showcase', '/demo/admin/tables-showcase',

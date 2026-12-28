@@ -2,6 +2,15 @@ import { mkdirSync, writeFileSync, readdirSync, lstatSync, rmSync, readFileSync 
 import { atomicJson } from './verification-progress.mjs'
 import { basename, dirname, resolve } from 'node:path'
 
+const visualDiffPattern = /toHaveScreenshot|Screenshot comparison failed|A snapshot doesn't exist at|Expected an image \d+px by \d+px|pixels \(ratio [\d.]+ of all image pixels\) are different/i
+
+function classifyFailure(result) {
+  const message = result?.error?.message ?? (Array.isArray(result?.errors) ? result.errors.map((error) => error?.message ?? '').join('\n') : '')
+  if (result?.status === 'timedOut') return 'journey-timeout'
+  if (visualDiffPattern.test(message)) return 'visual-diff'
+  return result?.error || result?.errors?.length ? 'action-or-assertion' : undefined
+}
+
 export default class BrowserTimingReporter {
   rows = []
   onBegin(config, suite) {
@@ -33,12 +42,13 @@ export default class BrowserTimingReporter {
   }
   onTestEnd(test, result) {
     if (result.status === 'passed') this.previous[test.id] = result.duration
+    const classification = classifyFailure(result)
     if (result.error || result.status === 'timedOut') {
-      this.failure = { ...this.active, timeout:test.timeout, status:result.status, durationMs:result.duration }
+      this.failure = { ...this.active, timeout:test.timeout, status:result.status, durationMs:result.duration, classification }
       console.error('[browser failure]', JSON.stringify(this.failure))
     }
     this.rows.push({ file: basename(test.location.file), line: test.location.line, durationMs: result.duration, status: result.status,
-      failure: result.status === 'timedOut' ? 'journey-timeout' : result.error ? 'action-or-assertion' : undefined })
+      failure: classification })
     this.active = null
     this.publish()
   }
