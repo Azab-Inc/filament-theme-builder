@@ -191,6 +191,10 @@
     &.coverage-status--missing {
       @apply [border-color:var(--color-control-color-error-text)] [background:var(--color-control-color-error-surface)] [color:var(--color-control-color-error-text)];
     }
+
+    &.coverage-status--not-applicable {
+      @apply border-dashed [border-color:var(--color-builder-navigation-palette-accordion-shade-marker-border)] [background:var(--color-builder-theme-dialog-local-theme-dialog-input-surface)] [color:var(--dashboard-editor-layout-header-p-text)];
+    }
   }
 
   .coverage-refs {

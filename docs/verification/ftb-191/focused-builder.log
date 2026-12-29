@@ -1,0 +1,12 @@
+
+> builder@0.0.0 test:unit
+> vitest --run src/__tests__/coverage-manifest.spec.ts src/__tests__/coverage-manifest-mcp.spec.ts src/__tests__/coverage-panel.spec.ts src/__tests__/component-variant-inventory.spec.ts
+
+
+ RUN  v4.1.11 /home/swagoverlord/repos/filament-theme-builder/builder
+
+
+ Test Files  4 passed (4)
+      Tests  33 passed (33)
+   Start at  07:05:27
+   Duration  8.06s (transform 3.80s, setup 0ms, import 5.22s, tests 2.09s, environment 6.11s)

@@ -1,1 +1,1 @@
-export type CoverageStatus = 'supported' | 'partial' | 'missing'
+export type CoverageStatus = 'supported' | 'partial' | 'missing' | 'not-applicable'

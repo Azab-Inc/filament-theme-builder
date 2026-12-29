@@ -26,6 +26,7 @@ const statusLabels: Record<CoverageStatus, string> = {
   supported: 'Supported',
   partial: 'Partial',
   missing: 'Missing',
+  'not-applicable': 'Not applicable',
 }
 
 const visibleEntries: ComputedRef<readonly CoverageManifestEntry[]> = computed((): readonly CoverageManifestEntry[] => {
@@ -62,6 +63,7 @@ function formatRefs(refs: readonly string[]): string {
     :data-coverage-supported="props.model.counts.supported"
     :data-coverage-partial="props.model.counts.partial"
     :data-coverage-missing="props.model.counts.missing"
+    :data-coverage-not-applicable="props.model.counts.notApplicable"
   >
     <header class="coverage-manifest__header">
       <h2 id="coverage-manifest-title">Filament visual coverage</h2>
@@ -81,9 +83,9 @@ function formatRefs(refs: readonly string[]): string {
           role="status"
         >
           <strong>{{ props.model.gate.objectiveReady ? 'Ready for 1.0' : 'Not ready for 1.0' }}</strong>
-          <span>{{ props.model.gate.objectiveReady ? 'Every manifest entry is supported.' : `${props.model.gate.blockingCount} entries block the objective gate.` }}</span>
+          <span>{{ props.model.gate.objectiveReady ? 'Every manifest entry is supported or approved not applicable.' : `${props.model.gate.blockingCount} entries block the objective gate.` }}</span>
         </div>
-        <p class="coverage-manifest__counts">{{ props.model.counts.total }} entries · {{ props.model.counts.supported }} supported · {{ props.model.counts.partial }} partial · {{ props.model.counts.missing }} missing</p>
+        <p class="coverage-manifest__counts">{{ props.model.counts.total }} entries · {{ props.model.counts.supported }} supported · {{ props.model.counts.partial }} partial · {{ props.model.counts.missing }} missing · {{ props.model.counts.notApplicable }} not applicable</p>
       </div>
     </header>
 
@@ -138,7 +140,7 @@ function formatRefs(refs: readonly string[]): string {
     <p v-if="visibleEntries.length === 0" class="coverage-empty" role="status">No coverage entries match these filters.</p>
 
     <footer class="coverage-manifest__footer">
-      <p><strong>Supported</strong> requires verified complete selectors, variants, states, and controls. <strong>Partial</strong> means at least one real registry entry exists. <strong>Missing</strong> has no registry entry and never claims one.</p>
+      <p><strong>Supported</strong> requires verified complete selectors, variants, states, and controls. <strong>Partial</strong> means at least one real registry entry exists. <strong>Missing</strong> has no registry entry and never claims one. <strong>Not applicable</strong> is an approved non-themable or visually identical disposition with explicit justification.</p>
     </footer>
   </section>
 </template>

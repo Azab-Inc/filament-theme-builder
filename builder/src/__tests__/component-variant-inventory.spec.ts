@@ -4,6 +4,7 @@ import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.mod
 import type { ComponentInventoryEntry } from '@/models/component-inventory-entry.model'
 import type { ResolveRequest } from '@/models/theme.model'
 import { COVERAGE_INVENTORY_IDS } from '@/registry/coverage-manifest-catalog'
+import { resolveComponentAcceptance } from '@/registry/component-inventory'
 import { renderSemanticOverrides } from '@/utils/vanilla-css-export-semantic-overrides'
 import { createThemeState, resetThemeStateTest } from './theme-state-test-helpers'
 import type { ThemeStateCurrent } from '@/models/theme.model'
@@ -25,6 +26,12 @@ describe('component variant inventory', (): void => {
       coverageStatus: 'absent', selectors: [], mechanism: ['renderer'], acceptance: 'blocked',
     })
     expect(registry.inventory.every(({ gap }: ComponentInventoryEntry): boolean => gap.length > 0)).toBe(true)
+  })
+
+  it('maps manifest dispositions onto component inventory acceptance levels', (): void => {
+    expect(resolveComponentAcceptance({ id: 'navigation.tenant-menu', status: 'not-applicable' }, ['css'])).toBe('not-applicable')
+    expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'partial' }, ['renderer'])).toBe('blocked')
+    expect(resolveComponentAcceptance({ id: 'form.field', status: 'partial' }, ['css'])).toBe('open')
   })
 
   it('requires explicit coverage metadata and declares only verified CSS control projections', (): void => {

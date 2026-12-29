@@ -24,6 +24,7 @@ export async function readCoverageUiSnapshot(page: Page): Promise<CoverageUiSnap
         supported: numberAttribute('data-coverage-supported'),
         partial: numberAttribute('data-coverage-partial'),
         missing: numberAttribute('data-coverage-missing'),
+        notApplicable: numberAttribute('data-coverage-not-applicable'),
       },
       gate: {
         objectiveReady: gate?.getAttribute('data-objective-ready') === 'true',

@@ -6,6 +6,12 @@ import inventory from '@/registry/component-inventory.json'
 import manifestMarkdown from '@/registry/coverage-manifest.md?raw'
 import { parseCoverageManifest } from '@/utils/coverage-manifest'
 
+export function resolveComponentAcceptance(row: Pick<CoverageManifestEntry, 'id' | 'status'>, mechanism: readonly RegistryControlKind[]): ComponentInventoryEntry['acceptance'] {
+  if (row.status === 'not-applicable') return 'not-applicable'
+  if (mechanism.includes('renderer') || row.id === 'infolist.entry.code') return 'blocked'
+  return 'open'
+}
+
 export function buildComponentInventory(entries: readonly RegistryEntry[]): readonly ComponentInventoryEntry[] {
   return Object.freeze(parseCoverageManifest(manifestMarkdown).entries.map((row: CoverageManifestEntry): ComponentInventoryEntry => {
     const declaration: typeof inventory[number] | undefined = inventory.find((candidate: typeof inventory[number]): boolean => candidate.id === row.id)
@@ -18,7 +24,7 @@ export function buildComponentInventory(entries: readonly RegistryEntry[]): read
     return Object.freeze({
       id: row.id, registryRefs: Object.freeze([...row.registryRefs]), selectors,
       coverageStatus: owners.length ? 'partial' : 'absent',
-      acceptance: mechanism.includes('renderer') || row.id === 'infolist.entry.code' ? 'blocked' : 'open',
+      acceptance: resolveComponentAcceptance(row, mechanism),
       mechanism: Object.freeze(mechanism), declaredRoots: declaration?.declaredRoots ?? '',
       variantAxes: declaration?.variantAxes ?? 'default', declaredStates: Object.freeze([...(declaration?.declaredStates ?? ['default'])]),
       source: declaration?.source ?? 'COVERAGE.md', gap: row.evidence,

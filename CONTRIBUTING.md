@@ -51,7 +51,7 @@ control exists. Normally it must include all of the following:
    applicable. Keep CSS-addressable appearance separate from renderer-backed
    chart configuration.
 4. **Coverage manifest evidence** — update [COVERAGE.md](./COVERAGE.md) with the
-   target's Supported/Partial/Missing status and verified evidence, then keep
+   target's Supported/Partial/Missing/Not applicable status and verified or justified evidence, then keep
    the generated builder copy in sync. The approved inventory is fixed;
    additions require explicit approval. See
    [SPECS.md §34](./SPECS.md#34-coverage-manifest).

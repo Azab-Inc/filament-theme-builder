@@ -23,7 +23,7 @@ describe('coverage manifest MCP discovery and read boundary', (): void => {
       target: { kind: 'coverage' },
       modes: ['shared'],
       actions: ['read'],
-      schema: 'filament-visual-coverage@1',
+      schema: 'filament-visual-coverage',
       minimumSupportedFilament: '5.9.0',
       latestTestedFilament: '5.9.0',
       entryCount: 134,

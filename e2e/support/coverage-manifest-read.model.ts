@@ -26,6 +26,7 @@ export type CoverageReadEnvelope = {
         supported: number
         partial: number
         missing: number
+        notApplicable: number
       }
       gate: {
         objectiveReady: boolean

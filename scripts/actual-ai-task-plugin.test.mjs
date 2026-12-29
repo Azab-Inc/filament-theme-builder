@@ -80,7 +80,7 @@ test('summarizes approved coverage reads without retaining manifest entries or u
       target: { kind: 'coverage' },
       coverage: {
         manifest: {
-          schema: 'filament-visual-coverage@1',
+          schema: 'filament-visual-coverage',
           minimumSupportedFilament: '5.9.0',
           latestTestedFilament: '5.9.0',
           entries: [
@@ -88,7 +88,7 @@ test('summarizes approved coverage reads without retaining manifest entries or u
             { id: 'page.nested-resource', family: 'panel', status: 'missing', registryRefs: [], showcaseRefs: ['nested-resource'], evidence: 'secret evidence' },
           ],
         },
-        counts: { total: 2, supported: 0, partial: 1, missing: 1 },
+        counts: { total: 2, supported: 0, partial: 1, missing: 1, notApplicable: 0 },
         gate: { objectiveReady: false, blockingCount: 2, blockingIds: ['action.button', 'page.nested-resource'] },
       },
     },
@@ -99,12 +99,12 @@ test('summarizes approved coverage reads without retaining manifest entries or u
     mode: 'shared',
     provenance: 'derived',
     effectiveNull: true,
-    schema: 'filament-visual-coverage@1',
+    schema: 'filament-visual-coverage',
     minimumSupportedFilament: '5.9.0',
     latestTestedFilament: '5.9.0',
     entryCount: 2,
     uniqueEntryCount: 2,
-    counts: { total: 2, supported: 0, partial: 1, missing: 1 },
+    counts: { total: 2, supported: 0, partial: 1, missing: 1, notApplicable: 0 },
     gate: { objectiveReady: false, blockingCount: 2, blockingIdCount: 2 },
   })
   assert.equal(JSON.stringify(result).includes('secret evidence'), false)

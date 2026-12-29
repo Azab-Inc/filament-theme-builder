@@ -7,6 +7,7 @@ export type CoverageUiSnapshot = {
     supported: number
     partial: number
     missing: number
+    notApplicable: number
   }
   gate: {
     objectiveReady: boolean

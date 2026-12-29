@@ -147,6 +147,7 @@ function summarizeCoverageRead(read) {
       supported: finiteNumber(counts.supported),
       partial: finiteNumber(counts.partial),
       missing: finiteNumber(counts.missing),
+      notApplicable: finiteNumber(counts.notApplicable),
     },
     gate: {
       objectiveReady: typeof gate.objectiveReady === 'boolean' ? gate.objectiveReady : undefined,

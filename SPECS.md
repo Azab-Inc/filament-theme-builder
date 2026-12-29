@@ -590,13 +590,15 @@ Warnings identify the problematic pair but do not block editing, saving, sharing
 
 COVERAGE.md is the public source of truth for first-party Filament 5 visual coverage.
 
-Entries use stable identifiers and Supported / Partial / Missing status. The builder exposes an interactive coverage page based on the same source of truth.
+Entries use stable identifiers and Supported / Partial / Missing / Not applicable status. The builder exposes an interactive coverage page based on the same source of truth.
 
 The manifest records minimum supported and latest tested Filament versions.
 
 1.0 requires all identified visually distinct first-party features to reach the agreed supported state.
 
 **Approved manifest boundary (2026-12-17):** Author the ledger in `COVERAGE.md`; the builder consumes a byte-identical generated equivalent checked by monorepo tests/builds before packaging. The fixed inventory comprises the 132 IDs in the [component/variant specification](./docs/superpowers/specs/2026-11-18-filament-component-variant-coverage-design.md#inventory), plus `page.nested-resource` and `navigation.profile`. Registry/showcase references are validated; selector or fixture presence alone never proves Supported. Partial/Missing entries block the objective gate. Minimum supported and latest tested Filament are recorded separately. The interactive view and paired MCP discovery/read share the same parsed manifest; the MCP target is read-only and cannot change theme/history. Future inventory additions require approval; delivery of this ledger does not complete missing component/variant implementation or the release gate.
+
+**Approved manifest contract (2026-12-28, [FTB-039](./TICKETS.md#ftb-039) / [FTB-191](./TICKETS.md#ftb-191)):** The manifest uses one unversioned schema identifier, `filament-visual-coverage`, with no `@version` suffix and no backward-compatibility or migration path; the contract was never deployed. It includes the `not-applicable` status for features explicitly documented as non-themable or visually identical with justification. Such entries require evidence beginning with `Not applicable:` or `Not applicable -` plus a reason, may have no registry reference, and do not block the objective gate. Partial and Missing entries still block; Supported entries require a registry reference and verified evidence. The fixed 134-ID inventory is unchanged. Implementation is tracked by [FTB-191](./TICKETS.md#ftb-191).
 
 **Tickets:** [FTB-032](./TICKETS.md#ftb-032), [FTB-039](./TICKETS.md#ftb-039)
 

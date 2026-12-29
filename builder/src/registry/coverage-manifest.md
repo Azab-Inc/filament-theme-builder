@@ -6,12 +6,14 @@ This table is the canonical source for the Filament 5.9 visual coverage ledger
 and the objective 1.0 readiness gate. Status is conservative: `supported`
 requires verified complete component, variant, and state coverage; `partial`
 means at least one registry entry exists but full controls, variants, or states
-remain missing; `missing` means no registry entry exists. Showcase references
-identify a relevant demo area, not proof of coverage. The historical demo-panel
-record follows separately below; it is not part of the canonical manifest or
-readiness gate.
+remain missing; `missing` means no registry entry exists; `not-applicable` means an
+approved non-themable or visually identical disposition with explicit
+justification, and does not claim a themeable control surface. Showcase
+references identify a relevant demo area, not proof of coverage. The historical
+demo-panel record follows separately below; it is not part of the canonical
+manifest or readiness gate.
 
-- Manifest schema: `filament-visual-coverage@1`
+- Manifest schema: `filament-visual-coverage`
 - Minimum supported Filament: `5.9.0`
 - Latest tested Filament: `5.9.0`
 

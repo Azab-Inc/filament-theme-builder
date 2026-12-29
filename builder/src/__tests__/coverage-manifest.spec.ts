@@ -47,7 +47,7 @@ function replaceEntry(manifest: CoverageManifest, id: string, change: Partial<Co
 
 function minimalManifest(entry: Partial<CoverageManifestEntry> = {}): CoverageManifest {
   return {
-    schema: 'filament-visual-coverage@1',
+    schema: 'filament-visual-coverage',
     minimumSupportedFilament: '5.9.0',
     latestTestedFilament: '5.9.0',
     entries: [{
@@ -119,20 +119,21 @@ describe('canonical Filament visual coverage manifest', (): void => {
     const lock: { packages: Array<{ name: string; version: string }> } = JSON.parse(readFileSync(resolve(workspaceRoot, 'demo/composer.lock'), 'utf8')) as { packages: Array<{ name: string; version: string }> }
     const filament: { name: string; version: string } | undefined = lock.packages.find((pkg: { name: string; version: string }): boolean => pkg.name === 'filament/filament')
 
-    expect(manifest.schema).toBe('filament-visual-coverage@1')
+    expect(manifest.schema).toBe('filament-visual-coverage')
     expect(manifest.minimumSupportedFilament).toBe('5.9.0')
     expect(manifest.latestTestedFilament).toBe('5.9.0')
     expect(manifest.latestTestedFilament).toBe(filament?.version.replace(/^v/, ''))
   })
 
-  it('uses only the three honest statuses and currently marks no entry fully supported', (): void => {
+  it('uses the honest status vocabulary and currently marks no entry supported or not applicable', (): void => {
     const manifest: CoverageManifest = canonicalManifest()
-    expect(COVERAGE_STATUSES).toEqual(['supported', 'partial', 'missing'])
+    expect(COVERAGE_STATUSES).toEqual(['supported', 'partial', 'not-applicable', 'missing'])
     expect(COVERAGE_FAMILIES).toEqual(['widgets', 'layouts', 'forms', 'infolists', 'tables', 'actions', 'notifications', 'support', 'panel'])
     expect(manifest.entries.every((entry: CoverageManifestEntry): boolean => (COVERAGE_STATUSES as readonly string[]).includes(entry.status))).toBe(true)
     expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'supported')).toHaveLength(0)
     expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'partial').length).toBeGreaterThan(0)
     expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'missing').length).toBeGreaterThan(0)
+    expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'not-applicable')).toHaveLength(0)
   })
 
   it('resolves every registry and showcase reference against canonical catalogs', (): void => {
@@ -145,7 +146,7 @@ describe('canonical Filament visual coverage manifest', (): void => {
       expect(entry.showcaseRefs.every((id: string): boolean => Object.prototype.hasOwnProperty.call(COVERAGE_SHOWCASE_AREAS, id)), entry.id).toBe(true)
       expect(entry.registryRefs.every((id: string): boolean => registryIds.has(id)), entry.id).toBe(true)
       if (entry.status === 'missing') expect(entry.registryRefs, entry.id).toEqual([])
-      else expect(entry.registryRefs.length, entry.id).toBeGreaterThan(0)
+      else if (entry.status !== 'not-applicable') expect(entry.registryRefs.length, entry.id).toBeGreaterThan(0)
       expect(entry.evidence.trim().length, entry.id).toBeGreaterThan(0)
     }
   })
@@ -185,6 +186,7 @@ describe('canonical Filament visual coverage manifest', (): void => {
     expect(result.manifest).toEqual(manifest)
     expect(result.counts.total).toBe(134)
     expect(result.counts.supported).toBe(0)
+    expect(result.counts.notApplicable).toBe(0)
     expect(result.counts.partial + result.counts.missing).toBe(134)
     expect(result.gate.objectiveReady).toBe(false)
     expect(result.gate.blockingCount).toBe(134)
@@ -197,20 +199,20 @@ describe('canonical Filament visual coverage manifest', (): void => {
   it('turns the objective gate ready only when every entry is supported and version bounds agree', (): void => {
     const ready: CoverageManifest = minimalManifest()
     expect(evaluateCoverageReadiness(ready)).toEqual({
-      counts: { total: 1, supported: 1, partial: 0, missing: 0 },
+      counts: { total: 1, supported: 1, partial: 0, missing: 0, notApplicable: 0 },
       gate: { objectiveReady: true, blockingCount: 0, blockingIds: [] },
     })
     expect(evaluateCoverageReadiness(minimalManifest({ status: 'partial' }))).toEqual({
-      counts: { total: 1, supported: 0, partial: 1, missing: 0 },
+      counts: { total: 1, supported: 0, partial: 1, missing: 0, notApplicable: 0 },
       gate: { objectiveReady: false, blockingCount: 1, blockingIds: ['test.supported'] },
     })
     expect(evaluateCoverageReadiness(minimalManifest({ status: 'missing' }))).toEqual({
-      counts: { total: 1, supported: 0, partial: 0, missing: 1 },
+      counts: { total: 1, supported: 0, partial: 0, missing: 1, notApplicable: 0 },
       gate: { objectiveReady: false, blockingCount: 1, blockingIds: ['test.supported'] },
     })
     expect(evaluateCoverageReadiness({ ...ready, minimumSupportedFilament: '5.10.0', latestTestedFilament: '5.9.0' }).gate.objectiveReady).toBe(false)
     expect(evaluateCoverageReadiness({ ...ready, entries: [] })).toEqual({
-      counts: { total: 0, supported: 0, partial: 0, missing: 0 },
+      counts: { total: 0, supported: 0, partial: 0, missing: 0, notApplicable: 0 },
       gate: { objectiveReady: false, blockingCount: 0, blockingIds: [] },
     })
   })
@@ -221,9 +223,45 @@ describe('canonical Filament visual coverage manifest', (): void => {
     const substituted: CoverageManifest = { ...manifest, entries: manifest.entries.map((entry: CoverageManifestEntry, index: number): CoverageManifestEntry => index === 0 ? { ...entry, id: 'substituted.entry' } : entry) }
     expect((): CoverageManifest => validateCoverageManifest(substituted, registry)).toThrow(/missing widget\.custom/i)
   })
+
+  it('accepts an approved non-applicable disposition with justification and excludes it from blocking', (): void => {
+    const manifest: CoverageManifest = replaceEntry(canonicalManifest(), 'navigation.tenant-menu', {
+      status: 'not-applicable', registryRefs: [], evidence: 'Not applicable: the demo has no configured tenancy or switchable tenant URLs.',
+    })
+    expect(validateCoverageManifest(manifest, registry)).toEqual(manifest)
+    expect(evaluateCoverageReadiness(manifest)).toMatchObject({
+      counts: { total: 134, supported: 0, partial: 78, missing: 55, notApplicable: 1 },
+      gate: { objectiveReady: false, blockingCount: 133 },
+    })
+    const entry: CoverageManifestEntry | undefined = manifest.entries.find((candidate: CoverageManifestEntry): boolean => candidate.id === 'navigation.tenant-menu')
+    expect(entry?.status).toBe('not-applicable')
+    expect(entry?.registryRefs).toEqual([])
+
+    const ready: CoverageManifest = minimalManifest({
+      status: 'not-applicable', registryRefs: [], evidence: 'Not applicable: component is visually identical to action.button.',
+    })
+    expect(evaluateCoverageReadiness(ready)).toEqual({
+      counts: { total: 1, supported: 0, partial: 0, missing: 0, notApplicable: 1 },
+      gate: { objectiveReady: true, blockingCount: 0, blockingIds: [] },
+    })
+  })
+
+  it('requires explicit justification evidence for non-applicable entries', (): void => {
+    const withoutReason: CoverageManifest = minimalManifest({ status: 'not-applicable', registryRefs: [], evidence: 'Not applicable.' })
+    expect((): CoverageManifest => parseCoverageManifest(serializeManifest(withoutReason))).toThrow(/justification/i)
+    expect((): CoverageManifest => validateCoverageManifest(replaceEntry(canonicalManifest(), 'navigation.tenant-menu', {
+      status: 'not-applicable', registryRefs: [], evidence: 'Not applicable.',
+    }), registry)).toThrow(/justification/i)
+  })
 })
 
 describe('coverage manifest parser and validator', (): void => {
+  it('rejects version-suffixed schemas in memory without a compatibility fallback', (): void => {
+    for (const schema of ['filament-visual-coverage@1', 'filament-visual-coverage@2']) {
+      expect((): CoverageManifest => validateCoverageManifest({ ...minimalManifest(), schema: schema as CoverageManifest['schema'] }, registry)).toThrow(/schema/i)
+    }
+  })
+
   it('round-trips refs, escaped evidence pipes, and empty ref lists through Markdown', (): void => {
     const manifest: CoverageManifest = minimalManifest({ evidence: 'Evidence with an escaped \\| pipe.', registryRefs: [], showcaseRefs: ['showcase.actions'] })
     const serialized: string = serializeManifest(manifest)
@@ -234,12 +272,14 @@ describe('coverage manifest parser and validator', (): void => {
 
   it('rejects malformed metadata, schema, versions, and missing tables', (): void => {
     const source: string = readFileSync(rootCoveragePath, 'utf8')
-    expect((): CoverageManifest => parseCoverageManifest(source.replace('- Manifest schema: `filament-visual-coverage@1`', ''))).toThrow(/manifest schema/i)
-    expect((): CoverageManifest => parseCoverageManifest(source.replace('filament-visual-coverage@1', 'filament-visual-coverage@2'))).toThrow(/schema/i)
+    expect((): CoverageManifest => parseCoverageManifest(source.replace('- Manifest schema: `filament-visual-coverage`', ''))).toThrow(/manifest schema/i)
+    expect((): CoverageManifest => parseCoverageManifest(source.replace('filament-visual-coverage', 'filament-visual-coverage@1'))).toThrow(/schema/i)
+    expect((): CoverageManifest => parseCoverageManifest(source.replace('filament-visual-coverage', 'filament-visual-coverage@2'))).toThrow(/schema/i)
+    expect((): CoverageManifest => parseCoverageManifest(source.replace('filament-visual-coverage', 'filament-visual-coverage@3'))).toThrow(/schema/i)
     expect((): CoverageManifest => parseCoverageManifest(source.replace('Minimum supported Filament: `5.9.0`', 'Minimum supported Filament: `5.9`'))).toThrow(/version/i)
     expect((): CoverageManifest => parseCoverageManifest(source.replace('Latest tested Filament: `5.9.0`', ''))).toThrow(/latest tested/i)
     expect((): CoverageManifest => parseCoverageManifest(source.replace('| Coverage ID | Family | Status | Registry references | Showcase references | Evidence / gap |', ''))).toThrow(/table/i)
-    expect((): CoverageManifest => parseCoverageManifest(`${source}\n- Manifest schema: \`filament-visual-coverage@1\``)).toThrow(/duplicate/i)
+    expect((): CoverageManifest => parseCoverageManifest(`${source}\n- Manifest schema: \`filament-visual-coverage\``)).toThrow(/duplicate/i)
   })
 
   it('rejects duplicate IDs, bad statuses, families, IDs, columns, and empty evidence', (): void => {

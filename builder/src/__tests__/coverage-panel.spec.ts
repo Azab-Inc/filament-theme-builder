@@ -37,13 +37,14 @@ describe('CoveragePanel', (): void => {
     const gate: Omit<DOMWrapper<Element>, 'exists'> = wrapper.get('[data-coverage-gate]')
 
     expect(root.attributes()).toMatchObject({
-      'data-coverage-schema': 'filament-visual-coverage@1',
+      'data-coverage-schema': 'filament-visual-coverage',
       'data-coverage-minimum-supported': '5.9.0',
       'data-coverage-latest-tested': '5.9.0',
       'data-coverage-total': '134',
       'data-coverage-supported': String(model.counts.supported),
       'data-coverage-partial': String(model.counts.partial),
       'data-coverage-missing': String(model.counts.missing),
+      'data-coverage-not-applicable': String(model.counts.notApplicable),
     })
     expect(gate.attributes()).toMatchObject({
       'data-objective-ready': 'false',
@@ -94,19 +95,26 @@ describe('CoveragePanel', (): void => {
     expect(entryIds(wrapper).sort()).toEqual(['support.pagination', 'table.pagination'])
   })
 
-  it('shows a ready gate only for an all-supported manifest', (): void => {
+  it('shows a ready gate and not-applicable filter for supported and approved non-applicable dispositions', async (): Promise<void> => {
     const ready: CoverageManifestResult = {
       manifest: {
-        schema: 'filament-visual-coverage@1',
+        schema: 'filament-visual-coverage',
         minimumSupportedFilament: '5.9.0',
         latestTestedFilament: '5.9.0',
-        entries: [{ id: 'test.supported', family: 'actions', status: 'supported', registryRefs: ['action.button'], showcaseRefs: ['showcase.actions'], evidence: 'Synthetic verified evidence.' }],
+        entries: [
+          { id: 'test.supported', family: 'actions', status: 'supported', registryRefs: ['action.button'], showcaseRefs: ['showcase.actions'], evidence: 'Synthetic verified evidence.' },
+          { id: 'test.not-applicable', family: 'support', status: 'not-applicable', registryRefs: [], showcaseRefs: ['showcase.actions'], evidence: 'Not applicable: visually identical to action.button.' },
+        ],
       },
-      counts: { total: 1, supported: 1, partial: 0, missing: 0 },
+      counts: { total: 2, supported: 1, partial: 0, missing: 0, notApplicable: 1 },
       gate: { objectiveReady: true, blockingCount: 0, blockingIds: [] },
     }
     const wrapper: VueWrapper = mountPanel(ready)
     expect(wrapper.get('[data-coverage-gate]').text()).toContain('Ready for 1.0')
+    expect(wrapper.get('[data-coverage-gate]').text()).toContain('approved not applicable')
     expect(wrapper.get('[data-coverage-entry="test.supported"]').text()).toContain('Supported')
+    expect(wrapper.get('[data-coverage-entry="test.not-applicable"]').text()).toContain('Not applicable')
+    await wrapper.get('select#coverage-status-filter').setValue('not-applicable')
+    expect(entryIds(wrapper)).toEqual(['test.not-applicable'])
   })
 })

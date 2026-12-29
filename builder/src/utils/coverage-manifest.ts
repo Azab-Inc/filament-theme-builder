@@ -11,7 +11,10 @@ import type { FilamentRegistry } from '@/models/theme-registry.model'
 import { COVERAGE_FAMILIES, COVERAGE_INVENTORY_IDS, COVERAGE_STATUSES } from '@/registry/coverage-manifest-catalog'
 import { COVERAGE_SHOWCASE_AREAS } from '@/registry/coverage-showcase-catalog'
 
-const MANIFEST_SCHEMA: 'filament-visual-coverage@1' = 'filament-visual-coverage@1'
+const MANIFEST_SCHEMA: 'filament-visual-coverage' = 'filament-visual-coverage'
+const NOT_APPLICABLE_EVIDENCE_PATTERN: RegExp = /^not applicable\s*[:—-]\s+\S/i
+const VERIFIED_EVIDENCE_PATTERN: RegExp = /verified|passed|evidence/i
+const INVALID_EVIDENCE_PATTERN: RegExp = /unverified|missing|selector-only/i
 const VERSION_PATTERN: RegExp = /^\d+\.\d+\.\d+$/
 const ID_PATTERN: RegExp = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/
 const REF_ID_PATTERN: RegExp = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*$/
@@ -83,7 +86,9 @@ export function validateCoverageManifest(manifest: CoverageManifest, registry: F
       if (!Object.prototype.hasOwnProperty.call(COVERAGE_SHOWCASE_AREAS, showcaseRef)) throw new Error(`Unknown showcase reference ${showcaseRef} for ${entry.id}.`)
     }
     if (entry.status === 'missing' && entry.registryRefs.length > 0) throw new Error(`Missing coverage entry ${entry.id} must not have registry references.`)
-    if (entry.status !== 'missing' && entry.registryRefs.length === 0) throw new Error(`Coverage entry ${entry.id} requires at least one registry reference for status ${entry.status}.`)
+    if ((entry.status === 'supported' || entry.status === 'partial') && entry.registryRefs.length === 0) throw new Error(`Coverage entry ${entry.id} requires at least one registry reference for status ${entry.status}.`)
+    if (entry.status === 'supported' && (INVALID_EVIDENCE_PATTERN.test(entry.evidence) || !VERIFIED_EVIDENCE_PATTERN.test(entry.evidence))) throw new Error(`Coverage entry ${entry.id} requires verified evidence.`)
+    if (entry.status === 'not-applicable' && !NOT_APPLICABLE_EVIDENCE_PATTERN.test(entry.evidence)) throw new Error(`Coverage entry ${entry.id} requires explicit non-applicable justification evidence.`)
     for (const registryRef of entry.registryRefs) {
       const isCanonicalCoverageReference: boolean = (COVERAGE_INVENTORY_IDS as readonly string[]).includes(registryRef) || registryRef === 'form.layout.repeater'
       if (!registryIds.has(registryRef) && !isCanonicalCoverageReference) throw new Error(`Unknown registry reference ${registryRef} for ${entry.id}.`)
@@ -93,16 +98,17 @@ export function validateCoverageManifest(manifest: CoverageManifest, registry: F
 }
 
 export function evaluateCoverageReadiness(manifest: CoverageManifest): CoverageReadiness {
-  const counts: CoverageManifestCounts = { total: manifest.entries.length, supported: 0, partial: 0, missing: 0 }
+  const counts: CoverageManifestCounts = { total: manifest.entries.length, supported: 0, partial: 0, missing: 0, notApplicable: 0 }
   const blockingIds: string[] = []
   for (const entry of manifest.entries) {
     if (entry.status === 'supported') counts.supported += 1
+    else if (entry.status === 'not-applicable') counts.notApplicable += 1
     else if (entry.status === 'partial') { counts.partial += 1; blockingIds.push(entry.id) }
     else { counts.missing += 1; blockingIds.push(entry.id) }
   }
   const versionsOrdered: boolean = isValidVersion(manifest.minimumSupportedFilament) && isValidVersion(manifest.latestTestedFilament) && compareVersions(manifest.minimumSupportedFilament, manifest.latestTestedFilament) <= 0
   const gate: CoverageManifestGate = {
-    objectiveReady: counts.total > 0 && counts.supported === counts.total && versionsOrdered,
+    objectiveReady: counts.total > 0 && counts.supported + counts.notApplicable === counts.total && versionsOrdered,
     blockingCount: blockingIds.length,
     blockingIds,
   }
@@ -173,6 +179,7 @@ function parseRow(cells: string[]): CoverageManifestEntry {
   const showcaseRefs: string[] = parseRefs(cells[4] ?? '', 'showcase reference', id)
   const evidence: string = cells[5] ?? ''
   if (evidence.trim().length === 0) throw new Error(`Coverage entry ${id} requires evidence.`)
+  if (statusCell === 'not-applicable' && !NOT_APPLICABLE_EVIDENCE_PATTERN.test(evidence)) throw new Error(`Coverage entry ${id} requires explicit non-applicable justification evidence.`)
   return {
     id,
     family: familyCell as CoverageFamily,

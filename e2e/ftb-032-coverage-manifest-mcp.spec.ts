@@ -50,6 +50,7 @@ test('stdio MCP coverage discovery and reads are authorized, UI-parity, read-onl
     expect(themeId).not.toBe('')
     await page.getByRole('tab', { name: 'Coverage', exact: true }).click()
     const ui: CoverageUiSnapshot = await readCoverageUiSnapshot(page)
+    expect(ui.schema).toBe('filament-visual-coverage')
     expect(ui.ids).toHaveLength(134)
     expect(new Set(ui.ids).size).toBe(134)
     expect(ui.statuses).toHaveLength(134)
@@ -66,7 +67,7 @@ test('stdio MCP coverage discovery and reads are authorized, UI-parity, read-onl
       target: { kind: 'coverage' },
       modes: ['shared'],
       actions: ['read'],
-      schema: ui.schema,
+      schema: 'filament-visual-coverage',
       minimumSupportedFilament: ui.minimumSupported,
       latestTestedFilament: ui.latestTested,
       entryCount: ui.counts.total,
@@ -87,7 +88,7 @@ test('stdio MCP coverage discovery and reads are authorized, UI-parity, read-onl
     const readOperationId: string = await beginCoverageRead(client, pairingId, themeId)
     expect(resultStatus(await secondClient.call('local_theme_operation_status', { operation_id: readOperationId }))).toEqual({ error: 'pairing_required' })
     const envelope: CoverageReadEnvelope = await completeCoverageRead(client, readOperationId)
-    expect(envelope.schemaVersion).toBe(10)
+    expect(envelope.schemaVersion).toBe(11)
     expect(envelope.read).toMatchObject({
       themeId,
       mode: 'shared',

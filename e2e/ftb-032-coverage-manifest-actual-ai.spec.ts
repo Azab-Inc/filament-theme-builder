@@ -63,7 +63,7 @@ function operationIdForCall(events: ReadonlyArray<ActualAiPhaseEvent>, call: Act
 test('actual selected model reads the canonical coverage manifest and observes read-only mutation denial', async ({ browser }: { browser: Browser }): Promise<void> => {
   test.setTimeout(600_000)
   const runDirectory: string = mkdtempSync(resolve('.git/ftb-actual-coverage-'))
-  const evidenceDirectory: string = resolve('docs/verification/ftb-032')
+  const evidenceDirectory: string = resolve(process.env.FTB_ACTUAL_AI_EVIDENCE_DIR ?? 'docs/verification/ftb-191')
   mkdirSync(evidenceDirectory, { recursive: true })
   const page: Page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
   let ai: ReturnType<typeof launchActualAi> | undefined
@@ -114,12 +114,12 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
       mode: 'shared',
       provenance: 'derived',
       effectiveNull: true,
-      schema: 'filament-visual-coverage@1',
+      schema: 'filament-visual-coverage',
       minimumSupportedFilament: '5.9.0',
       latestTestedFilament: '5.9.0',
       entryCount: 134,
       uniqueEntryCount: 134,
-      counts: { total: 134, supported: 0 },
+      counts: { total: 134, supported: 0, notApplicable: 0 },
       gate: { objectiveReady: false, blockingCount: 134, blockingIdCount: 134 },
     })
     expect(Number(approvedRead?.coverageRead?.counts?.partial ?? -1) + Number(approvedRead?.coverageRead?.counts?.missing ?? -1)).toBe(134)

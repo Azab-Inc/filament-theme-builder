@@ -3,4 +3,5 @@ export type CoverageManifestCounts = {
   supported: number
   partial: number
   missing: number
+  notApplicable: number
 }
