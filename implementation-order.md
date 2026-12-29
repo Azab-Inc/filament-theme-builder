@@ -3,7 +3,7 @@
 Independent review: [FTB-204](./TICKETS.md#ftb-204) / [#206](https://github.com/Azab-Inc/filament-theme-builder/issues/206) — workspace documentation in progress; no effect on feature sequencing.
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-193](./TICKETS.md#ftb-193) — ready-for-agent. Recheck live status and prerequisites before starting.
+**Next local Phase 1 candidate:** [FTB-194](./TICKETS.md#ftb-194) — ready-for-agent. Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -53,7 +53,7 @@ These slices overlap an extensive dirty worktree: preserve unrelated changes and
 
 1. [FTB-191](./TICKETS.md#ftb-191) — **Done (2026-12-29)** in local `9f32545` (not pushed): unversioned `filament-visual-coverage` schema with no `@1`/`@2` suffix or compatibility path, CLI `not-applicable` justification enforcement, 10-check scoped Stage C handoff, clean re-review, and authorized actual-client requested-route DeepSeek first attempt passed (reported cost `$0.007394466`, observed attribution `unknown`). [Evidence](./docs/verification/ftb-191.md). Hard blocker for all FTB-039 coverage batches is satisfied; [FTB-192](./TICKETS.md#ftb-192) is next under its own prerequisites.
 2. [FTB-192](./TICKETS.md#ftb-192) — **Done (2026-12-29)** in local `38a2ea3` (not pushed): 35 batch-A S1/S2/S4 IDs supported, ledger 35/52/47/0, approved chart/CodeEntry dispositions with `phiki/phiki` v2.2.1, real fixtures, 13/13 scoped Stage C checks and clean re-review after repairs. Optional actual-client failure retained honestly. [Evidence](./docs/verification/ftb-192.md). [FTB-193](./TICKETS.md#ftb-193) is next under its own prerequisites; sibling batches remain serialized.
-3. [FTB-193](./TICKETS.md#ftb-193) — Coverage batch B: forms and support primitives (43 targets; S3, S8, S9). Blocked by [FTB-191](./TICKETS.md#ftb-191); serialize with sibling batches.
+3. [FTB-193](./TICKETS.md#ftb-193) — **Done (2026-12-29)** in local `1923ba2` (not pushed). Batch B: 34 supported and nine justified aliases, Stage C 19/19 and independent review passed. [Evidence](./docs/verification/ftb-193.md). Current ledger 35/54/36/9 includes reassessed batch A; 90 blockers remain under [FTB-039](./TICKETS.md#ftb-039).
 4. [FTB-194](./TICKETS.md#ftb-194) — Coverage batch C: tables, actions, notifications (40 targets; S5, S6, S7). Blocked by [FTB-191](./TICKETS.md#ftb-191); serialize with sibling batches.
 5. [FTB-195](./TICKETS.md#ftb-195) — Coverage batch D: panel/pages/auth (16 targets; S10, S11) plus S12 final coverage closure. Blocked by [FTB-191](./TICKETS.md#ftb-191), [FTB-192](./TICKETS.md#ftb-192), [FTB-193](./TICKETS.md#ftb-193), [FTB-194](./TICKETS.md#ftb-194); serialize with all batches.
 

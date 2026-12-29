@@ -3290,7 +3290,8 @@ Close coverage batch A for [FTB-039](#ftb-039), covering all 35 IDs in `docs/ver
 
 ## FTB-193 — Close coverage batch B: forms and support primitives
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-29)
+**Completion evidence:** Local `1923ba2` (not pushed); 22 forms and 12 support surfaces verified, nine shared primitives justified. Current ledger 35 supported / 54 partial / 36 missing / 9 not-applicable. Stage C 19/19, scoped handoff and independent review passed. [Evidence](./docs/verification/ftb-193.md).
 **Blocked by:** [FTB-191](#ftb-191)
 **Parent:** [FTB-039](#ftb-039)
 **GitHub:** [#195](https://github.com/Azab-Inc/filament-theme-builder/issues/195)
@@ -3303,11 +3304,11 @@ Close coverage batch B for [FTB-039](#ftb-039), covering all 43 IDs in `docs/ver
 
 ### Acceptance criteria
 
-- [ ] All 43 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; fixtures where applicable; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
-- [ ] Every identical/non-applicable support disposition carries installed-source and runtime evidence and preserves unique selector ownership; no invented selectors or unsupported capability claims.
-- [ ] Failing-first focused unit/registry/alias/export/MCP, affected demo/PHP, and real Compose Playwright showcase/state/visual checks pass.
-- [ ] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-193.md`; commit only scoped verified files; no push.
-- [ ] Preserve unrelated dirty work, light/dark isolation, and existing unique selector ownership.
+- [x] All 43 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; fixtures where applicable; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [x] Every identical/non-applicable support disposition carries installed-source and runtime evidence and preserves unique selector ownership; no invented selectors or unsupported capability claims.
+- [x] Failing-first focused unit/registry/alias/export/MCP, affected demo/PHP, and real Compose Playwright showcase/state/visual checks pass.
+- [x] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-193.md`; commit only scoped verified files; no push.
+- [x] Preserve unrelated dirty work, light/dark isolation, and existing unique selector ownership.
 
 ---
 
