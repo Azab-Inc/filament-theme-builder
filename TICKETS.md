@@ -1680,7 +1680,7 @@ Prepare a public Alpha that is genuinely useful even though the full Filament 5 
 
 **2026-12-28 S0 progress:** frozen 134-ID inventory and acceptance-level model approved; 13-slice staged plan approved. Implemented S0 locally (uncommitted): manifest schema `filament-visual-coverage` (unified unversioned by FTB-191) with justified `not-applicable` disposition, evidence/gate validation, UI/MCP/CLI/component-inventory parity, and docs. Verified: 235 builder files / 1,400 tests, 254 tooling tests, 32 focused tests, 4 Compose browser/MCP coverage tests, lint, type-checks, build, registry, inventory, and local tracker checks. Canonical manifest remains **0 supported / 79 partial / 55 missing / 0 not-applicable**; S1–S12 remain (S1 chart scope re-evaluation, S4 CodeEntry dependency or approved non-applicable justification, S10 tenancy/theme-switcher fixtures or justifications, S12 screenshots/readiness). No commit, push, or paid actual-client model run. [S0 evidence](./docs/verification/ftb-039.md); [inventory](./docs/verification/ftb-039-inventory.md); [staged plan](./docs/superpowers/plans/2026-12-28-ftb-039-staged-coverage.md).
 
-**2026-12-29:** [FTB-191](#ftb-191) completed the unversioned manifest schema contract and actual-client coverage read in local `9f32545` (not pushed); S1–S12 remain under this parent.
+**2026-12-29:** [FTB-191](#ftb-191) completed the unversioned manifest schema contract and actual-client coverage read in local `9f32545` (not pushed); [FTB-192](#ftb-192) completed batch A (S1/S2/S4) in local `38a2ea3` (not pushed), raising the ledger to **35 supported / 52 partial / 47 missing / 0 not-applicable**; S3, S5–S12 remain under this parent.
 
 ### What to build
 
@@ -3263,12 +3263,14 @@ Unify the visual coverage manifest on one unversioned schema contract. The manif
 
 ## FTB-192 — Close coverage batch A: widgets/charts, layouts, infolists
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-29)
 **Blocked by:** [FTB-191](#ftb-191)
 **Parent:** [FTB-039](#ftb-039)
 **GitHub:** [#194](https://github.com/Azab-Inc/filament-theme-builder/issues/194)
 **Slices / targets:** S1 widgets/charts (12), S2 layouts (15), S4 infolists (8) — 35 manifest IDs
 **Parallelizable with:** None; sibling coverage batches share manifest/registry/catalog/COVERAGE/showcase/screenshot files and must remain serialized.
+
+**Completion evidence (2026-12-29):** local implementation commit `38a2ea3` (not pushed); all 35 S1/S2/S4 IDs resolved as supported; canonical ledger **35 supported / 52 partial / 47 missing / 0 not-applicable** (99 blocking); approved chart/CodeEntry dispositions recorded with `phiki/phiki` v2.2.1 and real fixtures; scoped Stage C 13/13 checks passed (session `ftb-scoped-b3bfc1f0-ca14-44ef-85a2-d8883d7a0896`); independent review's two blocking findings were repaired and re-review reported no blocking findings; optional actual-client attempt failed and is retained as non-passing evidence. [Criterion map, commands and limits](./docs/verification/ftb-192.md); [batch-A target inventory](./docs/verification/ftb-192-inventory.md).
 
 ### What to build
 
@@ -3276,11 +3278,11 @@ Close coverage batch A for [FTB-039](#ftb-039), covering all 35 IDs in `docs/ver
 
 ### Acceptance criteria
 
-- [ ] All 35 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; real demo/showcase fixture; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
-- [ ] Approved chart and CodeEntry dispositions recorded with installed-source/runtime evidence; no invented selectors and no unsupported capability claims.
-- [ ] Failing-first tests and affected focused unit/registry/export/MCP, demo/PHP where fixtures/dependencies change, and real Compose Playwright showcase/state/visual checks pass.
-- [ ] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-192.md`; commit only scoped verified files; no push.
-- [ ] No new dependency beyond approved Filament CodeEntry; preserve unrelated dirty work and light/dark isolation.
+- [x] All 35 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; real demo/showcase fixture; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [x] Approved chart and CodeEntry dispositions recorded with installed-source/runtime evidence; no invented selectors and no unsupported capability claims.
+- [x] Failing-first tests and affected focused unit/registry/export/MCP, demo/PHP where fixtures/dependencies change, and real Compose Playwright showcase/state/visual checks pass.
+- [x] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-192.md`; commit only scoped verified files; no push.
+- [x] No new dependency beyond approved Filament CodeEntry; preserve unrelated dirty work and light/dark isolation.
 
 ---
 
