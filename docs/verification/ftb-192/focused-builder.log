@@ -1,0 +1,12 @@
+
+> builder@0.0.0 test:unit
+> vitest --run src/__tests__/coverage-manifest.spec.ts src/__tests__/component-variant-inventory.spec.ts src/__tests__/theme-registry-catalog.spec.ts src/__tests__/theme-registry-forms.spec.ts src/__tests__/theme-text-completeness.acceptance.spec.ts src/__tests__/theme-relay-intent.spec.ts src/__tests__/App.color-field-inventory.spec.ts
+
+
+ RUN  v4.1.11 /home/swagoverlord/repos/filament-theme-builder/builder
+
+
+ Test Files  7 passed (7)
+      Tests  169 passed (169)
+   Start at  10:37:34
+   Duration  18.89s (transform 6.86s, setup 0ms, import 9.55s, tests 14.64s, environment 10.14s)

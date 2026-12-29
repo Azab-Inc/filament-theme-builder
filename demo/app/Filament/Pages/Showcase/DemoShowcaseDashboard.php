@@ -6,7 +6,9 @@ use App\Filament\Widgets\CommerceStatsOverviewWidget;
 use App\Filament\Widgets\LowStockWidget;
 use App\Filament\Widgets\RecentOrdersWidget;
 use App\Filament\Widgets\RevenueOrdersChartWidget;
+use App\Filament\Widgets\ShowcaseCustomWidget;
 use Filament\Pages\Dashboard;
+use Filament\Widgets\AccountWidget;
 
 final class DemoShowcaseDashboard extends Dashboard
 {
@@ -20,6 +22,8 @@ final class DemoShowcaseDashboard extends Dashboard
             RevenueOrdersChartWidget::class,
             RecentOrdersWidget::class,
             LowStockWidget::class,
+            ShowcaseCustomWidget::class,
+            AccountWidget::class,
         ];
     }
 

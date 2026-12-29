@@ -119,10 +119,10 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
       latestTestedFilament: '5.9.0',
       entryCount: 134,
       uniqueEntryCount: 134,
-      counts: { total: 134, supported: 0, notApplicable: 0 },
-      gate: { objectiveReady: false, blockingCount: 134, blockingIdCount: 134 },
+      counts: { total: 134, supported: 35, notApplicable: 0 },
+      gate: { objectiveReady: false, blockingCount: 99, blockingIdCount: 99 },
     })
-    expect(Number(approvedRead?.coverageRead?.counts?.partial ?? -1) + Number(approvedRead?.coverageRead?.counts?.missing ?? -1)).toBe(134)
+    expect(Number(approvedRead?.coverageRead?.counts?.partial ?? -1) + Number(approvedRead?.coverageRead?.counts?.missing ?? -1)).toBe(99)
 
     const mutationCall: ActualAiPhaseEvent | undefined = tokenCalls.find((event: ActualAiPhaseEvent): boolean => event.args?.action === 'set' && event.args.target?.kind === 'coverage')
     expect(mutationCall).toBeDefined()

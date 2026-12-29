@@ -81,7 +81,7 @@ test.describe('FTB-032 coverage manifest', (): void => {
       const gate: Locator = root.locator('[data-coverage-gate]')
       await expect(gate).toContainText('Not ready for 1.0')
       await expect(gate).toHaveAttribute('data-objective-ready', 'false')
-      await expect(gate).toHaveAttribute('data-blocking-count', '134')
+      await expect(gate).toHaveAttribute('data-blocking-count', '99')
       await expect(root.getByText('canonical objective ledger')).toHaveCount(0)
 
       const statusFilter: Locator = root.getByLabel('Status', { exact: true })

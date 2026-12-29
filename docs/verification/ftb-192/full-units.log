@@ -1,0 +1,440 @@
+✓ rejects malformed lock valueType without changing the active draft  702ms
+     ✓ rejects malformed lock source without changing the active draft  655ms
+     ✓ rejects malformed lock integrity without changing the active draft  517ms
+     ✓ verifies lock digests against canonical key order, not insertion order  401ms
+     ✓ rejects tampered lock digests and values as a whole import  349ms
+     ✓ does not apply an async lock after the active theme changes  345ms
+     ✓ reports a locked page surface as a skipped mixed-operation value  736ms
+     ✓ returns deterministic bulk results while skipping locked and unresolved entries  557ms
+     ✓ persists locks through bootstrap and freezes the effective projection/export  765ms
+ ✓ src/__tests__/chart-export-php-consumer.spec.ts (4 tests) 3820ms
+     ✓ emits valid PHP config shape and applies type without overwriting unrelated dataset data  316ms
+     ✓ guards label mismatches, invalid types, invalid colors, stale schemas and invalid keys with reports  2655ms
+     ✓ keeps dark-only palettes in the light render state, marks datasets for mode sync, and is idempotent  578ms
+ ✓ src/__tests__/theme-relay-confirm.spec.ts (6 tests) 5356ms
+     ✓ rejects stale local revisions before asking the relay for an apply grant  386ms
+     ✓ commits a fresh theme once and retries a lost acknowledgement idempotently  607ms
+     ✓ rejects a duplicate confirmation while the first apply authorization is pending  415ms
+     ✓ applies a non-color positional raw intent once and does not reapply after a lost acknowledgement  1912ms
+     ✓ creates a mode link through the relay and keeps link history available  1997ms
+ ✓ src/__tests__/App.theme-css-options.spec.ts (1 test) 4008ms
+     ✓ defaults to vanilla Minimal and copies selected Tailwind Fully Explicit output without theme/history mutations  4003ms
+ ✓ src/__tests__/App.preview.spec.ts (2 tests) 3358ms
+     ✓ embeds the public Filament preview and reserves a subtle notice area  3200ms
+ ✓ src/__tests__/analytics-masking.spec.ts (2 tests) 2824ms
+     ✓ masks the editor workspace, custom CSS panel, and preview iframe region  2780ms
+ ✓ src/__tests__/HoverInspectPrototype.inspection.spec.ts (3 tests) 3438ms
+     ✓ mounts the hover inspector only behind the inspect query gate  2880ms
+     ✓ models mapped, unmapped, pinned, and keyboard inspection in the prototype  508ms
+ ✓ src/__tests__/theme-relay-intent.spec.ts (54 tests) 3089ms
+     ✓ uses shared MCP read, preview, reset, and lock operations with independent dark text values  574ms
+     ✓ resolves raw, semantic, and border targets to the exact inventory identities  329ms
+     ✓ materializes batch foundation edits with explicit provenance and mode-specific projection  313ms
+     ✓ applies transparent through the same semantic, foundation, and raw relay validators  311ms
+ ✓ src/__tests__/app-shell-parity.spec.ts (2 tests) 2694ms
+     ✓ composes the normal editor through BuilderShell  2689ms
+ ✓ src/__tests__/local-theme-import.spec.ts (14 tests) 7225ms
+     ✓ keeps lock metadata isolated across create, reopen, duplicate, and delete lifecycle transitions  4105ms
+     ✓ preserves frozen values through a fresh import and a new store bootstrap  1670ms
+[units] 26/235 files, 180s, p95 22572ms
+ ✓ src/__tests__/theme-lock-runtime-composite.spec.ts (11 tests) 8906ms
+     ✓ locks icon pack/resource references through canonical actions  1115ms
+     ✓ locks icon pack/resource references through canonical actions  845ms
+     ✓ locks branding field { setting: 'appName', value: 'Acme', identity: 'theme.branding.appName:shared' } without locking metadata  1041ms
+     ✓ locks branding field { setting: 'topNavigation', value: true, identity: 'theme.branding.topNavigation:shared' } without locking metadata  715ms
+     ✓ locks branding field { setting: 'topNavigation', value: false, identity: 'theme.branding.topNavigation:shared' } without locking metadata  803ms
+     ✓ locks branding field { setting: 'lightLogo', value: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png', identity: 'theme.branding.lightLogo:shared' } without locking metadata  789ms
+     ✓ locks branding field { setting: 'darkLogo', value: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/dddddddddddddddddddddddddddddddddddddddd.png', identity: 'theme.branding.darkLogo:shared' } without locking metadata  692ms
+     ✓ locks typography composite body as one editable field  703ms
+     ✓ locks typography composite heading as one editable field  671ms
+     ✓ locks typography composite mono as one editable field  895ms
+     ✓ locks whole brandTypography composite and keeps CSS export stable  629ms
+ ✓ src/__tests__/clean-filament-installation.spec.ts (3 tests) 2137ms
+     ✓ follows the exported snippet and theme registration in an existing clean provider  670ms
+     ✓ preserves a host top-navigation setting when the draft inherits it  760ms
+     ✓ boots the exported complete example provider with a compiled Vite theme manifest  702ms
+ ✓ src/__tests__/real-filament-branding-consumer.spec.ts (2 tests) 1968ms
+     ✓ runs generated output against the installed vendor Panel class without demo providers  726ms
+     ✓ renders generated branding in a clean Laravel application fixture  1238ms
+ ✓ src/__tests__/local-theme-store.spec.ts (15 tests) 5856ms
+     ✓ creates unique themes and renames using trimmed display names  575ms
+     ✓ creates a fresh default theme and keeps the prior theme unchanged  588ms
+     ✓ opens themes after flushing edits and preserves each state  861ms
+     ✓ duplicates current state with fresh history and selects the copy  323ms
+     ✓ deletes safely and falls back to newest remaining theme or recreates one  360ms
+     ✓ preserves list-order tie fallback and non-active deletion pointer  751ms
+     ✓ restores each theme redo history after reopening it  1027ms
+     ✓ isolates preset edits to the active theme  667ms
+ ✓ src/__tests__/theme-lock-edges.spec.ts (10 tests) 6418ms
+     ✓ locks the canonical padding identity from the real UI button  747ms
+     ✓ freezes effective padding child while parent/reset changes and peer remains editable  1772ms
+     ✓ freezes effective padding child while parent/reset changes and peer remains editable  1487ms
+     ✓ freezes border edge/property with dark inheritance and ring/focus projection  1057ms
+     ✓ freezes border edge/property with dark inheritance and ring/focus projection  1107ms
+ ✓ src/__tests__/chart-appearance-catalog.spec.ts (31 tests) 6059ms
+     ✓ isolates and resets both mode values for 'Chart fallback fill'  384ms
+     ✓ isolates and resets both mode values for 'Chart fallback border'  306ms
+     ✓ isolates and resets both mode values for 'Chart border width'  314ms
+     ✓ isolates and resets both mode values for 'Chart legend swatch radius'  303ms
+     ✓ isolates and resets both mode values for 'Chart tooltip corner radius'  327ms
+     ✓ isolates and resets both mode values for 'Sparkline line tension'  301ms
+ ✓ src/__tests__/color-field-coverage-palettes.spec.ts (2 tests) 1752ms
+     ✓ offers both affordances across all six bases and 66 editable shades  1531ms
+ ✓ src/__tests__/ColorPopover.interactions.spec.ts (4 tests) 1496ms
+     ✓ searches, reports empty results, recovers, and dismisses without mutation  833ms
+ ✓ src/__tests__/component-variant-inventory.spec.ts (8 tests) 1860ms
+     ✓ orders equal-specificity component and global declarations by inheritance, not alphabetically  528ms
+     ✓ keeps variant/state dark edits and resets sparse and isolated  1006ms
+ ✓ src/__tests__/theme-state-density.spec.ts (6 tests) 4501ms
+     ✓ overwrites spacing.2, clears its provenance, and records one atomic history entry  894ms
+     ✓ applies the 'compact' preset across canonical projections  621ms
+     ✓ applies the 'default' preset across canonical projections  557ms
+     ✓ applies the 'spacious' preset across canonical projections  488ms
+     ✓ resets 'compact' to default atomically  877ms
+     ✓ resets 'spacious' to default atomically  1058ms
+[units] 36/235 files, 211s, p95 22572ms
+ ✓ src/__tests__/coverage-panel.spec.ts (5 tests) 1410ms
+     ✓ renders the canonical manifest, versions, blocked gate, and all 134 distinguishable entries  469ms
+     ✓ filters by status, family, and search and clears every filter together  488ms
+ ✓ src/__tests__/ColorPopover.reopen.spec.ts (1 test) 1179ms
+     ✓ preserves references without edits and reopens on Tailwind with cleared search  1175ms
+ ✓ src/__tests__/ColorPopover.transparent.spec.ts (4 tests) 1264ms
+     ✓ offers a labeled selected transparent button and applies it independently of reset  730ms
+ ✓ src/__tests__/ColorField.spec.ts (7 tests) 1206ms
+     ✓ preserves a named reference until an explicit native replacement  534ms
+ ✓ src/__tests__/FoundationsPaletteControls.accordion.spec.ts (3 tests) 1657ms
+     ✓ opens a named controlled region with all eleven original shade labels and base IDs  567ms
+     ✓ opens Success, closes Primary and retains focus after click activation  790ms
+ ✓ src/__tests__/FoundationsPaletteControls.spec.ts (4 tests) 1051ms
+     ✓ preserves fieldset hooks and exact typed palette actions  551ms
+ ✓ src/__tests__/theme-state-icons-and-history.spec.ts (6 tests) 3466ms
+     ✓ reports rejected raw selector renames without leaving a stale destination selected  686ms
+     ✓ selects an icon pack and resets individual semantic overrides  652ms
+     ✓ edits and resets the Product name target through canonical history without copying inherited values  1158ms
+     ✓ undoes and redoes color changes  379ms
+     ✓ clears the redo branch when a new edit follows undo  450ms
+ ✓ src/__tests__/color-field-coverage.spec.ts (3 tests) 1112ms
+     ✓ offers both methods for all 11 light surface/border/text values  657ms
+     ✓ offers both methods for all 11 dark surface/border/text values  335ms
+ ✓ src/__tests__/theme-lock-mutation-results.spec.ts (6 tests) 3908ms
+     ✓ reports a fully blocked direct edit and leaves the frozen effective value unchanged  713ms
+     ✓ reports deterministic mixed skips while applying unlocked group values  577ms
+     ✓ counts a locked shade as skipped while base and unlocked derived peers apply  565ms
+     ✓ reports locked deletion/reset attempts as fully skipped even when candidate inventory removes the field  742ms
+     ✓ snapshots resolved user-token values rather than their live reference expressions  623ms
+     ✓ applies an unlocked dark palette shade while a light shade is locked  685ms
+ ✓ src/__tests__/ThemePresetManager.spec.ts (3 tests) 1674ms
+     ✓ opens from its named trigger, lists every preset, and applies Default without warning  943ms
+     ✓ warns before replacing modified work and applies only after explicit confirmation  439ms
+ ✓ src/__tests__/ColorField.references.spec.ts (3 tests) 654ms
+     ✓ does not offer reference choices in literal-only seed controls  458ms
+ ✓ src/__tests__/user-tokens-integration.spec.ts (6 tests) 3701ms
+     ✓ keeps live references, blocks dangling deletion, and exports safe CSS variables  1182ms
+     ✓ supports palette generation and independent mode edits without cross-name deletion matches  1177ms
+     ✓ links a raw state using the active mode, survives JSON roundtrip, and unlinks atomically  1269ms
+ ✓ src/__tests__/theme-state-overrides.spec.ts (8 tests) 2795ms
+     ✓ uses the canonical primary color for component, variant, and state resolution without overrides  302ms
+     ✓ stores Inherit as absence and reset removes only the selected override  441ms
+     ✓ records one sparse edit/reset as one undoable state change and restores exact absence  657ms
+     ✓ persists transparent, keeps it distinct from inheritance, and resets back to inherited value  353ms
+     ✓ mutates sparse padding atomically, supports reset inheritance, and records one undo step  585ms
+ ✓ src/__tests__/theme-relay-preview.spec.ts (13 tests) 3238ms
+     ✓ rejects a direct edit of a locked target with an actionable locked category and no mutation  549ms
+     ✓ rejects locked palette shade set and reset intents with the same safe category  1306ms
+     ✓ keeps a nullable lightLogo clear confirmation-ready after a valid asset value  353ms
+[units] 50/235 files, 244s, p95 17682ms
+ ✓ src/__tests__/padding-store.spec.ts (7 tests) 3010ms
+     ✓ keeps linked four-edge edits as one undoable assignment  733ms
+     ✓ groups rapid linked typing into one undoable padding edit  449ms
+     ✓ does not group rapid edits to different padding contexts  427ms
+     ✓ preserves separate records and resets only selected edges regardless of key order  653ms
+     ✓ does not create a history entry or reorder records for a no-op set  507ms
+ ✓ src/__tests__/local-theme-create-defaults.spec.ts (3 tests) 1700ms
+     ✓ migrates an edited legacy theme, creates defaults, and recreates defaults after last deletion  1075ms
+     ✓ ignores stale legacy state after a real store reload with a valid collection  393ms
+ ✓ src/__tests__/theme-import-shared.spec.ts (2 tests) 831ms
+     ✓ loads /theme/<id> into the existing preview and confirms a new local theme  768ms
+ ✓ src/__tests__/ColorField.ids.spec.ts (1 test) 867ms
+     ✓ uses distinct field IDs and matching label associations for repeated human labels  863ms
+stderr | src/__tests__/theme-state-typography-palette.spec.ts > theme state typography and palette > prevents callers from mutating exposed canonical state directly
+[Vue warn] Set operation on key "500" failed: target is readonly. {
+  '50': '#6b6ef2',
+  '100': '#7375f2',
+  '200': '#8285f4',
+  '300': '#9294f5',
+  '400': '#a1a3f7',
+  '500': '#6366f1',
+  '600': '#4f52c1',
+  '700': '#3b3d91',
+  '800': '#282960',
+  '900': '#141430',
+  '950': '#0a0a18'
+}
+
+ ✓ src/__tests__/theme-state-typography-palette.spec.ts (6 tests) 2038ms
+     ✓ resets a custom typography foundation value to its system choice  477ms
+     ✓ resets typography after other foundation mutations  883ms
+     ✓ retains a palette shade override when the base changes and resets only that shade  401ms
+ ✓ src/__tests__/theme-relay-apply.spec.ts (4 tests) 1284ms
+     ✓ commits only after validating the grant and creates one fresh theme on retry  409ms
+     ✓ reuses the persistent import marker after the store is reinitialized  372ms
+ ✓ src/__tests__/panel-branding.spec.ts (18 tests) 1879ms
+     ✓ migrates V3 state without branding and records undo/reset changes  861ms
+     ✓ tracks explicit branding settings separately from default values through edit, reset, undo, redo, and persistence  824ms
+ ✓ src/__tests__/theme-preset-persistence.spec.ts (4 tests) 1721ms
+     ✓ autosaves the applied preset and restores it on reload  339ms
+     ✓ preserves locks and reports the skipped locked identity  638ms
+     ✓ applies cleanly over an active mode link  346ms
+     ✓ detects modified work by comparing against the stock default  395ms
+ ✓ src/__tests__/chart-renderer.spec.ts (9 tests) 2523ms
+     ✓ keeps light and dark series colors independent with mode scoped reset and history  1576ms
+     ✓ sets, resolves and resets chart types without touching series palettes  784ms
+ ✓ src/__tests__/local-theme-transaction.spec.ts (5 tests) 1627ms
+     ✓ keeps both indexed records when the final index write fails after pointer publication  402ms
+     ✓ keeps the old active pointer during non-last active deletion failure  379ms
+     ✓ never leaves the pointer on an unindexed record when pointer and rollback writes fail  701ms
+ ✓ src/__tests__/mode-link-reset-integration.spec.ts (4 tests) 2251ms
+     ✓ resets both semantic modes and restores the link on undo  842ms
+     ✓ resets both palette shade overrides without deleting sibling shades  504ms
+     ✓ resets a linked palette base from light to native defaults and removes its link  431ms
+     ✓ resets a linked palette base from dark to native defaults and removes its link  470ms
+ ✓ src/__tests__/color-field-reset-isolation.spec.ts (3 tests) 893ms
+     ✓ keeps one visible label/error ID and resets only the requested mode field  663ms
+ ✓ src/__tests__/padding-ui.spec.ts (8 tests) 930ms
+     ✓ renders editable global, section, and component contexts for leaf targets  329ms
+     ✓ reads variant and state rows with their full canonical request identity  307ms
+ ✓ src/__tests__/theme-preset-application.spec.ts (4 tests) 1887ms
+     ✓ replaces the active theme with the selected canonical preset  663ms
+     ✓ supports undo and redo around a preset replacement  449ms
+     ✓ isolates the preset replacement from other active-theme records  691ms
+ ✓ src/__tests__/theme-state-foundations.spec.ts (5 tests) 1843ms
+     ✓ sets and resets one foundation control as one sparse history mutation  887ms
+     ✓ resets a palette shade through the generic foundation reset path  327ms
+     ✓ persists explicit foundation provenance, including equal-to-default edits  302ms
+[units] 65/235 files, 274s, p95 13604ms
+ ✓ src/__tests__/theme-state-defaults-raw.spec.ts (5 tests) 2068ms
+     ✓ keeps raw overrides separate and supports property reset through history  834ms
+     ✓ resets a complete raw override and removes its empty rule  588ms
+ ✓ src/__tests__/theme-relay-css-export.spec.ts (6 tests) 1136ms
+     ✓ exports vanilla/minimal through the shared read-only exporter  338ms
+ ✓ src/__tests__/custom-css-store.spec.ts (5 tests) 2347ms
+     ✓ stores valid CSS and rejects invalid CSS without mutating the theme  335ms
+     ✓ does not create a history entry for an unchanged value  401ms
+     ✓ groups rapid custom CSS edits into one undoable edit and separates later edits  1048ms
+     ✓ resets custom CSS and ignores a reset when already empty  413ms
+ ✓ src/__tests__/ColorField.context.spec.ts (3 tests) 799ms
+     ✓ closes and discards drafts when field context changes  584ms
+ ✓ src/__tests__/theme-state-projection.spec.ts (7 tests) 2258ms
+     ✓ resolves the selected light or dark value without copying it into canonical state  626ms
+     ✓ sets the default density value  471ms
+     ✓ persists the canonical version-3 state after one debounce  557ms
+ ✓ src/__tests__/unique-element-ids.spec.ts (11 tests) 1411ms
+     ✓ keeps unique light and dark values isolated through reset and history  1322ms
+ ✓ src/__tests__/theme-share-manager.spec.ts (2 tests) 1003ms
+     ✓ creates a share link from custom CSS, copies it, and closes back to the trigger  945ms
+ ✓ src/__tests__/ThemeValueLock.spec.ts (3 tests) 2408ms
+     ✓ switches mode after mount and only locks the current identity  642ms
+     ✓ switches explicit target after mount without retaining the previous lock target  875ms
+     ✓ exposes protection help and announces blocked protection state on the native keyboard-accessible button  887ms
+ ✓ src/__tests__/use-onboarding-tour.spec.ts (4 tests) 668ms
+     ✓ waits for a successful preview-ready signal and ignores repeated starts  450ms
+ ✓ src/__tests__/local-theme-persistence.spec.ts (7 tests) 678ms
+stderr | src/__tests__/App.toolbar.spec.ts > App toolbar > keeps the editor toolbar public hooks and forwards export and recovery actions
+[Vue warn]: Invalid prop: type check failed for prop "legacyRecoveryError". Expected String | Null, got Undefined
+  at <EditorToolbar primaryColor="#6366f1" canUndo=true canRedo=true  ... >
+  at <VTUROOT>
+
+ ✓ src/__tests__/chart-appearance.spec.ts (24 tests) 1295ms
+     ✓ keeps numeric modes sparse through reset, history and canonical JSON  1076ms
+ ✓ src/__tests__/App.toolbar.spec.ts (2 tests) 595ms
+     ✓ keeps the editor toolbar public hooks and forwards export and recovery actions  460ms
+ ✓ src/__tests__/FoundationsSurfaceControls.spec.ts (1 test) 592ms
+     ✓ preserves the surfaces fieldset markup, control order, status, errors, and actions  588ms
+ ✓ src/__tests__/theme-store-boundary.spec.ts (2 tests) 1525ms
+     ✓ retains the public lifecycle and guarded action surface after orchestration extraction  1518ms
+ ✓ src/__tests__/ColorField.alpha.spec.ts (1 test) 656ms
+     ✓ preserves an eight-digit alpha literal until an explicit replacement  652ms
+ ✓ src/__tests__/local-theme-storage.spec.ts (17 tests) 567ms
+ ✓ src/__tests__/theme-share.spec.ts (8 tests) 1189ms
+     ✓ posts the canonical theme including custom CSS and returns the share link metadata  367ms
+     ✓ previews a fetched share without changing local themes until explicit confirmation, then preserves the old theme  720ms
+[units] 82/235 files, 306s, p95 12639ms
+ ✓ src/__tests__/vanilla-css-export-semantic.spec.ts (55 tests) 506ms
+ ✓ src/__tests__/HoverInspectPrototype.accessibility.spec.ts (2 tests) 490ms
+     ✓ delays hover inspection with auto-scroll off and keeps variants shareable  311ms
+ ✓ src/__tests__/theme-handoff-export-mcp-boundary.spec.ts (6 tests) 868ms
+     ✓ publishes snippet, complete example, and guidance from the requesting draft without mutations  582ms
+ ✓ src/__tests__/theme-import-ui.spec.ts (7 tests) 578ms
+ ✓ src/__tests__/theme-relay-apply-validation.spec.ts (11 tests) 569ms
+ ✓ src/__tests__/local-theme-persistence-history.spec.ts (2 tests) 853ms
+     ✓ restores sparse padding history without adding unrelated records  665ms
+ ✓ src/__tests__/theme-import-service.spec.ts (9 tests) 515ms
+     ✓ rejects multibyte payloads by encoded byte length  430ms
+ ✓ src/__tests__/theme-state-provenance.spec.ts (4 tests) 421ms
+ ✓ src/__tests__/theme-state-persistence-recovery.spec.ts (5 tests) 928ms
+     ✓ debounces persistence and restores saved state  368ms
+     ✓ uses the default theme when persisted JSON is malformed or invalid  304ms
+ ✓ src/__tests__/FoundationsTypographyLayoutControls.spec.ts (1 test) 390ms
+     ✓ preserves typography and layout markup, ordering, values, and emitted events  384ms
+ ✓ src/__tests__/theme-state-migrations.spec.ts (5 tests) 638ms
+     ✓ falls back to an editable default when persisted V3 state is invalid  308ms
+ ✓ src/__tests__/local-theme-import-regressions.spec.ts (10 tests) 337ms
+ ✓ src/__tests__/theme-relay-operations.spec.ts (7 tests) 563ms
+     ✓ reads the latest active canonical state without flushing or changing storage  303ms
+ ✓ src/__tests__/local-theme-persistence-errors.spec.ts (5 tests) 296ms
+ ✓ src/__tests__/mode-isolation-domain.spec.ts (45 tests) 307ms
+ ✓ src/__tests__/ThemePairingControl.spec.ts (9 tests) 428ms
+ ✓ src/__tests__/color-reference-options.spec.ts (5 tests) 1206ms
+     ✓ shares the active palette color when a palette reference is explicitly locked  1168ms
+ ✓ src/__tests__/preview-effects.spec.ts (4 tests) 427ms
+ ✓ src/__tests__/preview-theme-state-effects.spec.ts (2 tests) 965ms
+     ✓ posts foundation, icon, branding, and raw override changes from canonical Pinia state  929ms
+ ✓ src/__tests__/inspector-target-empty-state.spec.ts (3 tests) 294ms
+ ✓ src/__tests__/LocalThemeManager.spec.ts (10 tests) 292ms
+[units] 103/235 files, 337s, p95 11980ms
+ ✓ src/__tests__/theme-lock-inventory-batch.spec.ts (3 tests) 1064ms
+     ✓ bounds validation work per guarded edit regardless of the override count  888ms
+ ✓ src/__tests__/BrandingSettingsPanel.spec.ts (1 test) 300ms
+ ✓ src/__tests__/user-token-creation-names.spec.ts (3 tests) 670ms
+     ✓ creates a color from a trimmed capitalized name  349ms
+ ✓ src/__tests__/theme-css-export.spec.ts (6 tests) 233ms
+ ✓ src/__tests__/theme-import-parity.spec.ts (4 tests) 173ms
+ ✓ src/__tests__/generated-branding-contract.spec.ts (1 test) 197ms
+ ✓ src/__tests__/ChartAppearanceField.spec.ts (1 test) 387ms
+     ✓ rejects invalid numeric drafts and resets validation when mode changes  382ms
+ ✓ src/__tests__/AdvancedRawInspector.accessibility.spec.ts (3 tests) 331ms
+ ✓ src/__tests__/panel-provider-complete-example.spec.ts (2 tests) 230ms
+ ✓ src/__tests__/local-theme-import-rollback.spec.ts (5 tests) 214ms
+ ✓ src/__tests__/IconPackConfigurationPanel.spec.ts (1 test) 237ms
+ ✓ src/__tests__/FoundationsContrastGuidance.spec.ts (2 tests) 328ms
+ ✓ src/__tests__/raw-visual-properties-typed-inputs.spec.ts (8 tests) 204ms
+ ✓ src/__tests__/clarity-analytics.spec.ts (9 tests) 178ms
+ ✓ src/__tests__/theme-relay-lifecycle.spec.ts (7 tests) 161ms
+ ✓ src/__tests__/CustomColorPanel.native.spec.ts (7 tests) 218ms
+ ✓ src/__tests__/coverage-manifest.spec.ts (18 tests) 259ms
+ ✓ src/__tests__/local-theme-import-completion.spec.ts (1 test) 187ms
+ ✓ src/__tests__/raw-border-edge-controls.spec.ts (2 tests) 135ms
+ ✓ src/__tests__/ColorField.label-association.spec.ts (1 test) 156ms
+ ✓ src/__tests__/theme-import-migrations.spec.ts (8 tests) 85ms
+ ✓ src/__tests__/PairingIdField.spec.ts (3 tests) 243ms
+ ✓ src/__tests__/coverage-manifest-mcp.spec.ts (3 tests) 96ms
+ ✓ src/__tests__/theme-serialization-export.spec.ts (4 tests) 123ms
+[units] 127/235 files, 368s, p95 11302ms
+ ✓ src/__tests__/PreviewFrame.spec.ts (1 test) 188ms
+ ✓ src/__tests__/chart-export-mode-sync.spec.ts (4 tests) 162ms
+ ✓ src/__tests__/analytics-privacy-controls.spec.ts (3 tests) 128ms
+ ✓ src/__tests__/local-theme-persistence-switch.spec.ts (1 test) 207ms
+ ✓ src/__tests__/theme-registry-catalog.spec.ts (9 tests) 95ms
+ ✓ src/__tests__/theme-css-export-mcp-boundary.spec.ts (1 test) 323ms
+   ✓ preserves the existing MCP refusal of drafts with unrestricted custom CSS  320ms
+ ✓ src/__tests__/preview-inspector-guards.spec.ts (1 test) 131ms
+ ✓ src/__tests__/ThemeColorPanel.spec.ts (1 test) 138ms
+ ✓ src/__tests__/custom-css-recovery.spec.ts (5 tests) 120ms
+ ✓ src/__tests__/padding-projection.spec.ts (4 tests) 96ms
+ ✓ src/__tests__/border-edge-projection.spec.ts (6 tests) 85ms
+ ✓ src/__tests__/PaddingEdgeEditor.accessibility.spec.ts (1 test) 112ms
+ ✓ src/__tests__/theme-serialization-canonical.spec.ts (5 tests) 82ms
+ ✓ src/__tests__/theme-color-variables.spec.ts (6 tests) 123ms
+ ✓ src/__tests__/icon-configuration.spec.ts (4 tests) 114ms
+ ✓ src/__tests__/contrast-guidance-mcp.spec.ts (3 tests) 102ms
+ ✓ src/__tests__/theme-relay-density.spec.ts (18 tests) 83ms
+ ✓ src/__tests__/theme-registry-forms.spec.ts (37 tests) 126ms
+ ✓ src/__tests__/component-variant-projection-parity.spec.ts (2 tests) 107ms
+ ✓ src/__tests__/vanilla-css-export-semantic-states.spec.ts (5 tests) 74ms
+ ✓ src/__tests__/theme-serialization-round-trip.spec.ts (4 tests) 99ms
+ ✓ src/__tests__/advanced-custom-css-panel.spec.ts (2 tests) 99ms
+ ✓ src/__tests__/preview-unique-id-ownership.spec.ts (3 tests) 77ms
+ ✓ src/__tests__/mode-link-identity-migration.spec.ts (2 tests) 76ms
+ ✓ src/__tests__/vanilla-css-export-foundations.spec.ts (4 tests) 102ms
+ ✓ src/__tests__/preview-viewport.spec.ts (4 tests) 83ms
+ ✓ src/__tests__/theme-relay-client.spec.ts (12 tests) 111ms
+[units] 154/235 files, 398s, p95 10785ms
+ ✓ src/__tests__/padding-registry.spec.ts (7 tests) 94ms
+ ✓ src/__tests__/border-edges-v8.spec.ts (3 tests) 80ms
+ ✓ src/__tests__/chart-appearance-batch.spec.ts (1 test) 179ms
+ ✓ src/__tests__/foundation-contrast.spec.ts (5 tests) 47ms
+ ✓ src/__tests__/custom-css-import.spec.ts (3 tests) 93ms
+ ✓ src/__tests__/chart-export-separation.spec.ts (1 test) 117ms
+ ✓ src/__tests__/theme-registry-lookup.spec.ts (3 tests) 84ms
+ ✓ src/__tests__/custom-css-export.spec.ts (4 tests) 88ms
+ ✓ src/__tests__/chart-renderer-application.spec.ts (6 tests) 50ms
+ ✓ src/__tests__/foundation-validation-values.spec.ts (22 tests) 48ms
+ ✓ src/__tests__/use-popover-position.spec.ts (2 tests) 85ms
+ ✓ src/__tests__/theme-preset-catalog.spec.ts (5 tests) 61ms
+ ✓ src/__tests__/foundation-inventory-evidence.spec.ts (8 tests) 157ms
+ ✓ src/__tests__/border-edge-resolver.spec.ts (3 tests) 66ms
+ ✓ src/__tests__/stylesheet-compliance.spec.ts (4 tests) 47ms
+ ✓ src/__tests__/padding-catalog-parity.spec.ts (2 tests) 72ms
+ ✓ src/__tests__/foundation-validation-payload.spec.ts (12 tests) 88ms
+ ✓ src/__tests__/export-css-parser.spec.ts (4 tests) 58ms
+ ✓ src/__tests__/legacy-mode-link-validation.spec.ts (3 tests) 58ms
+ ✓ src/__tests__/theme-preset-provenance.spec.ts (2 tests) 42ms
+ ✓ src/__tests__/theme-border-actions.spec.ts (3 tests) 65ms
+ ✓ src/__tests__/theme-resolver-batch.spec.ts (2 tests) 61ms
+ ✓ src/__tests__/mode-link-targets.spec.ts (9 tests) 45ms
+ ✓ src/__tests__/theme-registry-validation.spec.ts (7 tests) 42ms
+ ✓ src/__tests__/sparkline-coverage-ledger.spec.ts (1 test) 49ms
+ ✓ src/__tests__/semantic-border-mode-links.spec.ts (1 test) 101ms
+ ✓ src/__tests__/pure-service-migration-source-graph.spec.ts (1 test) 85ms
+ ✓ src/__tests__/theme-relay-chart.spec.ts (2 tests) 41ms
+[units] 182/235 files, 430s, p95 10117ms
+ ✓ src/__tests__/tailwind-css-export.spec.ts (4 tests) 83ms
+ ✓ src/__tests__/padding-resolver.spec.ts (9 tests) 56ms
+ ✓ src/__tests__/theme-pairing-client.spec.ts (3 tests) 82ms
+ ✓ src/__tests__/foundation-inventory-catalog.spec.ts (4 tests) 48ms
+ ✓ src/__tests__/theme-resolver.spec.ts (8 tests) 77ms
+ ✓ src/__tests__/foundation-projection.spec.ts (6 tests) 82ms
+ ✓ src/__tests__/theme-text-completeness.acceptance.spec.ts (3 tests) 74ms
+ ✓ src/__tests__/tailwind-palette.spec.ts (6 tests) 33ms
+ ✓ src/__tests__/inspector-tokens-mode-links.contract.spec.ts (3 tests) 37ms
+ ✓ src/__tests__/raw-overrides.spec.ts (15 tests) 30ms
+ ✓ src/__tests__/tailwind-palette-fail-closed.spec.ts (2 tests) 52ms
+ ✓ src/__tests__/inspector-protocol.spec.ts (12 tests) 27ms
+ ✓ src/__tests__/chart-inspector-targets.spec.ts (4 tests) 28ms
+ ✓ src/__tests__/foundation-bridge-validation.spec.ts (3 tests) 23ms
+ ✓ src/__tests__/chart-renderer-protocol.spec.ts (3 tests) 44ms
+ ✓ src/__tests__/foundation-projection-scopes.spec.ts (6 tests) 24ms
+ ✓ src/__tests__/theme-invalid-state.spec.ts (3 tests) 30ms
+ ✓ src/__tests__/custom-css-validation.spec.ts (21 tests) 24ms
+ ✓ src/__tests__/palette-generator.spec.ts (14 tests) 24ms
+ ✓ src/__tests__/onboarding-tour-storage.spec.ts (6 tests) 19ms
+ ✓ src/__tests__/foundation-mapping-validation.spec.ts (3 tests) 21ms
+ ✓ src/__tests__/color-field-validation.spec.ts (3 tests) 12ms
+ ✓ src/__tests__/chart-fixture-contract.spec.ts (4 tests) 19ms
+ ✓ src/__tests__/foundation-defaults.spec.ts (6 tests) 24ms
+ ✓ src/__tests__/foundation-validation-basics.spec.ts (5 tests) 25ms
+ ✓ src/__tests__/theme-import-bytes.spec.ts (3 tests) 13ms
+[units] 208/235 files, 462s, p95 9176ms
+ ✓ src/__tests__/type-boundaries.spec.ts (4 tests) 16ms
+ ✓ src/__tests__/theme-export-handoff-features.spec.ts (7 tests) 18ms
+ ✓ src/__tests__/theme-validation.spec.ts (2 tests) 15ms
+ ✓ src/__tests__/theme-import-warnings.spec.ts (2 tests) 15ms
+ ✓ src/__tests__/css-entrypoint.spec.ts (1 test) 22ms
+ ✓ src/__tests__/use-recovery.spec.ts (3 tests) 19ms
+ ✓ src/__tests__/raw-inspector-state.spec.ts (4 tests) 9ms
+ ✓ src/__tests__/coverage-manifest-boundaries.spec.ts (2 tests) 11ms
+ ✓ src/__tests__/theme-mode-links.spec.ts (3 tests) 24ms
+ ✓ src/__tests__/theme-schema-v7.spec.ts (1 test) 14ms
+ ✓ src/__tests__/panel-provider-snippet.spec.ts (4 tests) 16ms
+ ✓ src/__tests__/custom-css-bridge-validation.spec.ts (2 tests) 13ms
+ ✓ src/__tests__/chart-export-guidance.spec.ts (2 tests) 16ms
+ ✓ src/__tests__/foundation-projection-bridge.spec.ts (3 tests) 13ms
+ ✓ src/__tests__/theme-installation-guidance.spec.ts (7 tests) 21ms
+ ✓ src/__tests__/chart-export-golden-parity.spec.ts (1 test) 16ms
+ ✓ src/__tests__/local-theme-validation.spec.ts (15 tests) 13ms
+ ✓ src/__tests__/pure-service-migration.spec.ts (1 test) 12ms
+ ✓ src/__tests__/analytics-config-validator.spec.ts (3 tests) 13ms
+ ✓ src/__tests__/user-token-resolution.spec.ts (1 test) 8ms
+ ✓ src/__tests__/semantic-component-control-type-boundaries.spec.ts (1 test) 8ms
+ ✓ src/__tests__/theme-relay-dto.spec.ts (1 test) 8ms
+ ✓ src/__tests__/chart-export-config.spec.ts (3 tests) 14ms
+ ✓ src/utils/editor-resize.spec.ts (2 tests) 6ms
+ ✓ src/__tests__/chart-export-trait.spec.ts (2 tests) 12ms
+ ✓ src/__tests__/branding-panel-type-boundaries.spec.ts (1 test) 9ms
+ ✓ src/__tests__/icon-export.spec.ts (1 test) 6ms
+[units] 235/235 files, 487s, p95 8906ms
+
+ Test Files  235 passed (235)
+      Tests  1402 passed (1402)
+   Start at  10:24:47
+   Duration  487.86s (transform 16.70s, setup 0ms, import 103.98s, tests 375.02s, environment 372.35s)

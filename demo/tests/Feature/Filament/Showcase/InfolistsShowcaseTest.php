@@ -34,6 +34,8 @@ class InfolistsShowcaseTest extends TestCase
             ->assertSee('alt="Demo Oak Chair"', false)
             ->assertSee('Demo bestseller')
             ->assertSee('Featured fixture')
+            ->assertSee('Product payload')
+            ->assertSee('fi-in-code', false)
             ->assertSee('Order items')
             ->assertSee('Line item table');
     }

@@ -3,7 +3,7 @@
 - Issue: GitHub [#39](https://github.com/Azab-Inc/filament-theme-builder/issues/39) / local `TICKETS.md#ftb-039`
 - Baseline: `dev` at `7f6e44f`; implementation began after preflight approval on 2026-12-28.
 - Coverage ledger: `COVERAGE.md` (134 fixed IDs, unversioned `filament-visual-coverage`) and generated `builder/src/registry/coverage-manifest.md`
-- Current manifest counts: **0 supported / 79 partial / 55 missing / 0 not-applicable**; readiness gate `objectiveReady: false`, all 134 entries blocking.
+- Current manifest counts after batch A (2026-12-29): **35 supported / 52 partial / 47 missing / 0 not-applicable**; readiness gate `objectiveReady: false`, 99 entries blocking. The S0 snapshot below remains the original 2026-12-28 baseline; [FTB-192](./ftb-192.md) records the S1/S2/S4 resolutions and [ftb-192-inventory.md](./ftb-192-inventory.md) is the batch-A target matrix.
 
 ## Acceptance-level model
 

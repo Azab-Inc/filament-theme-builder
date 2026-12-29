@@ -72,7 +72,7 @@ test('MCP discovers verified variants and confirms isolated edits and reset thro
   try {
     expect(resultStatus(await session.client.call('local_theme_token_operation', { pairing_id: 'not-paired', action: 'discover' }))).toEqual({ error: 'pairing_required' })
     const discovery: Record<string, unknown> = await discoverCapabilities(session.client, session.pairingId)
-    expect(discovery.component_inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'dashboard.chart.series', coverageStatus: 'absent', selectors: [] })]))
+    expect(discovery.component_inventory).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'dashboard.chart.series', coverageStatus: 'partial', selectors: ['.fi-wi-chart'], acceptance: 'verified' })]))
     expect(discovery.semantic_targets).toEqual(expect.arrayContaining([expect.objectContaining({ target })]))
     const args: Record<string, unknown> = { pairing_id: session.pairingId, theme_id: session.themeId, target }
     expect((await confirmIntent(page, session.client, { ...args, action: 'set', mode: 'light', value: '#123456' }, false)).status).toBe('rejected')

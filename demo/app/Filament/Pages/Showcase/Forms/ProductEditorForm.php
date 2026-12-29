@@ -30,8 +30,11 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\EmptyState;
 use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\FusedGroup;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Icon;
+use Filament\Schemas\Components\Image;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -185,6 +188,15 @@ final class ProductEditorForm
                         Text::make('Durable paper stock'),
                         Text::make('Recyclable packaging'),
                     ]),
+                    Flex::make([
+                        Text::make('Flex layout primary note'),
+                        Text::make('Flex layout secondary note'),
+                    ]),
+                    Icon::make('heroicon-o-star')
+                        ->size('lg')
+                        ->color('primary'),
+                    Image::make(config('app.url').'/demo-images/demo-oak-chair.svg', 'Fixture image layout')
+                        ->imageHeight(48),
                 ])
                 ->columns(2),
             Fieldset::make('Product metadata')

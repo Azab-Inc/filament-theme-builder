@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createThemeRegistry, validateRegistry } from '@/registry/theme-registry'
 import type { RegistryEntry, RegistryControl } from '@/models/theme-registry.model'
 import type { ComponentInventoryEntry } from '@/models/component-inventory-entry.model'
+import type { CoverageManifestEntry } from '@/models/coverage-manifest-entry.model'
 import type { ResolveRequest } from '@/models/theme.model'
 import { COVERAGE_INVENTORY_IDS } from '@/registry/coverage-manifest-catalog'
-import { resolveComponentAcceptance } from '@/registry/component-inventory'
+import { declaredComponentCoverage, resolveComponentAcceptance } from '@/registry/component-inventory'
+import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
 import { renderSemanticOverrides } from '@/utils/vanilla-css-export-semantic-overrides'
 import { createThemeState, resetThemeStateTest } from './theme-state-test-helpers'
 import type { ThemeStateCurrent } from '@/models/theme.model'
@@ -23,15 +25,32 @@ describe('component variant inventory', (): void => {
     expect(registry).toHaveProperty('inventory')
     expect(registry.inventory.map(({ id }: ComponentInventoryEntry): string => id)).toEqual(COVERAGE_INVENTORY_IDS)
     expect(registry.inventory.find(({ id }: ComponentInventoryEntry): boolean => id === 'dashboard.chart.series')).toMatchObject({
-      coverageStatus: 'absent', selectors: [], mechanism: ['renderer'], acceptance: 'blocked',
+      coverageStatus: 'partial', selectors: ['.fi-wi-chart'], mechanism: ['renderer'], acceptance: 'verified',
     })
     expect(registry.inventory.every(({ gap }: ComponentInventoryEntry): boolean => gap.length > 0)).toBe(true)
   })
 
   it('maps manifest dispositions onto component inventory acceptance levels', (): void => {
     expect(resolveComponentAcceptance({ id: 'navigation.tenant-menu', status: 'not-applicable' }, ['css'])).toBe('not-applicable')
-    expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'partial' }, ['renderer'])).toBe('blocked')
+    expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'partial' }, ['renderer'])).toBe('open')
+    expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'supported' }, ['renderer'])).toBe('verified')
     expect(resolveComponentAcceptance({ id: 'form.field', status: 'partial' }, ['css'])).toBe('open')
+    expect(resolveComponentAcceptance({ id: 'form.layout.flex', status: 'supported' }, ['css'])).toBe('open')
+    expect(resolveComponentAcceptance({ id: 'form.layout.flex', status: 'supported' }, ['css'], declaredComponentCoverage('form.layout.flex'))).toBe('verified')
+  })
+
+  it('declares the approved variant and state metadata on batch-A registry entries', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    const manifest: ReturnType<typeof loadCoverageManifest>['manifest'] = loadCoverageManifest().manifest
+    const supportedRows: CoverageManifestEntry[] = manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'supported' && !['dashboard.chart.series', 'dashboard.chart.axes', 'dashboard.chart.legend'].includes(entry.id))
+    supportedRows.forEach((row: CoverageManifestEntry): void => {
+      const required: { variants: readonly string[]; states: readonly string[] } = declaredComponentCoverage(row.id)
+      const owners: RegistryEntry[] = registry.entries.filter((entry: RegistryEntry): boolean => row.registryRefs.includes(entry.id))
+      const variants: Set<string> = new Set<string>(owners.flatMap((entry: RegistryEntry): readonly string[] => entry.variants))
+      const states: Set<string> = new Set<string>(owners.flatMap((entry: RegistryEntry): readonly string[] => entry.states))
+      required.variants.forEach((variant: string): void => { expect(variants.has(variant), `${row.id}.${variant}`).toBe(true) })
+      required.states.forEach((state: string): void => { expect(states.has(state), `${row.id}:${state}`).toBe(true) })
+    })
   })
 
   it('requires explicit coverage metadata and declares only verified CSS control projections', (): void => {

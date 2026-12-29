@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Showcase;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use Filament\Infolists\Components\CodeEntry;
 use Filament\Infolists\Components\ColorEntry;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use Phiki\Grammar\Grammar;
 use UnitEnum;
 
 class InfolistsShowcase extends Page
@@ -179,6 +181,11 @@ class InfolistsShowcase extends Page
                                 ->state(['Finish' => 'Natural finish', 'Collection' => 'Demo collection'])
                                 ->keyLabel('Attribute')
                                 ->valueLabel('Value'),
+                            CodeEntry::make('product_payload')
+                                ->label('Product payload')
+                                ->state("{\n  \"sku\": \"DEMO-CHAIR-001\"\n}")
+                                ->grammar(Grammar::Json)
+                                ->copyable(),
                             new HtmlString('<span>Product flex raw text</span>'),
                         ]),
                     ])

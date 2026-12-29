@@ -2,17 +2,20 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Pages\Showcase\DemoShowcaseDashboard;
 use App\Filament\Support\DashboardMetrics;
 use App\Filament\Widgets\CommerceStatsOverviewWidget;
 use App\Filament\Widgets\LowStockWidget;
 use App\Filament\Widgets\RecentOrdersWidget;
 use App\Filament\Widgets\RevenueOrdersChartWidget;
+use App\Filament\Widgets\ShowcaseCustomWidget;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Panel;
+use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use ReflectionClass;
@@ -77,6 +80,19 @@ class DashboardShowcaseTest extends TestCase
             ->assertSee('Recent orders')->assertSee('DEMO-ORDER-1002')->assertSee('Oct 8, 2026')->assertSee('shipped')->assertSee('/demo/admin/orders/');
         Livewire::test(LowStockWidget::class)
             ->assertSee('Low-stock products')->assertSee('DEMO-LAMP-001')->assertSee('8')->assertSee('Low stock')->assertSee('/demo/admin/products/');
+    }
+
+    public function test_dashboard_includes_custom_and_account_widget_fixtures_and_showcase_page_includes_filament_info(): void
+    {
+        $this->seed();
+        $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
+
+        $widgets = (new DemoShowcaseDashboard)->getWidgets();
+
+        $this->assertContains(ShowcaseCustomWidget::class, $widgets);
+        $this->assertContains(AccountWidget::class, $widgets);
+        Livewire::test(ShowcaseCustomWidget::class)->assertSee('Custom widget content');
+        $this->get('/demo/admin/showcase')->assertOk()->assertSee('fi-filament-info-widget', false);
     }
 
     public function test_dashboard_registers_each_phase_one_widget_once_through_discovery(): void

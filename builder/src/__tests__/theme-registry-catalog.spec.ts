@@ -9,27 +9,28 @@ describe('theme registry catalog', (): void => {
     const registry: FilamentRegistry = createThemeRegistry()
     expect(registry.entries.find((entry) => entry.id === 'button.primary')?.label).toBe('Primary button')
     expect(registry.entries.map((entry) => entry.id)).toEqual([
-      'action.button', 'action.group', 'button.primary', 'button.secondary', 'dashboard.chart', 'dashboard.stats', 'dashboard.stats.sparkline', 'dashboard.table',
+      'account.widget', 'action.button', 'action.group', 'button.primary', 'button.secondary', 'dashboard.chart', 'dashboard.stats', 'dashboard.stats.sparkline', 'dashboard.stats.stat', 'dashboard.table', 'filament-info.widget',
       'form.contact-phone-placeholder', 'form.control.builder', 'form.control.checkbox', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.color-picker',
       'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.markdown-editor', 'form.control.modal-table-select',
       'form.control.one-time-code', 'form.control.radio', 'form.control.rich-editor', 'form.control.select', 'form.control.slider',
       'form.control.tags-input', 'form.control.text', 'form.control.textarea', 'form.control.toggle', 'form.control.toggle-buttons',
-      'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.form',
+      'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.flex', 'form.layout.form',
       'form.layout.fused-group', 'form.layout.grid', 'form.layout.icon', 'form.layout.image', 'form.layout.repeater', 'form.layout.tabs',
       'form.layout.text', 'form.layout.unordered-list', 'form.layout.wizard', 'form.product-name', 'form.product-name-label', 'form.product-reference', 'form.section', 'form.validation.error', 'global.primary',
-      'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'infolist.entry.key-value', 'infolist.entry.repeatable',
+      'infolist.entry.code', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'infolist.entry.key-value', 'infolist.entry.repeatable',
       'infolist.entry.text', 'infolist.layout.flex', 'modal.content', 'modal.footer', 'modal.heading', 'modal.window', 'navigation.global-search',
        'navigation.global-search.result-detail-label', 'navigation.global-search.result-detail-value', 'navigation.global-search.result-details', 'navigation.global-search.result-heading', 'navigation.login', 'navigation.profile-menu', 'navigation.sidebar', 'navigation.sidebar-badge',
-       'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.tenant-switcher', 'navigation.topbar', 'navigation.topbar.navigation-text', 'notification.container', 'notification.item', 'notification.success.item', 'table.cell.image', 'table.cell.text', 'table.container', 'table.header', 'table.header-cell',
+       'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.tenant-switcher', 'navigation.topbar', 'navigation.topbar.navigation-text', 'notification.container', 'notification.item', 'notification.success.item', 'table.cell.image', 'table.cell.text', 'table.container', 'table.header', 'table.header-cell', 'widget.custom',
     ])
     expect(registry.entries.find((entry) => entry.id === 'button.primary')?.selectors).toEqual(['.fi-btn.fi-color-primary'])
     expect(registry.entries.find((entry) => entry.id === 'button.secondary')?.selectors).toEqual(['.fi-btn.fi-outlined'])
   })
 
-  it('registers unique selector-only entries for first-party infolist components and layouts', (): void => {
+  it('registers unique entries with declared metadata for first-party infolist components and layouts', (): void => {
     const entries: RegistryEntry[] = createThemeRegistry().entries.filter(({ id }: RegistryEntry): boolean => id.startsWith('infolist.'))
-    expect(entries.map(({ id }) => id)).toEqual(['infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'infolist.entry.key-value', 'infolist.entry.repeatable', 'infolist.entry.text', 'infolist.layout.flex'])
-    expect(entries.filter(({ id }) => !['infolist.entry.text', 'infolist.entry.key-value', 'infolist.entry.repeatable', 'infolist.layout.flex'].includes(id)).every(({ controls, variants, states }) => !controls.length && !variants.length && !states.length)).toBe(true)
+    expect(entries.map(({ id }) => id)).toEqual(['infolist.entry.code', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'infolist.entry.key-value', 'infolist.entry.repeatable', 'infolist.entry.text', 'infolist.layout.flex'])
+    expect(entries.filter(({ controls }: RegistryEntry): boolean => !controls.length).map(({ id }: RegistryEntry): string => id)).toEqual(['infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image'])
+    expect(entries.every(({ states }: RegistryEntry): boolean => states.includes('default'))).toBe(true)
     expect(new Set(entries.flatMap(({ selectors }) => selectors)).size).toBe(entries.flatMap(({ selectors }) => selectors).length)
   })
 
@@ -41,7 +42,7 @@ describe('theme registry catalog', (): void => {
   })
 
   it('allows selector-only surfaces without inventing controls or state metadata', (): void => {
-    const entries: RegistryEntry[] = createThemeRegistry().entries.filter((entry: RegistryEntry): boolean => entry.family === 'form' && !['form.product-name', 'form.product-name-label', 'form.product-reference', 'form.contact-phone-placeholder', 'form.control.builder', 'form.control.checkbox', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.color-picker', 'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.markdown-editor', 'form.control.modal-table-select', 'form.control.one-time-code', 'form.control.radio', 'form.control.rich-editor', 'form.control.select', 'form.control.slider', 'form.control.tags-input', 'form.control.text', 'form.control.textarea', 'form.control.toggle', 'form.control.toggle-buttons', 'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.form', 'form.layout.fused-group', 'form.layout.grid', 'form.layout.repeater', 'form.layout.tabs', 'form.layout.text', 'form.layout.unordered-list', 'form.layout.wizard', 'form.layout.icon', 'form.section', 'form.validation.error'].includes(entry.id))
+    const entries: RegistryEntry[] = createThemeRegistry().entries.filter((entry: RegistryEntry): boolean => entry.family === 'form' && !['form.product-name', 'form.product-name-label', 'form.product-reference', 'form.contact-phone-placeholder', 'form.control.builder', 'form.control.checkbox', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.color-picker', 'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.markdown-editor', 'form.control.modal-table-select', 'form.control.one-time-code', 'form.control.radio', 'form.control.rich-editor', 'form.control.select', 'form.control.slider', 'form.control.tags-input', 'form.control.text', 'form.control.textarea', 'form.control.toggle', 'form.control.toggle-buttons', 'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.form', 'form.layout.fused-group', 'form.layout.flex', 'form.layout.grid', 'form.layout.repeater', 'form.layout.tabs', 'form.layout.text', 'form.layout.unordered-list', 'form.layout.wizard', 'form.layout.icon', 'form.layout.image', 'form.section', 'form.validation.error'].includes(entry.id))
     expect(entries.every((entry) => entry.controls.length === 0 && entry.variants.length === 0 && entry.states.length === 0)).toBe(true)
   })
 

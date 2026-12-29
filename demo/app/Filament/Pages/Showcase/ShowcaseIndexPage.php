@@ -7,6 +7,7 @@ use Filament\Navigation\NavigationItem;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Support\Icons\Heroicon;
+use Filament\Widgets\FilamentInfoWidget;
 use UnitEnum;
 
 class ShowcaseIndexPage extends Page
@@ -28,6 +29,14 @@ class ShowcaseIndexPage extends Page
     public static function getSlug(?Panel $panel = null): string
     {
         return 'showcase';
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    protected function getHeaderWidgets(): array
+    {
+        return [FilamentInfoWidget::class];
     }
 
     /**

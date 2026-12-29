@@ -99,6 +99,9 @@ export const formRegistryEntries: readonly RegistryEntry[] = [
   formEntry('form.layout.fieldset', 'Fieldset layout', ['.fi-fieldset', '.fi-ftb-product-fieldset'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
+  formEntry('form.layout.flex', 'Flex layout', ['.fi-sc-flex'], [
+    { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
+  ]),
   formEntry('form.layout.fused-group', 'Fused group layout', ['.fi-sc-fused-group', '.fi-ftb-product-fused-group'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
@@ -144,6 +147,9 @@ export const formRegistryEntries: readonly RegistryEntry[] = [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
   infolistEntry('infolist.entry.color', 'Infolist color entry', ['.fi-in-color']),
+  infolistEntry('infolist.entry.code', 'Infolist code entry', ['.fi-in-code'], [
+    { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
+  ]),
   infolistEntry('infolist.entry.icon', 'Infolist icon entry', ['.fi-in-icon']),
   infolistEntry('infolist.entry.image', 'Infolist image entry', ['.fi-in-image']),
   infolistEntry('infolist.entry.key-value', 'Infolist key-value entry', ['.fi-in-key-value th', '.fi-in-key-value td'], [

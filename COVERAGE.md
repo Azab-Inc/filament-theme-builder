@@ -19,33 +19,33 @@ manifest or readiness gate.
 
 | Coverage ID | Family | Status | Registry references | Showcase references | Evidence / gap |
 | --- | --- | --- | --- | --- | --- |
-| `widget.custom` | widgets | missing | none | `phase-1` | Spec lists a custom-view widget root; no registry entry or verified runtime fixture exists. |
-| `dashboard.chart` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | FTB-072 adds seven CSS sentinel colors and nine native custom properties. FTB-073 adds renderer-backed per-series palettes and eight chart-type variants through the validated chart projection. FTB-074 adds deterministic all-type/sparkline fixture states and structured Inspector chart targets; generated PHP/config export remains FTB-075. |
-| `dashboard.chart.series` | widgets | missing | none | `dashboard.revenue-orders-chart` | FTB-073 adds renderer series palette state, preview projection, reset/history and MCP parity outside CSS registry selectors. FTB-074 adds structured chart.series.N Inspector targets and deterministic single/multi-series fixtures; there is still no DOM selector, registry entry or generated PHP config export (FTB-075). |
-| `dashboard.chart.axes` | widgets | missing | none | `dashboard.revenue-orders-chart` | FTB-074 adds structured chart.axes.x/y Inspector targets and deterministic all-type fixtures; canvas axes still have no registry entry or renderer projection contract. |
-| `dashboard.chart.legend` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds native CSS swatch width/radius; FTB-074 adds a structured chart.legend Inspector target. Renderer-backed position, labels and exhaustive states remain unverified. |
-| `dashboard.chart.tooltip` | widgets | partial | `dashboard.chart` | `dashboard.revenue-orders-chart` | FTB-072 adds three sentinel colors and native corner/border width; FTB-074 adds a structured chart.tooltip Inspector target. Exhaustive hover-state evidence remains separate. |
-| `dashboard.stats` | widgets | partial | `dashboard.stats` | `dashboard.stats` | Registry covers only the stat-value selector; columns, headings, and widget variants are not covered. |
-| `dashboard.stats.stat` | widgets | missing | none | `dashboard.stats` | Stat item root, color/icon/description variants, and placeholder state have no registry entry; only the value text is registered. |
-| `dashboard.stats.sparkline` | widgets | partial | `dashboard.stats.sparkline` | `dashboard.stats` | FTB-072 adds two sentinel colors and three native custom properties with a deterministic sparkline fixture; FTB-074 adds deterministic multi-sparkline showcase fixtures and state coverage; full acceptance remains pending review and actual-client evidence. |
-| `dashboard.table` | widgets | partial | `dashboard.table` | `dashboard.recent-orders` | Registry covers only a nested table text selector; dashboard table variants and controls are incomplete. |
-| `account.widget` | widgets | missing | none | `phase-1` | Account widget has no registry entry or verified showcase fixture. |
-| `filament-info.widget` | widgets | missing | none | `phase-1` | Filament info widget has no registry entry or verified showcase fixture. |
-| `form.section` | layouts | partial | `form.section` | `showcase.forms`, `showcase.infolists` | Registry covers section heading and description selectors; root variants, states, and controls remain incomplete. |
-| `form.layout.callout` | layouts | partial | `form.layout.callout` | `showcase.forms`, `showcase.actions` | Registry covers the callout selector only; color/icon/footer variants and controls are incomplete. |
-| `form.layout.empty-state` | layouts | partial | `form.layout.empty-state` | `showcase.forms`, `showcase.states` | Registry covers empty-state selectors only; layout variants and controls are incomplete. |
-| `form.layout.fieldset` | layouts | partial | `form.layout.fieldset` | `showcase.forms` | Registry covers fieldset selectors only; contained/label variants and controls are incomplete. |
-| `form.layout.flex` | layouts | missing | none | `showcase.forms`, `showcase.infolists` | No form flex-layout registry entry; only a nested infolist Flex text selector exists. |
-| `form.layout.form` | layouts | partial | `form.layout.form` | `showcase.forms` | Registry covers one schema-form selector only; dense variant and controls are incomplete. |
-| `form.layout.fused-group` | layouts | partial | `form.layout.fused-group` | `showcase.forms` | Registry covers fused-group selectors only; column/invalid variants and controls are incomplete. |
-| `form.layout.grid` | layouts | partial | `form.layout.grid` | `showcase.forms` | Registry covers one grid selector only; direction, order/start, responsive variants, and controls are incomplete. |
-| `form.layout.icon` | layouts | partial | `form.layout.icon` | `showcase.forms` | Registry covers the icon layout selector only; size/color variants and controls are incomplete. |
-| `form.layout.image` | layouts | partial | `form.layout.image` | `showcase.forms` | Registry covers the image layout selector only; size/alignment/circular variants and controls are incomplete. |
-| `form.layout.text` | layouts | partial | `form.layout.text` | `showcase.forms`, `showcase.infolists` | Registry covers one text-layout selector only; size/weight/color/badge/copyable variants and controls are incomplete. |
-| `form.layout.unordered-list` | layouts | partial | `form.layout.unordered-list` | `showcase.forms`, `showcase.infolists` | Registry covers one list selector only; size/bulleted variants and controls are incomplete. |
-| `form.layout.tabs` | layouts | partial | `form.layout.tabs` | `showcase.forms` | Registry covers tab-label selectors only; root variants/states and controls are incomplete. |
-| `form.layout.wizard` | layouts | partial | `form.layout.wizard` | `showcase.forms` | Registry covers wizard label/description selectors only; layout variants/states and controls are incomplete. |
-| `form.layout.actions` | layouts | partial | `form.layout.actions` | `showcase.forms`, `showcase.actions` | Registry covers the actions layout selector only; alignment/sticky variants and controls are incomplete. |
+| `widget.custom` | widgets | supported | `widget.custom` | `phase-1` | Verified custom-view widget selector/color control and ShowcaseCustomWidget fixture with light/dark evidence; registry and dashboard tests pass. |
+| `dashboard.chart` | widgets | supported | `dashboard.chart` | `dashboard.revenue-orders-chart`, `dashboard.stats` | Verified CSS sentinels, custom properties, renderer palettes/types, Inspector targets and PHP export from FTB-072–075; chart appearance/rendering/export evidence passes. |
+| `dashboard.chart.series` | widgets | supported | `dashboard.chart` | `dashboard.revenue-orders-chart` | Verified renderer/advanced-path series palettes, Inspector series targets and PHP export from FTB-073–075; axis/legend display options are approved non-goals with no DOM selector claimed. |
+| `dashboard.chart.axes` | widgets | supported | `dashboard.chart` | `dashboard.revenue-orders-chart` | Verified CSS/Inspector axes coverage; axis display and ticks are documented approved non-goal/limitation evidence with chart fixture coverage. |
+| `dashboard.chart.legend` | widgets | supported | `dashboard.chart` | `dashboard.revenue-orders-chart` | Verified CSS swatch controls and chart.legend Inspector target; legend position and labels are documented approved non-goal/limitation evidence with chart fixture coverage. |
+| `dashboard.chart.tooltip` | widgets | supported | `dashboard.chart` | `dashboard.revenue-orders-chart` | Verified tooltip CSS sentinels, geometry controls, chart.tooltip Inspector target and hover/disabled fixture evidence. |
+| `dashboard.stats` | widgets | supported | `dashboard.stats` | `dashboard.stats` | Verified stats widget selector/color control and CommerceStatsOverviewWidget fixture with columns, heading and description evidence; tests pass. |
+| `dashboard.stats.stat` | widgets | supported | `dashboard.stats.stat` | `dashboard.stats` | Verified stat-item selector/color control and deterministic CommerceStatsOverviewWidget fixture evidence. |
+| `dashboard.stats.sparkline` | widgets | supported | `dashboard.stats.sparkline` | `dashboard.stats` | Verified sparkline CSS/custom-property controls and deterministic multi-sparkline fixture evidence with light/dark and screenshot coverage. |
+| `dashboard.table` | widgets | supported | `dashboard.table` | `dashboard.recent-orders` | Verified dashboard table selector/color control and RecentOrdersWidget/LowStockWidget fixture evidence; table and export checks pass. |
+| `account.widget` | widgets | supported | `account.widget` | `phase-1` | Verified account widget selector/color control and AdminPanelProvider AccountWidget fixture evidence; dashboard tests pass. |
+| `filament-info.widget` | widgets | supported | `filament-info.widget` | `phase-1` | Verified Filament info widget selector/color control and DemoShowcaseDashboard fixture evidence; dashboard tests pass. |
+| `form.section` | layouts | supported | `form.section` | `showcase.forms`, `showcase.infolists` | Verified section selector/color control and FormsShowcase fixture with contained, aside, compact, collapsible and header/footer evidence; light/dark checks pass. |
+| `form.layout.callout` | layouts | supported | `form.layout.callout` | `showcase.forms`, `showcase.actions` | Verified callout selector/color control and FormsShowcase Callout fixture with color/action/footer evidence. |
+| `form.layout.empty-state` | layouts | supported | `form.layout.empty-state` | `showcase.forms`, `showcase.states` | Verified empty-state selector/color control and FormsShowcase EmptyState fixture with footer/action evidence; light/dark checks pass. |
+| `form.layout.fieldset` | layouts | supported | `form.layout.fieldset` | `showcase.forms` | Verified fieldset selector/color control and FormsShowcase Fieldset fixture evidence. |
+| `form.layout.flex` | layouts | supported | `form.layout.flex` | `showcase.forms`, `showcase.infolists` | Verified flex layout selector/color control and ProductEditorForm Flex fixture evidence. |
+| `form.layout.form` | layouts | supported | `form.layout.form` | `showcase.forms` | Verified schema-form selector/color control and FormsShowcase schema fixture evidence. |
+| `form.layout.fused-group` | layouts | supported | `form.layout.fused-group` | `showcase.forms` | Verified fused-group selector/color control and ProductEditorForm FusedGroup fixture evidence. |
+| `form.layout.grid` | layouts | supported | `form.layout.grid` | `showcase.forms` | Verified grid selector/color control and ProductEditorForm Grid fixture evidence. |
+| `form.layout.icon` | layouts | supported | `form.layout.icon` | `showcase.forms` | Verified icon layout selector and ProductEditorForm Icon fixture evidence. |
+| `form.layout.image` | layouts | supported | `form.layout.image` | `showcase.forms` | Verified image layout selector and ProductEditorForm Image fixture evidence. |
+| `form.layout.text` | layouts | supported | `form.layout.text` | `showcase.forms`, `showcase.infolists` | Verified text layout selector/color control and ProductEditorForm Text fixture evidence. |
+| `form.layout.unordered-list` | layouts | supported | `form.layout.unordered-list` | `showcase.forms`, `showcase.infolists` | Verified unordered-list selector/color control and ProductEditorForm UnorderedList fixture evidence. |
+| `form.layout.tabs` | layouts | supported | `form.layout.tabs` | `showcase.forms` | Verified tab-label selector/color control and ProductEditorForm Tabs fixture with active state evidence. |
+| `form.layout.wizard` | layouts | supported | `form.layout.wizard` | `showcase.forms` | Verified wizard label/description selector/color control and ProductEditorForm Wizard fixture with active/completed step evidence. |
+| `form.layout.actions` | layouts | supported | `form.layout.actions` | `showcase.forms`, `showcase.actions` | Verified actions layout selector/color control and ProductEditorForm Actions fixture evidence. |
 | `form.control.text` | forms | partial | `form.control.text` | `showcase.forms` | Registry entry `form.control.text` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
 | `form.control.textarea` | forms | partial | `form.control.textarea` | `showcase.forms` | Registry entry `form.control.textarea` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
 | `form.control.select` | forms | partial | `form.control.select` | `showcase.forms` | Registry entry `form.control.select` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
@@ -68,14 +68,14 @@ manifest or readiness gate.
 | `form.control.modal-table-select` | forms | partial | `form.control.modal-table-select` | `showcase.forms` | Registry entry `form.control.modal-table-select` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
 | `form.control.one-time-code` | forms | partial | `form.control.one-time-code` | `showcase.forms` | Registry entry `form.control.one-time-code` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
 | `form.field` | forms | partial | `form.field` | `showcase.forms` | Registry entry `form.field` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.text` | infolists | partial | `infolist.entry.text` | `showcase.infolists` | Registry entry `infolist.entry.text` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.icon` | infolists | partial | `infolist.entry.icon` | `showcase.infolists` | Registry entry `infolist.entry.icon` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.image` | infolists | partial | `infolist.entry.image` | `showcase.infolists` | Registry entry `infolist.entry.image` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.color` | infolists | partial | `infolist.entry.color` | `showcase.infolists` | Registry entry `infolist.entry.color` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.code` | infolists | missing | none | `showcase.infolists` | Registry has no code entry; the Filament CodeEntry runtime dependency is not installed. |
-| `infolist.entry.key-value` | infolists | partial | `infolist.entry.key-value` | `showcase.infolists` | Registry entry `infolist.entry.key-value` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.entry.repeatable` | infolists | partial | `infolist.entry.repeatable` | `showcase.infolists` | Registry entry `infolist.entry.repeatable` provides selector/control coverage, but variants, states, and verification for the full spec surface remain incomplete. |
-| `infolist.layout.flex` | infolists | partial | `infolist.layout.flex` | `showcase.infolists` | Registry covers only a nested Flex raw-text selector; container variants and controls remain incomplete. |
+| `infolist.entry.text` | infolists | supported | `infolist.entry.text` | `showcase.infolists` | Verified infolist text selector/color control and InfolistsShowcase fixtures for size, weight, badge, bulleted, numeric and placeholder evidence. |
+| `infolist.entry.icon` | infolists | supported | `infolist.entry.icon` | `showcase.infolists` | Verified infolist icon selector and InfolistsShowcase IconEntry boolean/color fixture evidence. |
+| `infolist.entry.image` | infolists | supported | `infolist.entry.image` | `showcase.infolists` | Verified infolist image selector and InfolistsShowcase ImageEntry fixture evidence. |
+| `infolist.entry.color` | infolists | supported | `infolist.entry.color` | `showcase.infolists` | Verified infolist color selector and InfolistsShowcase ColorEntry fixture evidence. |
+| `infolist.entry.code` | infolists | supported | `infolist.entry.code` | `showcase.infolists` | Verified CodeEntry via approved phiki/phiki runtime, .fi-in-code selector/color control and InfolistsShowcase JSON fixture evidence. |
+| `infolist.entry.key-value` | infolists | supported | `infolist.entry.key-value` | `showcase.infolists` | Verified key-value selectors/color control and InfolistsShowcase KeyValueEntry fixture evidence. |
+| `infolist.entry.repeatable` | infolists | supported | `infolist.entry.repeatable` | `showcase.infolists` | Verified repeatable list/table selectors/color control and InfolistsShowcase fixtures evidence. |
+| `infolist.layout.flex` | infolists | supported | `infolist.layout.flex` | `showcase.infolists` | Verified infolist flex selector/color control and InfolistsShowcase Flex fixture evidence. |
 | `table.container` | tables | partial | `table.container` | `showcase.tables`, `dashboard.recent-orders` | Registry covers the table selector only; filters, header actions, width, loading state, and controls are incomplete. |
 | `table.header` | tables | partial | `table.header` | `showcase.tables` | Registry covers the header selector and a color control; grouped variant and full verification are incomplete. |
 | `table.header-cell` | tables | partial | `table.header-cell` | `showcase.tables` | Registry covers the header-cell selector and color control; sortable, wrap, alignment variants and states are incomplete. |
@@ -418,13 +418,13 @@ forced-state controls are claimed.
   foundation changes on actual infolist entries are covered by Compose
   Playwright. Registry entries for `.fi-in-color`, `.fi-in-icon`,
   `.fi-in-image`, `.fi-in-key-value`, `.fi-in-repeatable`,
-  `.fi-in-table-repeatable`, `.fi-in-text`, and `.fi-sc-flex` are selector-only.
-  Layout classes shared with forms are covered by the existing form entries and
-  are not mapped a second time. Vendor/runtime review also confirmed
-  `CodeEntry` exists in Filament 5.9, but its required `phiki/phiki` runtime is
-  not installed in this repository; it is intentionally not rendered or
-  registry-claimed because adding dependencies is out of scope. The verified
-  runtime-available first-party entry/layout surface is complete.
+  `.fi-in-table-repeatable`, `.fi-in-text`, `.fi-in-code`, and `.fi-sc-flex`
+  provide selector coverage with color controls where declared. Layout classes
+  shared with forms are covered by the existing form entries and are not mapped
+  a second time. `CodeEntry` exists in Filament 5.9; FTB-192 adds the approved
+  `phiki/phiki` runtime and renders a JSON `CodeEntry` fixture in
+  `InfolistsShowcase` with `.fi-in-code` coverage and evidence. The verified
+  first-party entry/layout surface is complete.
 - **FTB-014 actions/notifications:** `ShowcaseActionsPage` provides named
   `OrderActionsFixture` and `ProductActionsFixture` sections backed by native
   primary, danger, success, warning, info, gray, outline, icon-only, disabled,

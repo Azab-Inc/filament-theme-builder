@@ -45,6 +45,16 @@ test.describe('showcase families visual regression', (): void => {
             authenticated: surface.authenticated,
           })
           await expect(page.getByRole('heading', { name: surface.heading, exact: true }).first()).toBeVisible()
+          if (surface.id === 'dashboard') {
+            await expect(page.locator('.fi-wi-custom-content')).toHaveText('Custom widget content')
+            await expect(page.locator('.fi-account-widget')).toBeVisible()
+          }
+          if (surface.id === 'showcase-index') await expect(page.locator('.fi-filament-info-widget')).toBeVisible()
+          if (surface.id === 'forms-showcase') {
+            await expect(page.locator('.fi-sc-flex').filter({ hasText: 'Flex layout primary note' })).toBeVisible()
+            await expect(page.getByRole('img', { name: 'Fixture image layout' })).toBeVisible()
+          }
+          if (surface.id === 'infolists-showcase') await expect(page.locator('.fi-in-code')).toContainText('DEMO-CHAIR-001')
           if (surface.id === 'chart-appearance-showcase') await expect(page.locator('.fi-wi-chart canvas')).toHaveCount(3)
           if (surface.id === 'chart-fixtures-showcase') await expect(page.locator('.fi-wi-chart canvas')).toHaveCount(8)
           await settleVisualSurface(page)
