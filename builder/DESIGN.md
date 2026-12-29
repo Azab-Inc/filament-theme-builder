@@ -39,6 +39,8 @@ components:
 
 ## Overview
 
+This document records the existing Builder styles. For the workspace redesign, use the [target design and acceptance criteria](../DESIGN.md); the tokens here are the baseline for comparison.
+
 **Creative North Star: "The Filament Control Room"**
 
 The builder is a calm and precise control room for making visual decisions. It places a focused editing surface beside a realistic preview, using layered pale surfaces and quiet borders to keep attention on the theme rather than on decoration.
