@@ -3449,6 +3449,15 @@ Tracking epic for builder architecture, navigation mode promotion, and editing e
 
 ---
 
+<a id="ftb-204"></a>
+
+## FTB-204 — Document the Builder workspace redesign direction
+
+**Status:** in-progress (documentation review pending)
+**GitHub:** [#206](https://github.com/Azab-Inc/filament-theme-builder/issues/206)
+
+Check that [PRODUCT.md](./PRODUCT.md) identifies the audience, [DESIGN.md](./DESIGN.md) covers the entire editor and responsive accessibility, and Builder guidance distinguishes present styles from targets. Independent documentation work; no product or MCP changes. Local `dev` commit `38c886d`: `git diff --cached --check` and the commit hook passed at the repository root (exit 0; 87 registry tests). UI implementation is outside this scope.
+
 <a id="ftb-203"></a>
 
 ## FTB-203 — Reconcile Phase 1 foundation delivery and tracker state (epic)

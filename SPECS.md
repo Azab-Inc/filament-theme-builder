@@ -1,5 +1,7 @@
 # Filament Theme Builder — Technical & Behavioral Specification
 
+**Workspace design documentation:** [FTB-204](https://github.com/Azab-Inc/filament-theme-builder/issues/206) defines the [redesign target](./DESIGN.md) separately from the [current styles](./builder/DESIGN.md). The brief covers the whole editor, including responsive behavior and accessibility.
+
 **Status:** Approved implementation specification  
 **Product requirements:** [PRD.md](./PRD.md)  
 **Implementation plan:** [TICKETS.md](./TICKETS.md)  

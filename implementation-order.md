@@ -1,5 +1,7 @@
 # Remaining implementation order
 
+Independent review: [FTB-204](./TICKETS.md#ftb-204) / [#206](https://github.com/Azab-Inc/filament-theme-builder/issues/206) — workspace documentation in progress; no effect on feature sequencing.
+
 <!-- generated:next -->
 **Next local Phase 1 candidate:** [FTB-193](./TICKETS.md#ftb-193) — ready-for-agent. Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
