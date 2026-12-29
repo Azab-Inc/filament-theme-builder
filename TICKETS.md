@@ -247,7 +247,9 @@ Acceptance requirement added 2026-11-19 to FTB-087 / [#89](https://github.com/Az
 
 **Phase classification (user decision):** non-visual panel configuration is deferred to the Composer package phase (Phase 2). Its issues have the `composer package phase` label and `(Composer package phase)` title suffix. The affected tickets are FTB-103–105, 107–109, 111–116, 121–133, 138–140, 142–144, 161, 163–164, and 166–180. Phase 2 remains blocked until FTB-040 and all approved Phase 1 requirements are complete; ticket-specific Phase 2 prerequisites also apply. All other GitHub issues, including closed issues, carry `Phase 1`. The umbrella carries `Phase 1` for its online-builder work, but spans both phases and cannot close until all its children are complete. Phase 1 features also need to be ported to the Composer package in Phase 2. Visual configuration retains its `visual config` label.
 
-**Status:** blocked (planning/inventory incomplete). **GitHub:** [#89](https://github.com/Azab-Inc/filament-theme-builder/issues/89). Inventory every documented Panel option, including security, authentication, routing, tenancy and extension APIs, and create a child for each. Preserve host defaults and permissions; specify validated state, migration, real preview, PHP export, and MCP parity. Coordinate existing FTB-018 and FTB-055. Completion requires all children and their verification; the inventory and most children remain outstanding. Sources and initial findings: [research](./docs/research/2026-11-18-panel-properties.md).
+**Status:** blocked (planning/inventory incomplete). **GitHub:** [#89](https://github.com/Azab-Inc/filament-theme-builder/issues/89). **Project #30:** Backlog. **Epic label:** `epic`.
+
+**2026-12-28 organization:** The 92 open panel child issues are grouped under sub-epics [FTB-196](#ftb-196), [FTB-197](#ftb-197), [FTB-198](#ftb-198), and [FTB-199](#ftb-199); the umbrella carries the `epic` label. Inventory every documented Panel option, including security, authentication, routing, tenancy and extension APIs, and create a child for each. Preserve host defaults and permissions; specify validated state, migration, real preview, PHP export, and MCP parity. Coordinate existing FTB-018 and FTB-055. Completion requires all children and their verification; the inventory and most children remain outstanding. Sources and initial findings: [research](./docs/research/2026-11-18-panel-properties.md).
 
 <a id="ftb-088"></a>
 ### FTB-088 — Filament panel top navigation
@@ -602,13 +604,15 @@ Create the repository foundation as one monorepo containing an independent Vue 3
 
 ### Acceptance criteria
 
-- [ ] The repository contains independently runnable builder and demo applications.
-- [ ] The builder uses Vue 3, Vite, Pinia, and npm.
-- [ ] The demo uses Laravel 13, PHP 8.5, Filament 5, and Laravel Sail.
-- [ ] Root developer commands exist for setup, development, tests, E2E, and production build.
-- [ ] A fresh checkout can be brought to a working local state using documented commands.
-- [ ] No GitHub Actions configuration is introduced.
-- [ ] Basic smoke tests prove both applications boot.
+- [x] The repository contains independently runnable builder and demo applications.
+- [x] The builder uses Vue 3, Vite, Pinia, and npm.
+- [x] The demo uses Laravel 13, PHP 8.5, Filament 5, and Laravel Sail.
+- [x] Root developer commands exist for setup, development, tests, E2E, and production build.
+- [x] A fresh checkout can be brought to a working local state using documented commands.
+- [x] No GitHub Actions configuration is introduced.
+- [x] Basic smoke tests prove both applications boot.
+
+**2026-12-28 reconciliation:** Verified bootstrap evidence: independent `builder` and `demo` apps, Vue 3/Vite/Pinia/npm, Laravel 13.35/Filament 5.9.0/PHP 8.5/Laravel Sail, root setup/dev/test/e2e/build scripts, no GitHub workflows, and `e2e/smoke.spec.ts` present. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -634,6 +638,8 @@ Provide a real Filament 5 preview application that can be embedded by the builde
 - [x] A subtle notice location exists for future demo-reset messaging.
 - [x] The preview exposes a safe bridge hook for later builder communication.
 
+**2026-12-28 reconciliation:** Public demo preview shell and login/logout behavior implemented; isolated `e2e/smoke.spec.ts` preview/login journeys passed. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-003"></a>
@@ -657,6 +663,8 @@ Implement the canonical versioned theme state, a Pinia-backed editor state, ifra
 - [x] The current draft is automatically persisted to local storage with a short debounce.
 - [x] Reloading the builder restores the current draft.
 - [x] The preview accepts messages only from allowed origins/configuration.
+
+**2026-12-28 reconciliation:** Canonical versioned theme state, Pinia editor state, live iframe projection, undo/redo, debounced autosave and reload restoration implemented; full builder units, type-checks, lint and build pass. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -714,6 +722,8 @@ FTB-005 evidence was recorded after these fresh checks: `cd builder && npm run t
 Final hardening wave evidence (2026-10-12): V3 nested payload validation now requires every foundation record, rejects unknown/malformed/non-finite/unsafe values and override identities, and the bridge accepts only exact inventory tuples. The inventory has an explicit classification and absence reason for all 100 FTB-005 controls; UI statuses read that inventory and no longer serialize `explicitPaths`; curated fonts use the shared finite allowlist. Fresh final-pass checks: builder type-check, 126 unit tests, builder production build, focused Compose PHP bridge suite (7 tests, 50 assertions), full Compose PHP suite (148 tests, 1,401 assertions), Pint (277 files), PHPStan (251 files), foundation Playwright (3 passed), and `/api/health` (`{"status":"ok"}`).
 
 FTB-012 density integration and FTB-018 branding/runtime consumption remain separate work. This status does not lift the demo-first gate or claim completion of those tickets.
+
+**2026-12-28 reconciliation:** Local acceptance cites `foundation-defaults.spec.ts`, `App.spec.ts`, `e2e/theme-foundations.spec.ts`, `palette-generator.spec.ts`, `foundation-projection.spec.ts` and `FilamentPanelTest.php`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -779,6 +789,8 @@ Evidence: `builder/src/__tests__/App.spec.ts`,
 recorded as `preview.inspector` (read-only / UI-only, no MCP mutation tool) in
 `docs/ai-operability/demo-showcase-capability-inventory.md`.
 
+**2026-12-28 reconciliation:** Local acceptance cites `App.spec.ts`, `inspector-protocol.spec.ts`, `e2e/ftb-007-inspector.spec.ts`, `e2e/ftb-007-bridge.spec.ts` and `PreviewInspectorBridgeTest.php`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-008"></a>
@@ -812,6 +824,8 @@ fixture parity are covered by `App.spec.ts`, `theme-state.spec.ts`,
 `e2e/ftb-008-raw-inspector.spec.ts`. The bridge rejects unsafe selectors,
 unsafe values, duplicate selectors, and preserves valid ordering in browser
 behavior; PHP bridge tests pass (4 tests, 48 assertions).
+
+**2026-12-28 reconciliation:** Implementation `e4ef5fa`; local acceptance cites `raw-overrides.spec.ts`, `App.spec.ts` and `e2e/ftb-008-raw-inspector.spec.ts`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -905,6 +919,8 @@ Implementation: `0aac781` (`Feature: add forms and schemas showcase`); verificat
 
 Completed: native fixtures and selector-only registry coverage include every visually distinct Filament 5.9 form/schema surface with a vendor/runtime CSS root, including the verified Fieldset/Grid, Repeater, Radio, ToggleButtons, Builder, Checkbox, CheckboxList, CodeEditor, ColorPicker, KeyValue, MarkdownEditor, ModalTableSelect, OneTimeCodeInput, RichEditor, Slider, TagsInput, Actions, Callout, EmptyState, Form, FusedGroup, Icon, Image, Text, UnorderedList, Tabs, and Wizard surfaces. DatePicker/DateTimePicker/TimePicker and Select/MultiSelect/MorphToSelect intentionally share one registry entry where Filament renders the same surface; non-visual Hidden, Placeholder, ViewField, Html, Group, and embedded/runtime-only components are not duplicated as visual targets. Deterministic native default/filled/optional-null, focused, disabled, and validation-error evidence is covered by `FormsShowcaseTest` and the Compose Playwright forms acceptance tests. Forced-state controls remain outside this ticket and belong to FTB-016.
 
+**2026-12-28 reconciliation:** Implementation `0aac781`; local acceptance cites `FormsShowcaseTest.php`, `e2e/demo-showcase.spec.ts` and registry/theme tests. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-012"></a>
@@ -969,6 +985,8 @@ Implementation: `31c4110` (`Feature: add infolists showcase fixtures`); verifica
 
 Evidence: `InfolistsShowcaseTest` (6 passing tests, 53 assertions), the three focused `e2e/demo-showcase.spec.ts` tests, and the Compose-only foundation integration test in `e2e/theme-foundations.spec.ts` (real light/dark infolist colors and primary badge projection). Vendor/runtime review found the optional Filament `CodeEntry` class but no installed `phiki/phiki` runtime; it is documented as unavailable rather than guessed, copied, or added as a dependency. Shared schema layout selectors remain covered by the existing form registry by design.
 
+**2026-12-28 reconciliation:** Implementation `31c4110`; local acceptance cites `InfolistsShowcaseTest.php`, `e2e/demo-showcase.spec.ts` and `e2e/theme-foundations.spec.ts`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-014"></a>
@@ -993,6 +1011,8 @@ Create showcase fixtures and registry coverage for Filament actions, buttons, dr
 Implementation: `ca160d1` (`Feature: add actions modals and notifications showcase`); verification: [`ActionsShowcaseTest`](./demo/tests/Feature/Filament/Showcase/ActionsShowcaseTest.php), `e2e/demo-showcase.spec.ts`.
 
 Evidence: `ActionsShowcaseTest` (7 passing tests, 114 assertions), the focused Compose Playwright actions/notifications suite (7 passing tests, including forced-visible modal/notification and modal loading coverage), and `builder/src/__tests__/theme-registry.spec.ts` (13 passing tests). The installed Filament 5.9 runtime is the compatibility baseline; no third-party compatibility dependency was added. FTB-016 remains the owner of generalized `ShowcaseStateControls` and is not implied by these presentation-only query tokens.
+
+**2026-12-28 reconciliation:** Implementation `ca160d1`; local acceptance cites `ActionsShowcaseTest.php`, `e2e/demo-showcase.spec.ts` and `theme-registry.spec.ts`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1021,6 +1041,8 @@ Implementation: `388c545` (`Feature: integrate Filament showcase navigation surf
 
 Completed: deterministic dashboard/widget fixtures, the single ShowcaseIndexPage entry, native navigation/search/profile/login integration, controlled tenant presentation, and verified FTB-015 registry selectors. FTB-016 still owns generalized forced states and is not implied by this ticket.
 
+**2026-12-28 reconciliation:** Implementation `388c545`; local acceptance cites `DashboardShowcaseTest.php`, `NavigationShowcaseTest.php`, `e2e/demo-showcase.spec.ts` and registry tests. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-016"></a>
@@ -1041,6 +1063,8 @@ Give showcase pages controls that intentionally force otherwise transient states
 - [x] FTB-016 owns forcing these visual states; state controls are presentation-only, do not persist data, and expose no MCP mutation tool for changing showcase state or demo records.
 - [x] Inspector can target the forced state and resolve the correct semantic breadcrumb.
 - [x] Theme state can override state-level values and visibly demonstrate inheritance.
+
+**2026-12-28 reconciliation:** Forced-state controls implemented and local acceptance checked; covered by builder, demo and current PHP/builder verification. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1064,6 +1088,8 @@ Let users alter the visual icon system with global pack/style presets and indivi
 - [x] Required non-CSS configuration is surfaced in PanelProvider/config export rather than faked with brittle CSS.
 - [x] FTB-017 owns icon configuration and its PanelProvider/config export path; icons are not duplicated as separate dashboard/showcase work.
 - [x] Reset restores inherited/default icon behavior.
+
+**2026-12-28 reconciliation:** Icon packs and semantic icon overrides implemented and local acceptance checked; covered by `icon-configuration.spec.ts` and current PHP/builder verification. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1090,6 +1116,8 @@ Support appearance-related panel settings that are not purely CSS, including app
 - [x] FTB-018 final evidence: Compose PHP suite (165 tests, 1,558 assertions), builder verification, dedicated branding journey, and full Compose Playwright suite (69 passed, 3 skipped by explicit environment gates) pass. The full foundation matrix no longer times out: the Compose dev stack disables the minimized Debugbar pointer interceptor, and showcase dashboard widgets load immediately in the iframe.
 
 **Expanded prerequisite reconciliation (2026-11-29):** `91c6abb` implements request-time branding context propagation, distinct-theme tab-local selection, explicit provenance and portable PanelProvider copy/download. Current full checks, compiled-production visitor/tab/navigation/Livewire tests, clean consumer render and top-navigation actual MCP pass. [Evidence and limits](./docs/verification/ftb-088.md). Other panel-property children and broader export formats retain their own scope; no demo administration MCP was added.
+
+**2026-12-28 reconciliation:** Local completion `91c6abb`; evidence `docs/verification/ftb-088.md`; current PHP/builder/type/build checks pass. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1169,6 +1197,8 @@ FTB-021 verification evidence: builder type-check, full unit suite (79 files, 33
 
 Latest final-HEAD verification: canonical `compose.dev` stack healthy. The combined command `COMPOSE_E2E=1 COMPOSE_BASE_URL=http://127.0.0.1:4175 npx playwright test e2e/ftb-021-local-themes.spec.ts e2e/local-theme-manager.spec.ts` completed with 5 passed (56.0s). The earlier combined run had 4 passed / 1 timeout; the isolated test passed, and the latest combined rerun is clean. Root `npm test` also passed its latest 18 scripts: 338 builder tests, type-check, Pint, PHPStan, and 169 Laravel tests. The earlier full Playwright suite remains incomplete as documented above; this evidence does not claim a full E2E pass.
 
+**2026-12-28 reconciliation:** Local acceptance cites `local-theme-store.spec.ts`, `LocalThemeManager.spec.ts`, persistence specs and `e2e/ftb-021-local-themes.spec.ts`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-022"></a>
@@ -1194,6 +1224,8 @@ Let users download and import the editable canonical theme representation. Defin
 - [x] Local MCP list/export/import-preview and browser-confirmed import parity are covered by the capability inventory.
 
 FTB-022 implementation and acceptance evidence: [`versioned theme import and MCP verification`](./docs/superpowers/verification/2026-10-18-versioned-theme-import-mcp.md). The evidence records bounded V1–V4 migration, crash-safe fresh import, the import UI, bounded `ftb:mcp` stdio, exact seven-tool registration, private relay lifecycle/routes, explicit browser confirmation, real Compose stdio/Playwright acceptance, and regression checks. Local-theme MCP supersedes FTB-021's FTB-048 deferral only for the listed capabilities; the relay remains disabled unless explicitly enabled in local/testing.
+
+**2026-12-28 reconciliation:** Local acceptance evidence: `docs/superpowers/verification/2026-10-18-versioned-theme-import-mcp.md`. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1328,6 +1360,8 @@ Allow the public demo to exercise real Filament upload UI while constraining fil
 - [x] Upload paths cannot execute uploaded content as application code.
 - [x] Quota/error states are understandable in the UI.
 
+**2026-12-28 reconciliation:** Bounded demo uploads implemented and local acceptance checked; covered by current PHP demo suite and builder verification. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-028"></a>
@@ -1360,6 +1394,8 @@ Restore the demo from a known-good SQLite snapshot every ten minutes, clean temp
 - [x] Destructive actions that could make the showcase unusable are simulated or constrained.
 - [x] Create/edit/action UI still behaves realistically enough for theming.
 - [x] Automated tests verify reset behavior.
+
+**2026-12-28 reconciliation:** Regression repair `62e2302` recorded; focused reset coverage 8 tests / 37 assertions and current PHP suite pass. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -1638,6 +1674,13 @@ Prepare a public Alpha that is genuinely useful even though the full Filament 5 
 
 **Status:** ready-for-agent  
 **Blocked by:** [FTB-010](#ftb-010), [FTB-011](#ftb-011), [FTB-012](#ftb-012), [FTB-013](#ftb-013), [FTB-014](#ftb-014), [FTB-015](#ftb-015), [FTB-016](#ftb-016), [FTB-017](#ftb-017), [FTB-018](#ftb-018), [FTB-032](#ftb-032), [FTB-033](#ftb-033)
+**GitHub:** [#39](https://github.com/Azab-Inc/filament-theme-builder/issues/39)
+
+**Children:** [FTB-191](#ftb-191) / [#193](https://github.com/Azab-Inc/filament-theme-builder/issues/193), [FTB-192](#ftb-192) / [#194](https://github.com/Azab-Inc/filament-theme-builder/issues/194), [FTB-193](#ftb-193) / [#195](https://github.com/Azab-Inc/filament-theme-builder/issues/195), [FTB-194](#ftb-194) / [#196](https://github.com/Azab-Inc/filament-theme-builder/issues/196), [FTB-195](#ftb-195) / [#197](https://github.com/Azab-Inc/filament-theme-builder/issues/197)
+
+**2026-12-28 S0 progress:** frozen 134-ID inventory and acceptance-level model approved; 13-slice staged plan approved. Implemented S0 locally (uncommitted): manifest schema `filament-visual-coverage` (unified unversioned by FTB-191) with justified `not-applicable` disposition, evidence/gate validation, UI/MCP/CLI/component-inventory parity, and docs. Verified: 235 builder files / 1,400 tests, 254 tooling tests, 32 focused tests, 4 Compose browser/MCP coverage tests, lint, type-checks, build, registry, inventory, and local tracker checks. Canonical manifest remains **0 supported / 79 partial / 55 missing / 0 not-applicable**; S1–S12 remain (S1 chart scope re-evaluation, S4 CodeEntry dependency or approved non-applicable justification, S10 tenancy/theme-switcher fixtures or justifications, S12 screenshots/readiness). No commit, push, or paid actual-client model run. [S0 evidence](./docs/verification/ftb-039.md); [inventory](./docs/verification/ftb-039-inventory.md); [staged plan](./docs/superpowers/plans/2026-12-28-ftb-039-staged-coverage.md).
+
+**2026-12-29:** [FTB-191](#ftb-191) completed the unversioned manifest schema contract and actual-client coverage read in local `9f32545` (not pushed); S1–S12 remain under this parent.
 
 ### What to build
 
@@ -2048,6 +2091,8 @@ Accessibility follow-up (2026-10-15): builder type-check, production build, and 
 
 Reachability follow-up (2026-10-15): the dedicated FTB-050 200% zoom test passed twice at a 640px viewport, asserting the document's `scrollWidth` does not exceed its `clientWidth` (no overflow concealment), focus/visibility/in-viewport reachability of all seven export and Inspector header actions, Undo/Redo, both navigation-mode radios, and all four navigation tabs. The full Compose Playwright suite passed `94` tests with `3` existing opt-in skips (`97` total). Builder type-check, all `235` unit tests, and production build passed. The 900px editor/demo side-by-side check remains passing; no CSS changes were needed.
 
+**2026-12-28 reconciliation:** Local acceptance evidence recorded 2026-10-15: production unit/type/build, dedicated Playwright and full Compose PHP/Playwright suites; current full builder/PHP/type/build checks pass. Stale `blocked` label removed. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
+
 ---
 
 <a id="ftb-051"></a>
@@ -2124,6 +2169,8 @@ Decompose the oversized `App.vue` into cohesive visual components and focused `u
 - [x] Implementation refreshes the fixed point, preserves concurrent worktree changes, and records unchanged AI-operability capability inventory and evidence without adding tools.
 
 **Completion evidence (2026-10-16):** 70 builder test files / 269 tests passed; type-check and production build passed; final builder audit found no files over 100 lines and no named type declarations outside dedicated model/DTO files; Compose Playwright smoke, Inspector, exports, branding/icons, foundation mutation, and FTB-050 layout-mode checks passed with zero browser errors.
+
+**2026-12-28 reconciliation:** Completion evidence recorded 2026-10-16: 70 builder files / 269 tests, type-check/build and Compose browser checks; current full builder/PHP/type/build checks pass. Stale `blocked` label removed. Verified against local completion record and current repository checks, GitHub issue closed, and Project #30 marked Done.
 
 ---
 
@@ -3176,3 +3223,236 @@ Split the 706-line `visual-prototype.css` into shell, canvas, switcher, and deta
 - [ ] Confirm the aggregator order compiles and the visual mode still loads with no console errors.
 
 **Related:** [FTB-082](#ftb-082), [FTB-050](#ftb-050), [FTB-033](#ftb-033).
+
+---
+
+<a id="ftb-191"></a>
+
+## FTB-191 — Unify the coverage manifest on one unversioned schema
+
+**Status:** done (2026-12-29)
+**Blocked by:** None
+**Parent:** [FTB-039](#ftb-039)
+**GitHub:** [#193](https://github.com/Azab-Inc/filament-theme-builder/issues/193)
+**Spec:** [SPECS.md §34](./SPECS.md#34-coverage-manifest)
+**Parallelizable with:** None; shared manifest contract, and this task blocks all four coverage batches.
+
+**Completion evidence (2026-12-29):** local implementation commit `9f32545` (not pushed); one unversioned `filament-visual-coverage` schema with no legacy compatibility/migration branch; CLI synchronized-inventory enforcement for `not-applicable` justification; scoped Stage C handoff valid with 10 checks (session `ftb-scoped-1f34414d-00b5-4ca7-a16e-5da2ed85945a`); independent re-review clean after fixing one blocking CLI justification bypass; actual-client requested-route DeepSeek first attempt passed (1 attempt, no retry/fallback, reported cost `$0.007394466`, observed model attribution `unknown`). [Criterion map and evidence](./docs/verification/ftb-191.md).
+
+### What to build
+
+Unify the visual coverage manifest on one unversioned schema contract. The manifest has never been deployed, so remove the `@1`/`@2` version suffix and do not add legacy-schema support or migration code. Use the single schema identifier `filament-visual-coverage` across the manifest, generated builder mirror, TypeScript model/parser/validator, UI, MCP/CLI/scripts, tests, and current documentation. Keep the fixed 134-ID inventory and approved `not-applicable` disposition semantics intact. Then complete the authorized actual-client coverage-read verification for the updated MCP payload.
+
+### Acceptance criteria
+
+- [x] One unversioned schema identifier (`filament-visual-coverage`) is used across `COVERAGE.md` + generated mirror, model/parser/validator, active docs/specs, UI, CLI/scripts, and MCP discovery/read payload; no `@1`/`@2` suffix or legacy compatibility/migration branch remains.
+- [x] Fixed 134 manifest IDs and truthful counts remain intact (current baseline 0 supported / 79 partial / 55 missing / 0 not-applicable); `not-applicable` justification and objective-readiness semantics remain enforced.
+- [x] Focused unit, CLI/script, coverage-panel, and real browser/stdio MCP coverage-manifest tests pass; type-checks, lint, registry/inventory, production build, and local tracker checks pass.
+- [x] Actual-client coverage-read verification passes policy preflight and completes within the approved budget: maximum 3 `opencode-go/deepseek-v4.1-flash` attempts, then maximum 3 `opencode-go/gpt-5.6-luna` attempts, stopping at first success; record sanitized model/attempt/cost evidence and retain failures; if exhausted, record the exact blocker without claiming success.
+- [x] Local evidence is recorded in `docs/verification/ftb-191.md`; commit only scoped verified files; no push.
+
+### Verification
+
+- [x] Failing-first regressions for parser/validator/gate/contract changes before implementation.
+- [x] Focused checks, affected Compose Playwright/MCP checks, policy-governed actual-client verification, and scoped handoff before local commit.
+- [x] Preserve unrelated dirty work; no new dependencies, services, branches, or unrelated refactors; no push.
+
+---
+
+<a id="ftb-192"></a>
+
+## FTB-192 — Close coverage batch A: widgets/charts, layouts, infolists
+
+**Status:** ready-for-agent
+**Blocked by:** [FTB-191](#ftb-191)
+**Parent:** [FTB-039](#ftb-039)
+**GitHub:** [#194](https://github.com/Azab-Inc/filament-theme-builder/issues/194)
+**Slices / targets:** S1 widgets/charts (12), S2 layouts (15), S4 infolists (8) — 35 manifest IDs
+**Parallelizable with:** None; sibling coverage batches share manifest/registry/catalog/COVERAGE/showcase/screenshot files and must remain serialized.
+
+### What to build
+
+Close coverage batch A for [FTB-039](#ftb-039), covering all 35 IDs in `docs/verification/ftb-039-inventory.md` for slices S1, S2, and S4. Approved decisions: `dashboard.chart.axes` and `dashboard.chart.legend` retain existing CSS/Inspector coverage with axis display/ticks and legend position/labels documented as approved non-goal/limitation justifications; `dashboard.chart.series` promotes the existing renderer/advanced-path coverage without a DOM selector; `infolist.entry.code` approves installing the Filament CodeEntry runtime package with a real fixture, coverage, and evidence.
+
+### Acceptance criteria
+
+- [ ] All 35 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; real demo/showcase fixture; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [ ] Approved chart and CodeEntry dispositions recorded with installed-source/runtime evidence; no invented selectors and no unsupported capability claims.
+- [ ] Failing-first tests and affected focused unit/registry/export/MCP, demo/PHP where fixtures/dependencies change, and real Compose Playwright showcase/state/visual checks pass.
+- [ ] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-192.md`; commit only scoped verified files; no push.
+- [ ] No new dependency beyond approved Filament CodeEntry; preserve unrelated dirty work and light/dark isolation.
+
+---
+
+<a id="ftb-193"></a>
+
+## FTB-193 — Close coverage batch B: forms and support primitives
+
+**Status:** ready-for-agent
+**Blocked by:** [FTB-191](#ftb-191)
+**Parent:** [FTB-039](#ftb-039)
+**GitHub:** [#195](https://github.com/Azab-Inc/filament-theme-builder/issues/195)
+**Slices / targets:** S3 forms (22), S8 support shared/alias candidates (12), S9 support feedback/layout/navigation (9) — 43 manifest IDs
+**Parallelizable with:** None; sibling coverage batches share manifest/registry/catalog/COVERAGE/showcase/screenshot files and must remain serialized.
+
+### What to build
+
+Close coverage batch B for [FTB-039](#ftb-039), covering all 43 IDs in `docs/verification/ftb-039-inventory.md` for slices S3, S8, and S9. Support primitives proven visually identical to existing component entries may close as approved, justified `not-applicable` entries when installed-source and runtime evidence prove identity; record each justification and preserve explicit selector ownership. Otherwise implement real coverage.
+
+### Acceptance criteria
+
+- [ ] All 43 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; fixtures where applicable; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [ ] Every identical/non-applicable support disposition carries installed-source and runtime evidence and preserves unique selector ownership; no invented selectors or unsupported capability claims.
+- [ ] Failing-first focused unit/registry/alias/export/MCP, affected demo/PHP, and real Compose Playwright showcase/state/visual checks pass.
+- [ ] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-193.md`; commit only scoped verified files; no push.
+- [ ] Preserve unrelated dirty work, light/dark isolation, and existing unique selector ownership.
+
+---
+
+<a id="ftb-194"></a>
+
+## FTB-194 — Close coverage batch C: tables, actions, notifications
+
+**Status:** ready-for-agent
+**Blocked by:** [FTB-191](#ftb-191)
+**Parent:** [FTB-039](#ftb-039)
+**GitHub:** [#196](https://github.com/Azab-Inc/filament-theme-builder/issues/196)
+**Slices / targets:** S5 tables structure/cells (13), S6 tables layouts/summaries/utilities (14), S7 actions/notifications (13) — 40 manifest IDs
+**Parallelizable with:** None; sibling coverage batches share manifest/registry/catalog/COVERAGE/showcase/screenshot files and must remain serialized.
+
+### What to build
+
+Close coverage batch C for [FTB-039](#ftb-039), covering all 40 IDs in `docs/verification/ftb-039-inventory.md` for slices S5, S6, and S7. Record any visually identical/non-themable disposition only with installed-source and runtime evidence.
+
+### Acceptance criteria
+
+- [ ] All 40 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; fixtures where applicable; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [ ] Table structure, layouts, summaries, utilities, actions, modals, notifications, and states have verified selectors/fixtures and honest evidence; no invented selectors or unsupported capability claims.
+- [ ] Failing-first focused unit/registry/export/MCP, affected demo/PHP, and real Compose Playwright showcase/forced-state/visual checks pass.
+- [ ] Full affected verification and scoped handoff pass; local evidence in `docs/verification/ftb-194.md`; commit only scoped verified files; no push.
+- [ ] Preserve unrelated dirty work and light/dark isolation.
+
+---
+
+<a id="ftb-195"></a>
+
+## FTB-195 — Close coverage batch D: panel/pages/auth and final coverage closure
+
+**Status:** ready-for-agent
+**Blocked by:** [FTB-191](#ftb-191), [FTB-192](#ftb-192), [FTB-193](#ftb-193), [FTB-194](#ftb-194)
+**Parent:** [FTB-039](#ftb-039)
+**GitHub:** [#197](https://github.com/Azab-Inc/filament-theme-builder/issues/197)
+**Slices / targets:** S10 panel shell/navigation (8), S11 pages/auth/profile (8), S12 final coverage closure — 16 manifest IDs plus closure
+**Parallelizable with:** None; final closure depends on all prior coverage batches and shares manifest/registry/catalog/COVERAGE/showcase/screenshot files.
+
+### What to build
+
+Close coverage batch D and final coverage closure for [FTB-039](#ftb-039), covering all 16 IDs in `docs/verification/ftb-039-inventory.md` for slices S10 and S11, then complete S12. Approved decisions: add a real tenancy/tenant fixture for `navigation.tenant-menu`; add or verify a real theme-switcher fixture for `navigation.theme-switcher`.
+
+### Acceptance criteria
+
+- [ ] All 16 assigned IDs resolved in `COVERAGE.md` + generated mirror: no `missing`; partial entries promoted to verified `supported` or approved justified `not-applicable`; real fixtures; semantic or supported advanced theming path; light/dark evidence; updated screenshot regression coverage; export/Inspector/MCP parity where applicable.
+- [ ] Approved tenancy and theme-switcher fixtures exist with real runtime coverage; Relation Managers and Nested Resources have real registry coverage/evidence rather than historical demo evidence alone.
+- [ ] Final coverage closure complete: all 134 entries resolved (supported or approved justified not-applicable), manifest objectively indicates 1.0 readiness, min/latest Filament versions current, and final screenshot regression set covers the final coverage set.
+- [ ] Final integrated verification passes (builder units/types/build/lint, affected PHP/Pint/PHPStan, Compose Playwright including visual/MCP checks, policy-governed actual-client verification where required); independent review complete; local evidence in `docs/verification/ftb-195.md`; parent closure checks and tracker parity pass; commit only scoped verified files; no push.
+- [ ] Preserve unrelated dirty work and light/dark isolation.
+
+---
+
+<a id="ftb-196"></a>
+
+## FTB-196 — Configure panel navigation and layout (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**Parent:** [FTB-087](#ftb-087)
+**GitHub:** [#198](https://github.com/Azab-Inc/filament-theme-builder/issues/198)
+**Epic label:** `epic`
+
+Tracking epic for panel navigation and layout configuration children.
+
+---
+
+<a id="ftb-197"></a>
+
+## FTB-197 — Configure panel runtime and authentication (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**Parent:** [FTB-087](#ftb-087)
+**GitHub:** [#199](https://github.com/Azab-Inc/filament-theme-builder/issues/199)
+**Epic label:** `epic`
+
+Tracking epic for panel runtime and authentication configuration children.
+
+---
+
+<a id="ftb-198"></a>
+
+## FTB-198 — Configure panel tenancy, search, and styling (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**Parent:** [FTB-087](#ftb-087)
+**GitHub:** [#200](https://github.com/Azab-Inc/filament-theme-builder/issues/200)
+**Epic label:** `epic`
+
+Tracking epic for panel tenancy, search, and styling configuration children.
+
+---
+
+<a id="ftb-199"></a>
+
+## FTB-199 — Configure panel menus, notifications, auth routes, and registrations (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**Parent:** [FTB-087](#ftb-087)
+**GitHub:** [#201](https://github.com/Azab-Inc/filament-theme-builder/issues/201)
+**Epic label:** `epic`
+
+Tracking epic for panel menus, notifications, authentication route, and registration configuration children.
+
+---
+
+<a id="ftb-200"></a>
+
+## FTB-200 — Integrate the Composer package (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**GitHub:** [#202](https://github.com/Azab-Inc/filament-theme-builder/issues/202)
+**Epic label:** `epic`
+
+Tracking epic for Composer package Phase 2 integration tasks. Children remain blocked by [FTB-040](#ftb-040), approved Phase 1 requirements, and package identity decisions.
+
+---
+
+<a id="ftb-201"></a>
+
+## FTB-201 — Harden hosted demo, deployment, and release readiness (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**GitHub:** [#203](https://github.com/Azab-Inc/filament-theme-builder/issues/203)
+**Epic label:** `epic`
+
+Tracking epic for production deployment, hosted demo safety, sharing hardening, Turnstile protection, public Alpha and 1.0 readiness.
+
+---
+
+<a id="ftb-202"></a>
+
+## FTB-202 — Improve builder architecture and editing experience (epic)
+
+**Status:** ready-for-agent (epic; do not implement directly)
+**GitHub:** [#204](https://github.com/Azab-Inc/filament-theme-builder/issues/204)
+**Epic label:** `epic`
+
+Tracking epic for builder architecture, navigation mode promotion, and editing enhancements.
+
+---
+
+<a id="ftb-203"></a>
+
+## FTB-203 — Reconcile Phase 1 foundation delivery and tracker state (epic)
+
+**Status:** done (reconciliation epic; closed 2026-12-28)
+**GitHub:** [#205](https://github.com/Azab-Inc/filament-theme-builder/issues/205)
+**Epic label:** `epic`
+
+**2026-12-28 closeout:** All 15 open-but-locally-done Phase 1 foundation issues were verified against local completion evidence and current checks, closed on GitHub, and moved to Project #30 Done. The reconciliation epic was then closed as completed.

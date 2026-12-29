@@ -1,7 +1,7 @@
 # Remaining implementation order
 
 <!-- generated:next -->
-**Next local Phase 1 candidate:** [FTB-039](./TICKETS.md#ftb-039) — ready-for-agent  . Recheck live status and prerequisites before starting.
+**Next local Phase 1 candidate:** [FTB-192](./TICKETS.md#ftb-192) — ready-for-agent. Recheck live status and prerequisites before starting.
 <!-- /generated:next -->
 
 Snapshot: GitHub open issues and [`TICKETS.md`](./TICKETS.md), checked 2026-11-18 on `dev`. This is a recommended sequence, not a change to ticket scope, priority, blockers, or release gates. Each FTB link below opens the local ticket; the corresponding GitHub issue is `https://github.com/Azab-Inc/filament-theme-builder/issues/<number>`. Verify current tracker status, the ticket body, evidence, and the worktree before starting a slice.
@@ -28,7 +28,7 @@ Panel configuration planning: [FTB-087](./TICKETS.md#ftb-087) / [#89](https://gi
 
 **Online preview prerequisite (2026-11-19):** Establish the shared [multi-user preview isolation contract](./TICKETS.md#deployed-preview-isolation) under #89 before implementing dependent visual panel controls; it also applies to FTB-018/055. Each applicable child must verify request/worker isolation, visitor/tab independence, navigation/Livewire context propagation and its installed API lifecycle, with failing-first regression coverage and passing concurrent production Compose browser plus applicable MCP checks. The contract is mirrored in #89 and all 46 open `visual config` issue bodies linked from Project #30. Existing phase gates and statuses remain in force.
 
-GitHub reports issues #1–#8, #11, #13–#18, #21, #22, #27, #28, #50 and #53 **open**, while their local tickets say **done**. Reconcile each issue against its local completion notes and actual verification; synchronize and close only when its approved scope and required evidence are complete. Do not reimplement or silently mark them complete based on local status alone. FTB-009 and FTB-010 are already closed on GitHub; FTB-009 includes local subtickets FTB-009A/B. FTB-051 is closed; its later follow-up is FTB-057.
+**2026-12-28 reconciliation:** GitHub issues #1–#8, #11, #13–#18, #21, #22, #27, #28, #50 and #53 were verified against local completion records and current checks, closed as completed, and marked Done in Project #30. FTB-009 and FTB-010 remain closed on GitHub; FTB-009 includes local subtickets FTB-009A/B. FTB-051 is closed; its later follow-up is FTB-057.
 
 The repository's demo-first gate is evidenced satisfied for FTB-009A/B, FTB-010, FTB-011, and FTB-013 through FTB-018. FTB-012's density-only partial was completed on 2026-11-28, including approved MCP parity; see its [verification](./TICKETS.md#ftb-012). This does not waive any ticket-specific dependency or the stricter Phase 2 release gate.
 
@@ -46,6 +46,14 @@ User-requested narrow regression: [FTB-181](./TICKETS.md#ftb-181) / [#183](https
 6. [FTB-182](./TICKETS.md#ftb-182) — Done: acceptance completion `48bf507` and runtime/Composer repairs `62e2302` are local, not pushed. Full builder units/type/normal build, full Composer and 21 acceptance + 25 affected browser checks pass. [Criterion map](./docs/verification/ftb-182.md). Coordinated FTB-008/022/004/058; GitHub [#184](https://github.com/Azab-Inc/filament-theme-builder/issues/184) is Done in Project #30. Live Jenkins remains separate FTB-034 scope.
 
 These slices overlap an extensive dirty worktree: preserve unrelated changes and verify the tested integrated state. Actual AI-client MCP evidence is still required where the ticket specifies it. Synchronize issue bodies, local ticket status, verification and commit references when a ticket genuinely completes.
+
+## 1A. Coverage contract foundation and FTB-039 batches
+
+1. [FTB-191](./TICKETS.md#ftb-191) — **Done (2026-12-29)** in local `9f32545` (not pushed): unversioned `filament-visual-coverage` schema with no `@1`/`@2` suffix or compatibility path, CLI `not-applicable` justification enforcement, 10-check scoped Stage C handoff, clean re-review, and authorized actual-client requested-route DeepSeek first attempt passed (reported cost `$0.007394466`, observed attribution `unknown`). [Evidence](./docs/verification/ftb-191.md). Hard blocker for all FTB-039 coverage batches is satisfied; [FTB-192](./TICKETS.md#ftb-192) is next under its own prerequisites.
+2. [FTB-192](./TICKETS.md#ftb-192) — Coverage batch A: widgets/charts, layouts, infolists (35 targets; S1, S2, S4). Blocked by [FTB-191](./TICKETS.md#ftb-191); serialize with sibling batches.
+3. [FTB-193](./TICKETS.md#ftb-193) — Coverage batch B: forms and support primitives (43 targets; S3, S8, S9). Blocked by [FTB-191](./TICKETS.md#ftb-191); serialize with sibling batches.
+4. [FTB-194](./TICKETS.md#ftb-194) — Coverage batch C: tables, actions, notifications (40 targets; S5, S6, S7). Blocked by [FTB-191](./TICKETS.md#ftb-191); serialize with sibling batches.
+5. [FTB-195](./TICKETS.md#ftb-195) — Coverage batch D: panel/pages/auth (16 targets; S10, S11) plus S12 final coverage closure. Blocked by [FTB-191](./TICKETS.md#ftb-191), [FTB-192](./TICKETS.md#ftb-192), [FTB-193](./TICKETS.md#ftb-193), [FTB-194](./TICKETS.md#ftb-194); serialize with all batches.
 
 ## 2. Builder and coverage foundations
 
@@ -92,6 +100,9 @@ The following are recommended in order within each dependency chain; independent
    Verification-only Jenkins wiring and guardrails are committed locally in `38c4ee6`, with evidence/guidance in `10491d6`; the shared sequential local checkpoint passes. Live Jenkins remains unverified, and deployment/release monitoring/full visual regression plus prerequisites remain outstanding. GitHub #34 remains Open / Project #30 Todo. [Evidence](./docs/verification/2026-11-27-agent-retrofit.md).
 3. [FTB-038](./TICKETS.md#ftb-038) — Public Alpha after its documented export, reset, sharing, accessibility, test, deployment, analytics and documentation prerequisites: FTB-026, 028, 030, 031, 033–037.
 4. [FTB-039](./TICKETS.md#ftb-039) — Complete Filament coverage after the listed showcase tickets, FTB-032 and FTB-033; finish the FTB-070–FTB-075 slices first where they cover the chart/component gaps, then close remaining partials with evidence. FTB-070 does not replace this ticket's acceptance criteria.
+   **2026-12-28 S0 progress:** inventory and 13-slice plan approved; S0 manifest/gate foundation verified locally and uncommitted (1,400 builder tests, 254 tooling tests, 4 Compose coverage tests); ledger remains 0 supported / 79 partial / 55 missing / 0 not-applicable. [S0 evidence](./docs/verification/ftb-039.md). S1–S12 remain; no commit or actual-client run.
+
+   **2026-12-29:** [FTB-191](./TICKETS.md#ftb-191) completed the unversioned schema contract and actual-client coverage read in local `9f32545` (not pushed); S1–S12 remain under this parent.
 5. [FTB-040](./TICKETS.md#ftb-040) — Cut 1.0 only after FTB-038 and FTB-039 and the release acceptance criteria are satisfied.
 
 ## 5. Phase 2: Composer integration
@@ -125,6 +136,22 @@ Added 2026-11-18 after verifying that current border controls had no top/right/b
 1. [FTB-085](./TICKETS.md#ftb-085) / [#87](https://github.com/Azab-Inc/filament-theme-builder/issues/87) — Verify existing FTB-006/022 evidence; inventory native border-bearing targets and coordinate FTB-071. Settle the schema/migration and precedence contract, then deliver semantic controls with preview, persistence/export and MCP verification. Recommended within builder/coverage foundations before FTB-039; unrelated chart work is not a prerequisite.
 2. [FTB-086](./TICKETS.md#ftb-086) / [#86](https://github.com/Azab-Inc/filament-theme-builder/issues/86) — After FTB-085, extend raw Inspector using its shared edge semantics. Verify existing FTB-008/022/058 integration and coordinate FTB-052/062 guards/reset without treating their unimplemented features as present.
 3. Close FTB-084 only after both vertical slices meet all acceptance and actual verification requirements. Do not treat this documentation task as feature implementation or gate completion.
+
+
+## 8. Epic organization
+
+Existing epics: [FTB-039](./TICKETS.md#ftb-039) (coverage batches [FTB-191](./TICKETS.md#ftb-191)–[FTB-195](./TICKETS.md#ftb-195)), [FTB-070](./TICKETS.md#ftb-070), [FTB-076](./TICKETS.md#ftb-076), [FTB-084](./TICKETS.md#ftb-084), and [FTB-087](./TICKETS.md#ftb-087) (panel properties). All open epic issues carry the GitHub `epic` label.
+
+- [FTB-196](./TICKETS.md#ftb-196) — Panel navigation and layout sub-epic under [FTB-087](./TICKETS.md#ftb-087) (14 children).
+- [FTB-197](./TICKETS.md#ftb-197) — Panel runtime and authentication sub-epic under [FTB-087](./TICKETS.md#ftb-087) (25 children).
+- [FTB-198](./TICKETS.md#ftb-198) — Panel tenancy, search, and styling sub-epic under [FTB-087](./TICKETS.md#ftb-087) (30 children).
+- [FTB-199](./TICKETS.md#ftb-199) — Panel menus, notifications, auth routes, and registrations sub-epic under [FTB-087](./TICKETS.md#ftb-087) (23 children).
+- [FTB-200](./TICKETS.md#ftb-200) — Phase 2 Composer package integration epic (8 children; blocked by FTB-040 and package identity decisions).
+- [FTB-201](./TICKETS.md#ftb-201) — Production, hosted demo, deployment, and release readiness epic (6 open children plus 2 reconciled closures).
+- [FTB-202](./TICKETS.md#ftb-202) — Builder architecture and editing enhancements epic (4 open children plus 2 reconciled closures).
+- [FTB-203](./TICKETS.md#ftb-203) — Phase 1 foundation delivery reconciliation epic; closed 2026-12-28 after all 15 children were verified and synchronized.
+
+The GitHub `overnightable` label marks self-contained tasks suitable for autonomous overnight execution: [FTB-191](./TICKETS.md#ftb-191)–[FTB-195](./TICKETS.md#ftb-195), [FTB-077](./TICKETS.md#ftb-077)–[FTB-083](./TICKETS.md#ftb-083), [FTB-061](./TICKETS.md#ftb-061), [FTB-062](./TICKETS.md#ftb-062), [FTB-064](./TICKETS.md#ftb-064), [FTB-184](./TICKETS.md#ftb-184), and [FTB-030](./TICKETS.md#ftb-030).
 
 ## Execution rules
 
