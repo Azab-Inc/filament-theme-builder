@@ -58,5 +58,44 @@
             </div>
             <button type="button" class="fi-btn" data-foundation-disabled disabled>Disabled palette fixture</button>
         </x-filament::section>
+        <x-filament::section aria-label="Support primitive fixtures" data-surface="SupportPrimitives">
+            <x-slot name="heading">Support primitive fixtures</x-slot>
+            <div class="space-y-4" data-support-fixtures>
+                <div class="flex flex-wrap items-center gap-3">
+                    <x-filament::avatar :src="asset('demo-images/demo-oak-chair.svg')" alt="Support fixture avatar" size="lg" />
+                    <x-filament::avatar :src="asset('demo-images/demo-brass-lamp.svg')" alt="Square fixture avatar" size="sm" :circular="false" />
+                    <x-filament::badge color="primary">Support badge</x-filament::badge>
+                    <x-filament::badge color="success">Success badge</x-filament::badge>
+                    <x-filament::badge disabled size="sm" color="gray" icon="heroicon-o-star">Unavailable badge</x-filament::badge>
+                    <x-filament::badge color="info">
+                        Removable badge
+                        <x-slot name="deleteButton" label="Remove fixture badge" x-on:click="$el.closest('.fi-badge').hidden = true"></x-slot>
+                    </x-filament::badge>
+                    <x-filament::icon icon="heroicon-o-star" class="h-5 w-5" />
+                    <x-filament::icon-button icon="heroicon-o-star" label="Support icon button" tooltip="Support tooltip fixture" data-support-tooltip-trigger />
+                    <x-filament::link href="#">Support link</x-filament::link>
+                    <x-filament::link tag="button" disabled size="sm" weight="bold" color="gray">Unavailable link</x-filament::link>
+                    <x-filament::icon-button icon="heroicon-o-star" label="Unavailable icon" color="gray" size="sm" disabled />
+                </div>
+                <x-filament::breadcrumbs dir="ltr" :breadcrumbs="['#' => 'Showcase', 'Support']" />
+                <x-filament::breadcrumbs dir="rtl" :breadcrumbs="['#' => 'Showcase', 'Support']" />
+                <div class="flex flex-wrap items-center gap-3">
+                    <x-filament::dropdown width="sm" max-height="8rem">
+                        <x-slot name="trigger">
+                            <x-filament::button color="gray" data-support-dropdown-trigger>Support dropdown</x-filament::button>
+                        </x-slot>
+                        <x-filament::dropdown.list>
+                            <x-filament::dropdown.list.item>Dropdown fixture item</x-filament::dropdown.list.item>
+                        </x-filament::dropdown.list>
+                    </x-filament::dropdown>
+                    <x-filament::loading-indicator class="h-5 w-5" />
+                    <x-filament::loading-section height="2.5rem" />
+                </div>
+                @php
+                    $supportPaginator = new \Illuminate\Pagination\LengthAwarePaginator(range(1, 12), 12, 5, 1, ['path' => '#']);
+                @endphp
+                <x-filament::pagination :paginator="$supportPaginator" />
+            </div>
+        </x-filament::section>
     </div>
 </x-filament-panels::page>

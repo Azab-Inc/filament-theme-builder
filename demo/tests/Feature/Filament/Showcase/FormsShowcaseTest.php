@@ -12,6 +12,14 @@ class FormsShowcaseTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_variant_fixtures_are_opt_in_and_isolated(): void
+    {
+        $this->seed();
+        $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
+        $this->get('/demo/admin/forms-showcase?coverage=variants')->assertOk()->assertSee('data-form-variants', false)->assertDontSee('ProductEditorForm');
+        $this->get('/demo/admin/forms-showcase')->assertOk()->assertDontSee('data-form-variants', false);
+    }
+
     public function test_forms_showcase_page_is_registered_and_renders_native_schema_fixtures(): void
     {
         $this->seed();
@@ -35,6 +43,17 @@ class FormsShowcaseTest extends TestCase
             ->assertSee('type="file"', false)
             ->assertSee('Street address')
             ->assertSee('Order status');
+    }
+
+    public function test_forms_showcase_renders_shared_input_wrapper_fixtures(): void
+    {
+        $this->seed();
+        $this->actingAs(User::query()->where('email', 'user')->firstOrFail());
+
+        $this->get('/demo/admin/forms-showcase')
+            ->assertOk()
+            ->assertSee('fi-input-wrp', false)
+            ->assertSee('fi-input', false);
     }
 
     public function test_forms_showcase_uses_deterministic_prefilled_optional_and_contact_states(): void

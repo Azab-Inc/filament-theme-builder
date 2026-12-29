@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync, readdirSync, lstatSync, rmSync, readFileSync } from 'node:fs'
 import { atomicJson } from './verification-progress.mjs'
 import { basename, dirname, resolve } from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 
 const visualDiffPattern = /toHaveScreenshot|Screenshot comparison failed|A snapshot doesn't exist at|Expected an image \d+px by \d+px|pixels \(ratio [\d.]+ of all image pixels\) are different/i
 
@@ -17,6 +19,8 @@ export default class BrowserTimingReporter {
     this.dir = config.projects[0].outputDir
     mkdirSync(this.dir, { recursive:true })
     this.total = suite.allTests().length
+    this.revision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
+    this.failures = []
     this.history = resolve('test-results/scoped/browser-history.json')
     try { this.previous = JSON.parse(readFileSync(this.history, 'utf8')) } catch { this.previous = {} }
   }
@@ -45,9 +49,13 @@ export default class BrowserTimingReporter {
     const classification = classifyFailure(result)
     if (result.error || result.status === 'timedOut') {
       this.failure = { ...this.active, timeout:test.timeout, status:result.status, durationMs:result.duration, classification }
+      const signature = createHash('sha256').update(result.error?.message ?? result.status).digest('hex')
+      this.failures.push({revision:this.revision,file:basename(test.location.file),test:test.title,signature,classification:'unclassified',remediation:'Inspect trace and compare pre-edit execution using workflow classify'})
+      atomicJson(resolve(this.dir,'failure-inventory.json'),this.failures)
       console.error('[browser failure]', JSON.stringify(this.failure))
     }
-    this.rows.push({ file: basename(test.location.file), line: test.location.line, durationMs: result.duration, status: result.status,
+    const targets = result.status==='passed' ? (result.annotations??test.annotations??[]).filter(item=>item.type==='coverage-target').map(item=>JSON.parse(item.description)) : []
+    this.rows.push({ file: basename(test.location.file), title:test.title, targets, line: test.location.line, durationMs: result.duration, status: result.status,
       failure: classification })
     this.active = null
     this.publish()

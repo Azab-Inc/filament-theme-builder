@@ -111,6 +111,12 @@ describe('vanilla CSS semantic overrides', () => {
     ['table.cell.text', '.fi-ta-text'],
     ['table.cell.image', '.fi-ta-image-limited-remaining-text'],
     ['navigation.sidebar-badge', '.fi-sidebar-item-badge-ctn .fi-badge'],
+    ['support.badge', '.fi-badge'],
+    ['support.breadcrumbs', '.fi-breadcrumbs'],
+    ['support.input', '.fi-input'],
+    ['support.link', '.fi-link'],
+    ['support.pagination', '.fi-pagination'],
+    ['support.tooltip', '.tippy-box'],
   ])('exports the verified global text mapping for %s', (targetId: string, selector: string): void => {
     const theme: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
     theme.overrides = [{ targetId, controlId: 'color', scope: 'global', value: '#123456' }]
@@ -119,6 +125,16 @@ describe('vanilla CSS semantic overrides', () => {
 
     expect(exportResult.errors).toEqual([])
     expect(exportResult.css).toContain(`${selector} { color: #123456 !important; }`)
+  })
+
+  it('exports the verified tooltip background mapping on the tippy box selector', (): void => {
+    const theme: ReturnType<typeof createDefaultCurrentThemeState> = createDefaultCurrentThemeState()
+    theme.overrides = [{ targetId: 'support.tooltip', controlId: 'background', scope: 'global', value: '#123456' }]
+
+    const exportResult: ReturnType<typeof exportVanillaCss> = exportVanillaCss(theme)
+
+    expect(exportResult.errors).toEqual([])
+    expect(exportResult.css).toContain('.tippy-box { --tippy-background-color: #123456 !important; }')
   })
 
   it('keeps the portable text-control export free of fixture selectors', (): void => {

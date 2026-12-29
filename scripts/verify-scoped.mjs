@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkPlanDrift } from './handoff-preflight.mjs'
 import { atomicJson, progressPath } from './verification-progress.mjs'
 import { openScope, validateScope } from './verification-scope.mjs'
-import { metadataDelta, runSequence, runtimeIdentity } from './scoped-recovery.mjs'
+import { canResumeBrowser, metadataDelta, runSequence, runtimeIdentity, validateTargetEvidence } from './scoped-recovery.mjs'
 import { checkEnvironment, checkInputs, deadline, deadlines, inventoryDigest } from './verification-policy.mjs'
 import { commandMetadata, computeWorkingIdentity, deriveScopedPlan, readCriteriaFile, verificationPlan, reuseDecision } from './verification-checkpoint.mjs'
 
@@ -31,6 +31,8 @@ function parseOptions(argv = process.argv.slice(2)) {
     else if (argument === '--continue-on-failure') options.keepGoing = true
     else if (argument === '--verbose') options.verbose = true
     else if (argument === '--handoff') options.mode = 'handoff'
+    else if (argument === '--report') options.mode = 'report'
+    else if (argument === '--plan-only') options.planOnly = true
     else if (argument === '--stage') options.stage = value()
     else if (argument === '--criteria-file') options.criteriaFile = resolve(process.cwd(), value())
     else if (argument === '--checkpoint') options.checkpoint = resolve(process.cwd(), value())
@@ -197,9 +199,25 @@ function checkerFor({ options, plan, currentStateArgv, supplemental }) {
   }
 }
 
+function timingDigest(artifacts) {
+  if (!/^test-results\/scoped\/ftb-scoped-[a-f0-9-]{36}\/browser-[a-z0-9-]+$/.test(artifacts ?? '')) return null
+  try {
+    const path=resolve(artifacts,'timing.json')
+    if(!lstatSync(path).isFile()) return null
+    const bytes=readFileSync(path)
+    const {cases:rows}=JSON.parse(bytes)
+    if(!Array.isArray(rows)||!rows.length||rows.some(row=>row.status!=='passed'))return null
+    return sha256(bytes)
+  } catch { return null }
+}
+
 function runScoped(options) {
   const document = readJson(options.criteriaFile)
   const plan = deriveScopedPlan({ criteria: document.criteria })
+  if (options.planOnly) {
+    console.log(JSON.stringify({stage:options.stage,checks:plan.commands.map(entry=>({id:entry.id,deadlineMs:deadline(entry)}))}))
+    return 0
+  }
   const base = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: process.cwd(), encoding: 'utf8' }).stdout.trim()
   if (!base) throw new Error('unable to resolve git base revision')
   const patchIdentity = computeWorkingIdentity({ cwd: process.cwd(), base })
@@ -248,7 +266,8 @@ function runScoped(options) {
   const failed = runSequence(plan.commands, options.keepGoing, entry => {
     const metadata = commandMetadata(entry, patchIdentity, { base, environment: checkEnvironment(entry.env) })
     const saved = prior.find(({ id }) => id === entry.id)
-    const policy = options.metadataOnly && entry.id.startsWith('browser-') ? { ...entry, resumeReusable: true } : entry
+    const replay = canResumeBrowser(saved,options.resume,runtime,timingDigest(saved?.artifacts))
+    const policy = (options.metadataOnly && entry.id.startsWith('browser-')) || replay ? { ...entry, resumeReusable: true } : entry
     const previous = reusableRecord(saved, metadata, policy, process.cwd(), files)
     if (options.metadataOnly && entry.id.startsWith('browser-') && !previous) throw new Error(`Missing or invalid browser evidence: ${entry.id}; use --resume`)
     const result = previous ?? recordCheck(entry, sessionID, options.verbose, (log, attempt) => {
@@ -260,6 +279,7 @@ function runScoped(options) {
     if (!passed) { console.error(`${entry.id}: ${result.record.result} ${relative(process.cwd(), result.log)}`); persist(patchIdentity, false, { ...result.record, exit: result.exit || result.record.exit }); report('running'); return false }
     const bytes = readFileSync(result.recordPath)
     reuse.push({ ...metadata, artifacts: result.artifacts, sessionID: result.reused ? saved.sessionID : sessionID, completed: true, exit: 0,
+      ...(result.artifacts ? {runtimeIdentity:runtime,timingHash:timingDigest(result.artifacts)} : {}),
       outputArtifact: basename(result.recordPath), outputHash: sha256(bytes), outputBytes: bytes.length, logHash: sha256(readFileSync(result.log)) })
     persist(patchIdentity, false, result.record)
     report('running')
@@ -308,7 +328,35 @@ function runCheck(options) {
 function runHandoff(options) {
   const manifest = readJson(options.manifest)
   const plan = readCriteriaFile(options.criteriaFile)
-  const { checker } = assertManifestIntegrity(options, manifest, plan)
+  const { checker, checkpoint } = assertManifestIntegrity(options, manifest, plan)
+  if (plan.commands.some(entry => entry.id === 'browser-coverage-manifest') && options.stage === 'C') {
+    const coverage = readJson(resolve('builder/src/registry/coverage-checkpoint.json'))
+    const cases = manifest.artifacts.flatMap(({id,path}) => {
+      const saved=checkpoint.reuse.find(entry=>entry.id===id)
+      if(!saved?.timingHash||saved.artifacts!==path||saved.timingHash!==timingDigest(path))throw new Error(`Unbound runtime evidence: ${id}`)
+      return readJson(resolve(path,'timing.json')).cases
+    })
+    validateTargetEvidence(coverage,cases)
+    for (const [id,proof] of Object.entries({...coverage.supported,...coverage.aliases})) {
+      for (const title of [proof.assertion,...(proof.requiredAssertions ?? [])]) {
+        const observed = cases.filter(row => row.file === basename(proof.spec) && row.title === title)
+        if (observed.length !== 1 || observed[0].status !== 'passed') throw new Error(`Missing independent runtime evidence for ${id}: ${title}`)
+      }
+    }
+  }
+  if (options.mode === 'report') {
+    const verified = spawnSync(process.execPath,[sharedVerifierPath,'--checkpoint',manifest.checkpoint,'--checker',manifest.checker,'--stage',options.stage,...manifest.records.flatMap(record=>['--execution-record',record])],{cwd:process.cwd(),env:checkEnvironment(),encoding:'utf8',timeout:300000})
+    if (verified.status !== 0) throw new Error('Shared verifier rejected execution evidence')
+    if (!currentState(options,plan,checkpoint).ok || manifest.unresolved.length) throw new Error('Cannot report stale or incomplete evidence')
+    const lines = ['| Check | Result | Execution record |','| --- | --- | --- |']
+    for (const path of manifest.records) {
+      const record = readJson(path)
+      if (record.result !== 'passed' || record.exit !== 0 || record.sessionID !== checkpoint.sessionID) throw new Error('Unconfirmed execution')
+      lines.push(`| ${record.checkID} | passed | ${basename(path)} |`)
+    }
+    console.log(lines.join('\n'))
+    return 0
+  }
   const result = spawnSync(process.execPath, [sharedVerifierPath, '--checkpoint', manifest.checkpoint, '--checker', manifest.checker, '--stage', options.stage, ...manifest.records.flatMap((record) => ['--execution-record', record])], { cwd: process.cwd(), env: checkEnvironment(), stdio: 'inherit' })
   return result.status ?? 1
 }
@@ -316,7 +364,7 @@ function runHandoff(options) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const options = parseOptions()
-    process.exitCode = options.mode === 'check' ? runCheck(options) : options.mode === 'handoff' ? runHandoff(options) : runScoped(options)
+    process.exitCode = options.mode === 'check' ? runCheck(options) : ['report','handoff'].includes(options.mode) ? runHandoff(options) : runScoped(options)
   } catch (error) {
     console.error(`verify:scoped: ${error instanceof Error ? error.message : String(error)}`)
     process.exitCode = 2

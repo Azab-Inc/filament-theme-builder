@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { builderBaseUrl } from './urls'
+import checkpoint from '../builder/src/registry/coverage-checkpoint.json'
 import { captureAcceptanceScreenshot } from './support/acceptance-screenshot'
 import { assertEditorNavigationFixture } from './support/editor-navigation-fixture'
 
@@ -76,12 +77,12 @@ test.describe('FTB-032 coverage manifest', (): void => {
       await expect(root).toHaveAttribute('data-coverage-latest-tested', '5.9.0')
       await expect(root).toHaveAttribute('data-coverage-total', '134')
       const missingCount: number = Number(await root.getAttribute('data-coverage-missing'))
-      expect(Number(await root.getAttribute('data-coverage-not-applicable'))).toBe(0)
+      expect(Number(await root.getAttribute('data-coverage-not-applicable'))).toBe(checkpoint.counts.notApplicable)
       expect(missingCount).toBeGreaterThan(0)
       const gate: Locator = root.locator('[data-coverage-gate]')
       await expect(gate).toContainText('Not ready for 1.0')
       await expect(gate).toHaveAttribute('data-objective-ready', 'false')
-      await expect(gate).toHaveAttribute('data-blocking-count', '99')
+      await expect(gate).toHaveAttribute('data-blocking-count', String(checkpoint.blocking))
       await expect(root.getByText('canonical objective ledger')).toHaveCount(0)
 
       const statusFilter: Locator = root.getByLabel('Status', { exact: true })

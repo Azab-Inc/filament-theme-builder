@@ -9,10 +9,13 @@ const infolistKeySelector: string = '.fi-in-key-value th'
 const infolistValueSelector: string = '.fi-in-key-value td'
 const infolistFlexRawTextSelector: string = '.fi-sc-flex > .fi-growable:not(:has(.fi-in-text)) > span'
 
+export const tippySelectors: readonly string[] = ['.tippy-box', '.tippy-arrow']
+
 export function isSafeRegistrySelector(value: unknown): value is string {
   return typeof value === 'string'
     && value === value.trim()
-    && (legacySelectorPattern.test(value)
+    && (tippySelectors.includes(value)
+      || legacySelectorPattern.test(value)
       || boundedChildSelectorPattern.test(value)
       || boundedSiblingSelectorPattern.test(value)
       || value === schemaTextExcludingFieldHelpSelector

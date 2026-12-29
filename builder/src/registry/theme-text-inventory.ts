@@ -77,6 +77,12 @@ export const fixtureVerifiedTextTargetIds: readonly string[] = [
   'filament-info.widget',
   'form.layout.flex',
   'infolist.entry.code',
+  'support.badge',
+  'support.breadcrumbs',
+  'support.input',
+  'support.link',
+  'support.pagination',
+  'support.tooltip',
 ]
 
 /** Compatibility alias for existing registry/editor tests; this is not completeness evidence. */
@@ -91,7 +97,7 @@ export const componentVerifiedTextTargetIds: readonly string[] = [
 ]
 
 /** A family is application-wide verified only after representative instances beyond one fixture are covered. */
-export const applicationWideVerifiedTextTargetIds: readonly string[] = ['widget.custom', 'dashboard.stats.stat', 'account.widget', 'filament-info.widget', 'form.layout.flex', 'infolist.entry.code', 'form.control.text', 'form.control.builder', 'form.layout.tabs', 'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.global-search', 'navigation.global-search.result-heading', 'navigation.global-search.result-details', 'navigation.global-search.result-detail-label', 'navigation.global-search.result-detail-value', 'navigation.sidebar-badge', 'navigation.topbar.navigation-text', 'modal.content', 'modal.heading', 'modal.footer', 'notification.item', 'notification.success.item', 'dashboard.stats', 'dashboard.table', 'table.cell.text', 'table.cell.image', 'table.header', 'table.header-cell', 'infolist.entry.text', 'infolist.entry.key-value', 'infolist.entry.repeatable', 'infolist.layout.flex', 'navigation.login', 'navigation.profile-menu', 'action.button', 'button.primary', 'button.secondary', 'dashboard.chart', 'form.control.select', 'form.control.textarea', 'form.control.toggle-buttons', 'form.control.toggle', 'form.validation.error', 'form.control.radio', 'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.checkbox', 'form.control.markdown-editor', 'form.control.rich-editor', 'form.control.one-time-code', 'form.control.modal-table-select', 'form.control.slider', 'form.control.tags-input', 'form.control.color-picker', 'form.layout.repeater', 'form.layout.text', 'form.layout.unordered-list', 'form.layout.wizard', 'form.section', 'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.form', 'form.layout.fused-group', 'form.layout.grid']
+export const applicationWideVerifiedTextTargetIds: readonly string[] = ['widget.custom', 'dashboard.stats.stat', 'account.widget', 'filament-info.widget', 'form.layout.flex', 'infolist.entry.code', 'support.badge', 'support.breadcrumbs', 'support.input', 'support.link', 'support.pagination', 'support.tooltip', 'form.control.text', 'form.control.builder', 'form.layout.tabs', 'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.global-search', 'navigation.global-search.result-heading', 'navigation.global-search.result-details', 'navigation.global-search.result-detail-label', 'navigation.global-search.result-detail-value', 'navigation.sidebar-badge', 'navigation.topbar.navigation-text', 'modal.content', 'modal.heading', 'modal.footer', 'notification.item', 'notification.success.item', 'dashboard.stats', 'dashboard.table', 'table.cell.text', 'table.cell.image', 'table.header', 'table.header-cell', 'infolist.entry.text', 'infolist.entry.key-value', 'infolist.entry.repeatable', 'infolist.layout.flex', 'navigation.login', 'navigation.profile-menu', 'action.button', 'button.primary', 'button.secondary', 'dashboard.chart', 'form.control.select', 'form.control.textarea', 'form.control.toggle-buttons', 'form.control.toggle', 'form.validation.error', 'form.control.radio', 'form.control.date', 'form.control.file-upload', 'form.control.key-value', 'form.control.checkbox-list', 'form.control.code-editor', 'form.control.checkbox', 'form.control.markdown-editor', 'form.control.rich-editor', 'form.control.one-time-code', 'form.control.modal-table-select', 'form.control.slider', 'form.control.tags-input', 'form.control.color-picker', 'form.layout.repeater', 'form.layout.text', 'form.layout.unordered-list', 'form.layout.wizard', 'form.section', 'form.field', 'form.field.help', 'form.layout.actions', 'form.layout.callout', 'form.layout.empty-state', 'form.layout.fieldset', 'form.layout.form', 'form.layout.fused-group', 'form.layout.grid']
 
 export const inventoryOnlyTextTargetIds: readonly string[] = [
 ]
@@ -116,6 +122,12 @@ export const nonTextTargetIds: readonly string[] = [
   'navigation.topbar',
   'notification.container',
   'table.container',
+  'support.avatar',
+  'support.dropdown',
+  'support.icon-button',
+  'support.icon',
+  'support.loading-indicator',
+  'support.loading-section',
 ]
 
 export const nonRegistryTextTargetIds: readonly string[] = [

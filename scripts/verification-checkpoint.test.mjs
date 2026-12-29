@@ -682,3 +682,27 @@ test('changed checkpoint artifacts are distinct from full checkpoint artifacts',
     assert.equal(readFileSync(join(root, changed.commands[0].outputArtifact), 'utf8'), 'changed')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+test('registry changes include every partition of the component suite', async () => {
+  const {affectedBrowserChecks} = await import('./verification-checkpoint.mjs')
+  const ids = affectedBrowserChecks(['builder/src/registry/theme-registry-catalog-support.ts']).map(entry=>entry.id)
+  for (const id of ['browser-component-variants','browser-batch-inspector','browser-batch-native','browser-batch-owners']) assert.equal(ids.filter(value=>value===id).length,1,id)
+})
+
+test('explicit resume requires matching runtime and artifact, never reuses failures or stateful journeys', async () => {
+  const {canResumeBrowser} = await import('./scoped-recovery.mjs')
+  const saved = {id:'browser-visual-regression',completed:true,exit:0,runtimeIdentity:'same',timingHash:'intact'}
+  assert.equal(canResumeBrowser(saved,true,'same','intact'),true)
+  for (const change of [{exit:1},{completed:false},{id:'browser-pairing'},{id:'browser-batch-owners'},{id:'browser-ai-harness'},{timingHash:null}]) assert.equal(canResumeBrowser({...saved,...change},true,'same','intact'),false)
+  for (const args of [[false,'same','intact'],[true,null,'intact'],[true,'changed','intact'],[true,'same','changed']]) assert.equal(canResumeBrowser(saved,...args),false)
+})
+test('a passed suite title cannot replace missing or duplicate target evidence', async () => {
+  const {validateTargetEvidence} = await import('./scoped-recovery.mjs')
+  const checkpoint={supported:{'form.control.text':{owner:'form.control.text',projection:'.fi-input',spec:'e2e/example.spec.ts',assertion:'forms'}},aliases:{}}
+  const row={file:'example.spec.ts',title:'forms',status:'passed',targets:[]}
+  assert.throws(()=>validateTargetEvidence(checkpoint,[row]),/form.control.text/)
+  row.targets=['Light','Dark'].map(mode=>({id:'form.control.text',projection:'.fi-input',mode,kind:'paint'}))
+  row.targets.push({id:'form.control.text',projection:'.fi-input',mode:'both',kind:'export'})
+  assert.doesNotThrow(()=>validateTargetEvidence(checkpoint,[row]))
+  row.targets.push(row.targets[0])
+  assert.throws(()=>validateTargetEvidence(checkpoint,[row]),/form.control.text/)
+})

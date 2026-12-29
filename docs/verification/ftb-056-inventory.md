@@ -79,6 +79,8 @@ expanded-markup inspection.
 
 ## Promoted text-color targets
 
+**Correction for FTB-193:** the six `support.*` mappings below are implementation notes, not application-wide verification. Only the tooltip background and arrow and a light badge sample were directly exercised by the paired fixture. Use the [current coverage checkpoint](../../builder/src/registry/coverage-checkpoint.json) for dispositions.
+
 | Target | Verified selector | Runtime fixture | Scope implemented | Evidence |
 | --- | --- | --- | --- | --- |
 | `form.product-name` | `.fi-fo-text-input .fi-input` | `/demo/admin/forms-showcase` | Global, component, variant, focus state | Existing product-name browser/unit coverage; focused state slot assertion in `ftb-056-text-color-*.spec.ts` |
@@ -143,6 +145,12 @@ expanded-markup inspection.
 | `infolist.entry.repeatable` | `.fi-in-repeatable .fi-in-text`, `.fi-in-table-repeatable .fi-in-text` | `/demo/admin/infolists-showcase`, list and table repeatables | Application-wide verified; global light/dark values | Native child text isolation across both repeatable renderers; browser, export, and MCP discovery/read coverage |
 | `navigation.login` | `.fi-simple-header-heading`, `.fi-simple-header-subheading` | `/demo/admin/login` | Application-wide verified header text; login content remains separate | Native login header light/dark values and input isolation; browser, export, and MCP discovery/read coverage |
 | `navigation.profile-menu` | `.fi-user-menu-trigger-text`, `.fi-user-menu .fi-dropdown-list-item-label` | `/demo/admin/showcase`, open profile menu | Application-wide verified open-menu labels; topbar trigger is avatar-only in this demo | Open menu label light/dark values and avatar/icon isolation; browser, export, and MCP discovery/read coverage |
+| `support.badge` | `.fi-badge` | `/demo/admin/actions-showcase`, `/demo/admin/showcase` | Application-wide verified; native badge text with global light/dark values | Native fixture assertions, refreshed light/dark snapshots, export/projection parity, and paired MCP/browser support test |
+| `support.breadcrumbs` | `.fi-breadcrumbs` | `/demo/admin/actions-showcase`, resource pages | Application-wide verified; native breadcrumb container text | Explicit support fixture, route audit coverage, refreshed snapshots, export/projection and MCP/browser parity |
+| `support.input` | `.fi-input` | `/demo/admin/forms-showcase` | Application-wide verified; native input value text across shared form controls | FormsShowcase fixture assertions, focused states, refreshed snapshots, export/MCP parity |
+| `support.link` | `.fi-link` | `/demo/admin/actions-showcase` | Application-wide verified; native link text | Explicit support fixture, refreshed snapshots, export/projection and MCP parity |
+| `support.pagination` | `.fi-pagination` | `/demo/admin/actions-showcase`, `/demo/admin/tables-showcase` | Application-wide verified; native pagination controls text | Explicit paginator/support fixture plus table pagination, refreshed snapshots, export/MCP parity |
+| `support.tooltip` | `.tippy-box` (plus `.tippy-arrow` registry selector) | `/demo/admin/actions-showcase` | Application-wide verified tippy.js tooltip text/background; installed source has no `.fi-tooltip` | Visible hover fixture in paired MCP/browser test, allowlisted tippy selectors, export/projection parity |
 
 The action, table, and badge mappings are deliberately global. Button primary and
 secondary now have separately verified variant and hover-state rows. Table and
@@ -168,6 +176,13 @@ badge variant/state dimensions remain unknown/deferred.
 | `modal.content`, `modal.footer`, `modal.heading`, `modal.window` | `.fi-modal-content`, `.fi-modal-footer > :not(.fi-modal-footer-actions)`, `.fi-modal-heading`, `.fi-modal-window` | `modal.content`, `modal.footer`, and `modal.heading` promoted globally; window is proven non-text |
 | `notification.container`, `notification.item`, `notification.success.item` | `.fi-no`, `.fi-no-notification .fi-no-notification-text`, `.fi-no-notification.fi-status-success .fi-no-notification-text` | Generic item and success item promoted; container/non-success variants remain inventory-only |
 | `dashboard.table` | `.fi-wi-table` | Runtime route exists; table-widget descendant projection unknown |
+
+### Support showcase entries
+
+| Entries | Selector evidence | Text-color status |
+| --- | --- | --- |
+| `support.badge`, `support.breadcrumbs`, `support.input`, `support.link`, `support.pagination`, `support.tooltip` | `.fi-badge`, `.fi-breadcrumbs`, `.fi-input`, `.fi-link`, `.fi-pagination`, `.tippy-box`/`.tippy-arrow` | Promoted text surfaces with verified fixtures and refreshed snapshots; tooltip uses bundled tippy.js because no `.fi-tooltip` is emitted |
+| `support.avatar`, `support.dropdown`, `support.icon-button`, `support.icon`, `support.loading-indicator`, `support.loading-section` | `.fi-avatar`, `.fi-dropdown`/`.fi-dropdown-panel`, `.fi-icon-btn`, `.fi-icon`, `.fi-loading-indicator`, `.fi-loading-section` | Proven non-text/icon/container targets; selector and declared metadata evidence recorded in `ftb-193-inventory.md` |
 
 ### Navigation showcase entries
 

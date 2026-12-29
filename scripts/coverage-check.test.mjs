@@ -28,6 +28,14 @@ function entries(status = 'supported', count = approvedInventoryCount) {
   return approvedInventoryIds.slice(0, count).map((id, index) => ({ id, status, registry: `registry.${index}`, evidence: 'verified fixture passed' }))
 }
 
+test('malformed promotions fail integrity without demanding release readiness', () => {
+  for (const change of [{registry:'none'}, {evidence:'unverified'}]) {
+    const rows = entries('partial')
+    rows[0] = {...rows[0], status:'supported', ...change}
+    assert.equal(validateSynchronizedInventory(rows).ok, false)
+  }
+})
+
 test('production readiness is pinned to the independent 132+2 inventory', () => {
   assert.equal(approvedInventoryCount, 134)
   assert.equal(approvedInventoryIds.length, approvedInventoryCount)

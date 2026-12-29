@@ -4,6 +4,7 @@ export { SUPPORTED_FILAMENT_COMPATIBILITY } from '@/registry/theme-registry-cata
 import { coreRegistryEntries } from '@/registry/theme-registry-catalog-core'
 import { formRegistryEntries } from '@/registry/theme-registry-catalog-forms'
 import { showcaseRegistryEntries } from '@/registry/theme-registry-catalog-showcases'
+import { supportRegistryEntries } from '@/registry/theme-registry-catalog-support'
 import paddingCatalog from '@/registry/filament-padding-targets.json'
 import { validatePaddingCatalog, validatePaddingTarget } from '@/registry/padding-registry-validation'
 import { attachComponentCapabilities } from '@/registry/component-variant-catalog'
@@ -25,10 +26,11 @@ export function attachPaddingTargets(
 }
 
 export function createRegistryCatalog(): readonly RegistryEntry[] {
-  const entries = [
+  const entries: FilamentRegistry['entries'] = [
     ...coreRegistryEntries,
     ...formRegistryEntries,
+    ...supportRegistryEntries,
     ...showcaseRegistryEntries,
-  ] satisfies FilamentRegistry['entries']
+  ]
   return attachPaddingTargets(entries.map(attachComponentCapabilities), validatedPaddingCatalog)
 }

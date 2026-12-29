@@ -14,11 +14,27 @@ async function openAuthenticatedBuilder(page: import('@playwright/test').Page) {
 
 async function navigatePreview(page: import('@playwright/test').Page, path: string) {
   const expectedUrl = `${new URL(baseUrl).origin}${path}`
-  await page.getByTitle('Filament preview').evaluate((iframe, url) => {
-    (iframe as HTMLIFrameElement).src = url
-  }, expectedUrl)
-  await expect.poll(() => page.frames().find((frame) => frame !== page.mainFrame())?.url()).toBe(expectedUrl)
+  const currentUrl: string = await page.getByTitle('Filament preview').evaluate((iframe: Element): string => {
+    try {
+      return (iframe as HTMLIFrameElement).contentWindow?.location.href ?? ''
+    } catch {
+      return ''
+    }
+  })
+  if (currentUrl !== expectedUrl) {
+    await page.getByTitle('Filament preview').evaluate((iframe: Element, url: string): void => {
+      (iframe as HTMLIFrameElement).src = url
+    }, expectedUrl)
+  }
+  await expect.poll((): string | undefined => page.frames().find((frame: import('@playwright/test').Frame): boolean => frame !== page.mainFrame())?.url()).toBe(expectedUrl)
   await page.frames().find((frame: import('@playwright/test').Frame): boolean => frame !== page.mainFrame())?.waitForLoadState('load')
+  await expect.poll(async (): Promise<string> => {
+    try {
+      return await page.frameLocator('iframe[title="Filament preview"]').locator('body').evaluate((): string => document.readyState)
+    } catch {
+      return 'navigating'
+    }
+  }).toBe('complete')
 }
 
 test.skip(process.env.COMPOSE_E2E !== '1', 'Requires a running Compose stack')
@@ -70,8 +86,10 @@ test.describe('FTB-007 semantic Inspector', () => {
   test('highlights a stats card instead of its containing section', async ({ page }) => {
     const frame = page.frameLocator('iframe[title="Filament preview"]')
     await page.getByRole('button', { name: 'Inspector' }).click()
+    await expect(frame.locator('html')).toHaveClass(/ftb-inspector-enabled/)
     const card = frame.locator('.fi-wi-stats-overview-stat').first()
     const section = frame.locator('.fi-section').first()
+    // Target the card itself; a physical center hit may land on the sparkline.
     await card.dispatchEvent('mouseover')
     await expect(card).toHaveClass(/ftb-inspector-hover/)
     await expect(section).not.toHaveClass(/ftb-inspector-hover/)

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, lstatSync, globSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
@@ -32,6 +32,32 @@ const rows = [...inventory.matchAll(/^\| `([^`]+)` \| (.+) \|$/gm)].map((match) 
   }
 })
 if (rows.length !== 132 || new Set(rows.map(({ id }) => id)).size !== 132) throw new Error('Expected the approved 132-ID component inventory')
+// Keep source exceptions separate from the frozen spec. Never fabricate a DOM root.
+const vendor = resolve(root,'demo/vendor/filament')
+if (existsSync(vendor)) {
+  const {aliases,candidates} = JSON.parse(load(resolve(root,'builder/src/registry/coverage-checkpoint.json')))
+  for (const [id,proof] of Object.entries(aliases)) {
+    const [owner,selector] = candidates[id] ?? []
+    if (owner!==proof.owner || selector!==proof.projection || !/^[\w/-]+(?:\.blade)?\.php$/.test(proof.source) || proof.source.startsWith('/') || !readFileSync(resolve(vendor,'support',proof.source),'utf8').includes(`'${selector.slice(1)}'`)) throw new Error(`Unconfirmed alias: ${id}`)
+  }
+  const sources = globSync('*/{resources/{css,views},src}/**/*.{php,css}',{cwd:vendor})
+  const provenance = new Map()
+  for (const file of sources.sort()) {
+    for (const token of readFileSync(resolve(vendor,file),'utf8').match(/(?:fi-[\w-]+|tippy-box|tippy-arrow)/g) ?? []) {
+      if (!provenance.has(token)) provenance.set(token,file)
+    }
+  }
+  const unresolved = []
+  for (const row of rows) {
+    const roots = row.declaredRoots.match(/(?:fi|tippy)-[\w-]+/g) ?? []
+    for (const token of roots) {
+      if (!provenance.has(token) && !token.endsWith('-')) unresolved.push(`${row.id}:.${token}`)
+      if (process.argv.includes('--provenance')) console.log(row.id,token,provenance.get(token)??'unresolved')
+    }
+  }
+  if (unresolved.length) console.warn('Unconfirmed installed roots:',unresolved.join(', '))
+  if (!provenance.has('tippy-box') || !provenance.has('tippy-arrow')) throw new Error('Tooltip renderer changed; review installed support CSS')
+} else console.warn('Installed source audit unavailable: demo/vendor/filament absent')
 const output = `${JSON.stringify(rows, null, 2)}\n`
 const variants = load(resolve(root, 'builder/src/registry/filament-component-variants.json'))
 const previewVariants = resolve(root, 'demo/resources/theme-registry/filament-component-variants.json')

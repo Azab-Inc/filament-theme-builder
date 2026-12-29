@@ -1,0 +1,561 @@
+{
+  "counts": {
+    "total": 134,
+    "supported": 35,
+    "partial": 54,
+    "missing": 36,
+    "notApplicable": 9
+  },
+  "blocking": 90,
+  "supported": {
+    "dashboard.chart.series": {
+      "owner": "dashboard.chart",
+      "projection": "renderer",
+      "fixture": "dashboard.revenue-orders-chart",
+      "spec": "e2e/ftb-073-chart-series-variants.spec.ts",
+      "assertion": "edits chart series palettes and types through the native Chart.js instances without reloading"
+    },
+    "support.tooltip": {
+      "owner": "support.tooltip",
+      "projection": ".tippy-box",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "MCP discovers verified support primitives and applies color and tooltip controls in the paired preview"
+    },
+    "form.control.text": {
+      "owner": "form.control.text",
+      "projection": ".fi-fo-text-input .fi-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.textarea": {
+      "owner": "form.control.textarea",
+      "projection": ".fi-fo-textarea",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.select": {
+      "owner": "form.control.select",
+      "projection": ".fi-select-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.checkbox": {
+      "owner": "form.control.checkbox",
+      "projection": ".fi-checkbox-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.radio": {
+      "owner": "form.control.radio",
+      "projection": ".fi-radio-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.toggle": {
+      "owner": "form.control.toggle",
+      "projection": ".fi-toggle",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.toggle-buttons": {
+      "owner": "form.control.toggle-buttons",
+      "projection": ".fi-fo-toggle-buttons",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.checkbox-list": {
+      "owner": "form.control.checkbox-list",
+      "projection": ".fi-fo-checkbox-list",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.slider": {
+      "owner": "form.control.slider",
+      "projection": ".fi-fo-slider",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.color-picker": {
+      "owner": "form.control.color-picker",
+      "projection": ".fi-fo-color-picker .fi-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.date": {
+      "owner": "form.control.date",
+      "projection": ".fi-fo-date-time-picker",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.file-upload": {
+      "owner": "form.control.file-upload",
+      "projection": ".fi-fo-file-upload",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.key-value": {
+      "owner": "form.control.key-value",
+      "projection": ".fi-fo-key-value",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.repeater": {
+      "owner": "form.layout.repeater",
+      "projection": ".fi-fo-repeater",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.builder": {
+      "owner": "form.control.builder",
+      "projection": ".fi-fo-builder",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.tags-input": {
+      "owner": "form.control.tags-input",
+      "projection": ".fi-fo-tags-input",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.code-editor": {
+      "owner": "form.control.code-editor",
+      "projection": ".fi-fo-code-editor",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.markdown-editor": {
+      "owner": "form.control.markdown-editor",
+      "projection": ".fi-fo-markdown-editor",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.rich-editor": {
+      "owner": "form.control.rich-editor",
+      "projection": ".fi-fo-rich-editor",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.modal-table-select": {
+      "owner": "form.control.modal-table-select",
+      "projection": ".fi-fo-modal-table-select",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.control.one-time-code": {
+      "owner": "form.control.one-time-code",
+      "projection": ".fi-one-time-code-input-ctn",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "form.field": {
+      "owner": "form.field",
+      "projection": ".fi-fo-field",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.avatar": {
+      "owner": "support.avatar",
+      "projection": ".fi-avatar",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.badge": {
+      "owner": "support.badge",
+      "projection": ".fi-badge",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.breadcrumbs": {
+      "owner": "support.breadcrumbs",
+      "projection": ".fi-breadcrumbs",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.icon-button": {
+      "owner": "support.icon-button",
+      "projection": ".fi-icon-btn",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.icon": {
+      "owner": "support.icon",
+      "projection": ".fi-icon",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.link": {
+      "owner": "support.link",
+      "projection": ".fi-link",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.dropdown": {
+      "owner": "support.dropdown",
+      "projection": ".fi-dropdown",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.loading-indicator": {
+      "owner": "support.loading-indicator",
+      "projection": ".fi-loading-indicator",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.loading-section": {
+      "owner": "support.loading-section",
+      "projection": ".fi-loading-section",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.pagination": {
+      "owner": "support.pagination",
+      "projection": ".fi-pagination",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support variants and interaction states render in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "support Inspector edits paint and export in independent modes"
+      ]
+    },
+    "support.input": {
+      "owner": "support.input",
+      "projection": ".fi-input-wrp",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "native form variants render independently in both modes",
+      "requiredAssertions": [
+        "batch B native forms and support primitives have independent runtime roots",
+        "paired semantic owners paint native batch B leaves and export both modes",
+        "form Inspector edits paint and export in independent modes"
+      ]
+    }
+  },
+  "aliases": {
+    "support.button": {
+      "owner": "action.button",
+      "projection": ".fi-btn",
+      "source": "resources/views/components/button/index.blade.php",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.callout": {
+      "owner": "form.layout.callout",
+      "projection": ".fi-callout",
+      "source": "resources/views/components/callout.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.empty-state": {
+      "owner": "form.layout.empty-state",
+      "projection": ".fi-empty-state",
+      "source": "resources/views/components/empty-state.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.fieldset": {
+      "owner": "form.layout.fieldset",
+      "projection": ".fi-fieldset",
+      "source": "resources/views/components/fieldset.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.grid": {
+      "owner": "form.layout.grid",
+      "projection": ".fi-grid",
+      "source": "src/View/ComponentAttributeBag.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.section": {
+      "owner": "form.section",
+      "projection": ".fi-section",
+      "source": "resources/views/components/section/index.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.tabs": {
+      "owner": "form.layout.tabs",
+      "projection": ".fi-tabs",
+      "source": "resources/views/components/tabs/index.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.toggle": {
+      "owner": "form.control.toggle",
+      "projection": ".fi-toggle",
+      "source": "resources/views/components/toggle.blade.php",
+      "fixture": "showcase.forms",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    },
+    "support.modal": {
+      "owner": "modal.window",
+      "projection": ".fi-modal-window",
+      "source": "resources/views/components/modal/index.blade.php",
+      "fixture": "showcase.actions",
+      "spec": "e2e/ftb-071-component-variants.spec.ts",
+      "assertion": "support aliases resolve to the intended rendered surface in both modes",
+      "requiredAssertions": [
+        "paired semantic owners paint native batch B leaves and export both modes"
+      ]
+    }
+  },
+  "candidates": {
+    "support.button": [
+      "action.button",
+      ".fi-btn"
+    ],
+    "support.callout": [
+      "form.layout.callout",
+      ".fi-callout"
+    ],
+    "support.empty-state": [
+      "form.layout.empty-state",
+      ".fi-empty-state"
+    ],
+    "support.fieldset": [
+      "form.layout.fieldset",
+      ".fi-fieldset"
+    ],
+    "support.grid": [
+      "form.layout.grid",
+      ".fi-grid"
+    ],
+    "support.section": [
+      "form.section",
+      ".fi-section"
+    ],
+    "support.tabs": [
+      "form.layout.tabs",
+      ".fi-tabs"
+    ],
+    "support.toggle": [
+      "form.control.toggle",
+      ".fi-toggle"
+    ],
+    "support.modal": [
+      "modal.window",
+      ".fi-modal-window"
+    ]
+  }
+}

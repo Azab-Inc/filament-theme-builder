@@ -1,5 +1,7 @@
 # Vue builder
 
+Adding a registry family? Use the [new family checklist](../ARCHITECTURE.md#component-edit-map) before editing.
+
 - For Builder visual critiques, redesigns or UI changes, start with the [workspace design brief](../DESIGN.md).
 
 - Start with the [repository workflow and mode isolation](../AGENTS.md). Use strict TypeScript, Vue `<script setup lang="ts">` followed by `<template>`, `@/` imports and the existing Tailwind utilities. Keep styling out of SFCs; follow [stylesheet rules](src/styles/AGENTS.md) for shared chrome.

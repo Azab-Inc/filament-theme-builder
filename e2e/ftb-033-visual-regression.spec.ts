@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { prepareVisualSurface, settleVisualSurface } from './support/ftb-033-visual-fixture'
 import { journeyBudget } from './support/verification-timeouts'
 
@@ -24,6 +24,7 @@ const surfaces: readonly { id: string; route: string; heading: string; authentic
   { id: 'showcase-index', route: '/demo/admin/showcase', heading: 'Showcase', authenticated: false },
   { id: 'dashboard', route: '/demo/admin', heading: 'Dashboard', authenticated: true },
   { id: 'forms-showcase', route: '/demo/admin/forms-showcase', heading: 'Forms & Schemas', authenticated: true },
+  { id: 'form-variants', route: '/demo/admin/forms-showcase?coverage=variants', heading: 'Forms & Schemas', authenticated: true },
   { id: 'tables-showcase', route: '/demo/admin/tables-showcase', heading: 'Tables', authenticated: true },
   { id: 'infolists-showcase', route: '/demo/admin/infolists-showcase', heading: 'Infolists', authenticated: true },
   { id: 'actions-showcase', route: '/demo/admin/actions-showcase', heading: 'Actions & Modals', authenticated: true },
@@ -53,7 +54,15 @@ test.describe('showcase families visual regression', (): void => {
           if (surface.id === 'forms-showcase') {
             await expect(page.locator('.fi-sc-flex').filter({ hasText: 'Flex layout primary note' })).toBeVisible()
             await expect(page.getByRole('img', { name: 'Fixture image layout' })).toBeVisible()
+            await expect(page.locator('.fi-input-wrp').first()).toBeVisible()
           }
+          if (surface.id === 'actions-showcase') {
+            const support: Locator = page.locator('[data-surface="SupportPrimitives"]')
+            for (const selector of ['.fi-avatar','.fi-breadcrumbs','.fi-icon-btn','.fi-link']) await expect(support.locator(`${selector}:visible`)).toHaveCount(2)
+            await expect(support.locator('.fi-loading-section')).toBeVisible()
+            await expect(support.locator('.fi-pagination')).toBeVisible()
+          }
+          if (surface.id === 'form-variants') await expect(page.locator('[data-form-variants] .fi-fo-table-repeater')).toBeVisible()
           if (surface.id === 'infolists-showcase') await expect(page.locator('.fi-in-code')).toContainText('DEMO-CHAIR-001')
           if (surface.id === 'chart-appearance-showcase') await expect(page.locator('.fi-wi-chart canvas')).toHaveCount(3)
           if (surface.id === 'chart-fixtures-showcase') await expect(page.locator('.fi-wi-chart canvas')).toHaveCount(8)

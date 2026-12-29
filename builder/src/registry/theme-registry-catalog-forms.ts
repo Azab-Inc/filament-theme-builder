@@ -108,7 +108,7 @@ export const formRegistryEntries: readonly RegistryEntry[] = [
   formEntry('form.layout.form', 'Schema form layout', ['.fi-sc.fi-grid', '.fi-ftb-product-schema-form'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
-  formEntry('form.layout.grid', 'Grid layout', ['div > .fi-grid.fi-sc', '.fi-ftb-product-grid'], [
+  formEntry('form.layout.grid', 'Grid layout', ['div > .fi-grid.fi-sc', '.fi-ftb-product-grid', '.fi-grid'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
   formEntry('form.layout.icon', 'Icon layout', ['.fi-sc-icon']),
@@ -116,7 +116,7 @@ export const formRegistryEntries: readonly RegistryEntry[] = [
   formEntry('form.layout.repeater', 'Repeater layout', ['.fi-fo-repeater'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
-  formEntry('form.layout.tabs', 'Tab labels', ['.fi-tabs-item-label'], [
+  formEntry('form.layout.tabs', 'Tab labels', ['.fi-tabs-item-label', '.fi-tabs'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
   formEntry('form.layout.text', 'Text layout', ['.fi-sc-text:not(.fi-fo-field-content-col .fi-sc-text)'], [
@@ -131,7 +131,7 @@ export const formRegistryEntries: readonly RegistryEntry[] = [
   ], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
-  formEntry('form.section', 'Section layout', ['.fi-section-header-heading', '.fi-section-header-description'], [
+  formEntry('form.section', 'Section layout', ['.fi-section-header-heading', '.fi-section-header-description', '.fi-section'], [
     { id: 'color', valueType: 'color', constraints: { pattern: /^#[\da-f]{6}$/i } },
   ]),
   formEntry('form.product-reference', 'Product reference', ['.fi-ftb-product-reference'], [

@@ -84,6 +84,13 @@ const semanticMappings: Map<string, SemanticMapping> = new Map<string, SemanticM
   ['navigation.login\u0000color', { selector: '.fi-simple-header-heading, .fi-simple-header-subheading', property: 'color' }],
   ['navigation.profile-menu\u0000color', { selector: '.fi-user-menu-trigger-text, .fi-user-menu .fi-dropdown-list-item-label', property: 'color' }],
   ['navigation.topbar.navigation-text\u0000color', { selector: '.fi-topbar-item-label', property: 'color' }],
+  ['support.badge\u0000color', { selector: '.fi-badge', property: 'color' }],
+  ['support.breadcrumbs\u0000color', { selector: '.fi-breadcrumbs', property: 'color' }],
+  ['support.input\u0000color', { selector: '.fi-input', property: 'color' }],
+  ['support.link\u0000color', { selector: '.fi-link', property: 'color' }],
+  ['support.pagination\u0000color', { selector: '.fi-pagination', property: 'color' }],
+  ['support.tooltip\u0000background', { selector: '.tippy-box', property: '--tippy-background-color' }],
+  ['support.tooltip\u0000color', { selector: '.tippy-box', property: 'color' }],
   ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
 ])
 CHART_APPEARANCE_CONTROLS.forEach((control: ChartAppearanceControl): void => { semanticMappings.set(`${control.targetId}\u0000${control.id}`, { selector: control.selector, property: control.property }) })

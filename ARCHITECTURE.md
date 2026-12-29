@@ -203,6 +203,8 @@ For chart controls, rendering delays, or DOM ownership fixtures, follow the [cha
 
 ### Component edit map
 
+**New registry family:** wire the catalog and selector ownership, classify text in `theme-text-inventory.ts`, and represent unsupported padding explicitly in `filament-padding-targets.json` (`npm run padding:sync`). Check native roots with `node scripts/component-inventory-sync.mjs --check --provenance`. Trace the painted element through the preview bridge, vanilla/Tailwind exports, Inspector, and paired token discovery. Exercise both modes and affected states on deterministic fixtures. Keep unproven rows partial. Promote through `coverage-checkpoint.json` only with independent executed browser assertions; sync `COVERAGE.md` and run `npm run check:registry`.
+
 | Change | Start here | Check the consumer |
 | --- | --- | --- |
 | Component metadata, aliases or states | `builder/src/registry/filament-component-variants.json`, `component-variant-catalog.ts` | `component-capability-validation.ts`, `npm run inventory:check` |

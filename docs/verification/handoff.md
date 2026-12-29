@@ -7,11 +7,15 @@ and forwards the stage plus checkpoint and checker to the shared script.
 
 ## Scoped handoff
 
+After approval put the focused checks first in one criteria file. Preview deadlines with `npm run verify:scoped -- --stage C --criteria-file .git/task.json --plan-only`. Run the focused scope through this adapter, then append required groups and use `--resume` on that same stage/path. Keep expensive browser groups for the final run. Use the named groups instead of a combined shell timeout. For a terminal wait use `jobs.mjs wait ID --until-terminal` with the launch receipt’s outer timeout. Generate result tables with `node scripts/verify-scoped.mjs --report --stage C --criteria-file .git/task.json`. Review and acceptance are separate decisions.
+
+Browser failure inventories beside `timing.json` contain test name, revision, signature and next action. Compare the original execution against a matching pre-edit record through `workflow.mjs classify`; a history match alone never excuses a failure.
+
 Run `npm run verify:diagnose -- browser-smoke browser-clarity` for immediate diagnostics against the existing Compose gateway. This executes the canonical browser commands without replacing acceptance evidence. Scoped plans run browser checks before broad units/build. Use `npm run verify:status -- --criteria-file .git/name.json --compact` for current progress. Browser `progress.json` includes the live test and named step; `timing.json` records final cases. Unit slowest-file entries include test counts and static `mount(App)` sites (a loop may execute one site many times).
 
 ### Scope changes and recovery
 
-Keep one criteria path per task and stage. The adjacent `<criteria>.<stage>.scope.json` retains the original criteria, revisions and failed invocation IDs. `--resume` accepts additive criteria and compares each retained command's environment, revision, inputs and artifacts independently. Normal browser checks always rerun. Editing one Playwright spec does not invalidate PHP or builder unit results. Update the input map when introducing a new shared fixture dependency.
+Keep one criteria path per task and stage. The adjacent `<criteria>.<stage>.scope.json` retains the original criteria, revisions and failed invocation IDs. `--resume` accepts additive criteria and compares each retained command's environment, revision, inputs and artifacts independently. Explicit resume can reuse successful smoke and visual groups with unchanged local Compose identity and matching all-passed timing artifacts. Stateful and provider journeys run fresh. Editing one Playwright spec does not invalidate PHP or builder unit results. Update the input map when introducing a new shared fixture dependency.
 
 Removing an assertion, criterion or check requires an approved decision. Review the delta, then include `scopeDecision` in the criteria document with the reported `transition` digest, `approvalRef`, `reason`, and `evidence` reference. This is a local audit record, not proof of authorization. An unresolved failure still blocks handoff: restore the failed check and verify a passing run. Reuse the same files after interruption. Never replace the history to get a green result.
 
@@ -23,7 +27,7 @@ For edits limited to the ticket/index/order or numbered verification Markdown, u
 
 Run `npm run verify:status` for the latest run or append `-- --criteria-file .git/name.json` for a scoped run. Check elapsed time, last activity, remaining IDs, and unit file count/p50/p95 before interrupting. `npm run verify:recovery` exercises interruption and resume with the installed host recorder. A partial checkpoint never passes handoff.
 
-Use `--resume` with the original stage and criteria file. The scoped runner checks source inputs declared in `scripts/verification-policy.mjs`, configuration and lockfiles, revision, effective environment, timeout, record and log. Browser checks always need fresh execution. Full-tree checks and unknown commands stay conservative. When verification starts consuming a new input, update its contract before recording. Use `trackers` for a tracker-only handoff. Avoid concurrent writers to one criteria file.
+Use `--resume` with the original stage and criteria file. The scoped runner checks source inputs declared in `scripts/verification-policy.mjs`, configuration and lockfiles, revision, effective environment, timeout, record and log. Full-tree checks and unknown commands stay conservative. When verification starts consuming a new input, update its contract before recording. Use `trackers` for a tracker-only handoff. Avoid concurrent writers to one criteria file.
 
 `browser-bridge-inspector`, `browser-unique-id`, `browser-topbar-relay`, `browser-pairing` and `browser-ai-harness` are independently selectable. Older criteria that covered the combined batches need all corresponding IDs. `verify:changed` also follows the explicit dependency map. Use the existing heavy-app timeout constants for production editor mounts and expensive lifecycle fixtures; inspect the slowest files before increasing limits.
 

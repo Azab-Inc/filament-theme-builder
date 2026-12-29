@@ -218,7 +218,7 @@ All roots below are verified in `demo/vendor/filament/forms/resources/css/compon
 | `support.section` | `.fi-section` | see form.section | default, collapsed | `partial` |
 | `support.tabs` | `.fi-tabs` | contained, vertical | active | `surface` |
 | `support.toggle` | `.fi-toggle` | on/off | on, off, disabled | `partial` |
-| `support.tooltip` | `.fi-tooltip` | default | visible | `absent` |
+| `support.tooltip` | `.tippy-box`, `.tippy-arrow` | default | visible | `css-controlled` |
 
 ### Panel shell, pages, and authentication
 

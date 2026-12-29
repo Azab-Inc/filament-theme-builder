@@ -119,10 +119,10 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
       latestTestedFilament: '5.9.0',
       entryCount: 134,
       uniqueEntryCount: 134,
-      counts: { total: 134, supported: 35, notApplicable: 0 },
-      gate: { objectiveReady: false, blockingCount: 99, blockingIdCount: 99 },
+      counts: { total: 134, supported: 69, notApplicable: 9 },
+      gate: { objectiveReady: false, blockingCount: 56, blockingIdCount: 56 },
     })
-    expect(Number(approvedRead?.coverageRead?.counts?.partial ?? -1) + Number(approvedRead?.coverageRead?.counts?.missing ?? -1)).toBe(99)
+    expect(Number(approvedRead?.coverageRead?.counts?.partial ?? -1) + Number(approvedRead?.coverageRead?.counts?.missing ?? -1)).toBe(56)
 
     const mutationCall: ActualAiPhaseEvent | undefined = tokenCalls.find((event: ActualAiPhaseEvent): boolean => event.args?.action === 'set' && event.args.target?.kind === 'coverage')
     expect(mutationCall).toBeDefined()
@@ -175,3 +175,4 @@ Use only the native filament-theme-builder MCP tools, in this exact order:
   }
 })
 import { runPairedScenario } from './support/actual-ai-scenario'
+import checkpoint from '../builder/src/registry/coverage-checkpoint.json'

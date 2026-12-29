@@ -22,7 +22,7 @@ export function validateManifestSchema(markdown) {
 export function parseCoverageEntries(markdown) {
   return markdown.split('## Historical demo-panel coverage record')[0].split('\n').filter((line) => /^\| `[^`]+` \|/.test(line)).map((line) => {
     const columns = line.split('|').map((column) => column.trim())
-    return { id: columns[1]?.replace(/^`|`$/g, ''), family: columns[2], status: columns[3], registry: columns[4], evidence: columns[6] }
+    return { id: columns[1]?.replace(/^`|`$/g, ''), family: columns[2], status: columns[3], registry: columns[4], showcase: columns[5], evidence: columns[6] }
   })
 }
 
@@ -61,6 +61,8 @@ export function validateSynchronizedInventory(entries, approvedIds = approvedInv
   for (const id of approved) if (!ids.includes(id)) issues.push(`inventory is missing approved ID: ${id}`)
   for (const entry of entries) {
     if (!VALID_STATUSES.includes(entry.status)) issues.push(`entry ${entry.id} has an invalid status`)
+    if (['partial','supported'].includes(entry.status) && (!entry.registry?.trim() || entry.registry.trim() === 'none')) issues.push(`entry ${entry.id} has no registry reference`)
+    if (entry.status === 'supported' && (/unverified|missing|selector-only/i.test(entry.evidence) || !/verified|passed|evidence/i.test(entry.evidence))) issues.push(`entry ${entry.id} lacks independent verified evidence`)
     if (!entry.evidence?.trim()) issues.push(`entry ${entry.id} has no evidence`)
     else if (entry.status === 'not-applicable' && !NOT_APPLICABLE_EVIDENCE_PATTERN.test(entry.evidence)) issues.push(`entry ${entry.id} lacks an explicit non-applicable justification`)
   }
@@ -75,6 +77,16 @@ export function checkCoverageFiles({ root = resolve(new URL('..', import.meta.ur
   const entries = parseCoverageEntries(canonicalText)
   const synchronized = validateSynchronizedInventory(entries)
   const readiness = validateProductionReadiness(entries)
+  const checkpoint = JSON.parse(readFileSync(new URL('../builder/src/registry/coverage-checkpoint.json', import.meta.url)))
+  for (const entry of entries) {
+    const proof = checkpoint.supported[entry.id] ?? checkpoint.aliases[entry.id]
+    if (!proof && !['supported','not-applicable'].includes(entry.status)) continue
+    const expected = checkpoint.supported[entry.id] ? 'supported' : 'not-applicable'
+    if (!proof || entry.status !== expected || entry.registry !== `\`${proof.owner}\`` || !proof.projection || !entry.showcase?.includes(`\`${proof.fixture}\``) || !proof.assertion || !/^e2e\/[\w-]+\.spec\.ts$/.test(proof.spec) || !readFileSync(new URL('../'+proof.spec,import.meta.url),'utf8').includes(`test('${proof.assertion}'`)) {
+      synchronized.issues.push(`entry ${entry.id} lacks a matching coverage checkpoint`)
+    }
+  }
+  synchronized.ok = !synchronized.issues.length
   return { ...synchronized, ok: schema.ok && synchronized.ok, issues: [...schema.issues, ...synchronized.issues], productionReady: readiness.ok, readinessIssues: readiness.issues }
 }
 

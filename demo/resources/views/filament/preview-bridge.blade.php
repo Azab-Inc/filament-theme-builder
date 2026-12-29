@@ -199,6 +199,13 @@
                 ['navigation.login\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default', 'validation'] }],
                  ['navigation.profile-menu\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default', 'open'] }],
                  ['navigation.topbar.navigation-text\u0000color', { type: 'color', component: 'navigation', variants: [], states: ['default'] }],
+                 ['support.badge\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.breadcrumbs\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.input\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.link\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.pagination\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.tooltip\u0000background', { type: 'color', component: 'support', variants: [], states: [] }],
+                 ['support.tooltip\u0000color', { type: 'color', component: 'support', variants: [], states: [] }],
             ['global.primary\u0000primary', { type: 'color', component: undefined, variants: [], states: [] }],
         ]);
         const semanticOverrideMappings = new Map([
@@ -275,6 +282,13 @@
              ['infolist.entry.key-value\u0000color', { selector: '.fi-in-key-value th, .fi-in-key-value td', property: 'color' }],
              ['infolist.entry.repeatable\u0000color', { selector: '.fi-in-repeatable .fi-in-text, .fi-in-table-repeatable .fi-in-text', property: 'color' }],
              ['infolist.layout.flex\u0000color', { selector: '.fi-sc-flex > .fi-growable:not(:has(.fi-in-text)) > span', property: 'color' }],
+             ['support.badge\u0000color', { selector: '.fi-badge', property: 'color' }],
+             ['support.breadcrumbs\u0000color', { selector: '.fi-breadcrumbs', property: 'color' }],
+             ['support.input\u0000color', { selector: '.fi-input', property: 'color' }],
+             ['support.link\u0000color', { selector: '.fi-link', property: 'color' }],
+             ['support.pagination\u0000color', { selector: '.fi-pagination', property: 'color' }],
+             ['support.tooltip\u0000background', { selector: '.tippy-box', property: '--tippy-background-color' }],
+             ['support.tooltip\u0000color', { selector: '.tippy-box', property: 'color' }],
             ['global.primary\u0000primary', { selector: '.fi-color-primary', property: 'color' }],
         ]);
         @include('filament.preview-chart-controls')

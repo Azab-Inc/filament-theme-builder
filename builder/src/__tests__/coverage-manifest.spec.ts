@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import checkpoint from '@/registry/coverage-checkpoint.json'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -125,15 +126,26 @@ describe('canonical Filament visual coverage manifest', (): void => {
     expect(manifest.latestTestedFilament).toBe(filament?.version.replace(/^v/, ''))
   })
 
-  it('uses the honest status vocabulary and records verified batch-A promotions without pre-approved not-applicable rows', (): void => {
+  it('uses the honest status vocabulary and records verified batch-A/B promotions plus approved not-applicable alias dispositions', (): void => {
     const manifest: CoverageManifest = canonicalManifest()
     expect(COVERAGE_STATUSES).toEqual(['supported', 'partial', 'not-applicable', 'missing'])
     expect(COVERAGE_FAMILIES).toEqual(['widgets', 'layouts', 'forms', 'infolists', 'tables', 'actions', 'notifications', 'support', 'panel'])
     expect(manifest.entries.every((entry: CoverageManifestEntry): boolean => (COVERAGE_STATUSES as readonly string[]).includes(entry.status))).toBe(true)
-    expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'supported')).toHaveLength(35)
-    expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'partial')).toHaveLength(52)
-    expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'missing')).toHaveLength(47)
-    expect(manifest.entries.filter((entry: CoverageManifestEntry): boolean => entry.status === 'not-applicable')).toHaveLength(0)
+    expect(evaluateCoverageReadiness(manifest).counts).toEqual(checkpoint.counts)
+    for (const [id, [owner, selector]] of Object.entries(checkpoint.candidates)) {
+      const entry: CoverageManifestEntry | undefined = manifest.entries.find((candidate: CoverageManifestEntry): boolean => candidate.id === id)
+      expect(entry?.status, id).toBe(Object.prototype.hasOwnProperty.call(checkpoint.aliases,id) ? 'not-applicable' : 'partial')
+      expect(entry?.registryRefs, id).toEqual([owner])
+      const owners: string[] = registry.entries.filter((item: typeof registry.entries[number]): boolean => item.selectors.includes(selector!) && !item.selectorAliases?.[selector!]).map((item: typeof registry.entries[number]): string => item.id)
+      expect(owners,id).toEqual([owner])
+      if (entry?.status === 'not-applicable') {
+        expect(owners,id).toEqual([owner])
+        expect(entry?.registryRefs, id).toEqual([owner])
+        expect(registry.entries.some((item: typeof registry.entries[number]): boolean => item.id === owner), id).toBe(true)
+        expect(owners.filter((candidate: string): boolean => candidate !== owner), id).toEqual([])
+      }
+      else expect(owners.filter((candidate: string): boolean => candidate !== owner),id).toEqual([])
+    }
   })
 
   it('resolves every registry and showcase reference against canonical catalogs', (): void => {
@@ -185,12 +197,10 @@ describe('canonical Filament visual coverage manifest', (): void => {
     const result: CoverageManifestResult = buildCoverageManifestResult(manifest, registry)
     expect(result.manifest).toEqual(manifest)
     expect(result.counts.total).toBe(134)
-    expect(result.counts.supported).toBe(35)
-    expect(result.counts.notApplicable).toBe(0)
-    expect(result.counts.partial + result.counts.missing).toBe(99)
+    expect(result.counts).toEqual(checkpoint.counts)
     expect(result.gate.objectiveReady).toBe(false)
-    expect(result.gate.blockingCount).toBe(99)
-    expect(result.gate.blockingIds).toHaveLength(99)
+    expect(result.gate.blockingCount).toBe(checkpoint.blocking)
+    expect(result.gate.blockingIds).toHaveLength(checkpoint.blocking)
     expect(result.gate.blockingIds).toContain('page.relation-manager')
     expect(result.gate.blockingIds).toContain('page.nested-resource')
     expect(loadCoverageManifest()).toEqual(result)
@@ -230,8 +240,8 @@ describe('canonical Filament visual coverage manifest', (): void => {
     })
     expect(validateCoverageManifest(manifest, registry)).toEqual(manifest)
     expect(evaluateCoverageReadiness(manifest)).toMatchObject({
-      counts: { total: 134, supported: 35, partial: 51, missing: 47, notApplicable: 1 },
-      gate: { objectiveReady: false, blockingCount: 98 },
+      counts: { ...checkpoint.counts, partial: checkpoint.counts.partial-1, notApplicable: checkpoint.counts.notApplicable+1 },
+      gate: { objectiveReady: false, blockingCount: checkpoint.blocking-1 },
     })
     const entry: CoverageManifestEntry | undefined = manifest.entries.find((candidate: CoverageManifestEntry): boolean => candidate.id === 'navigation.tenant-menu')
     expect(entry?.status).toBe('not-applicable')

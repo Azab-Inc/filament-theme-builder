@@ -25,6 +25,8 @@ export function status(path) {
   const lastActivity = state.log && existsSync(state.log) ? statSync(state.log).mtimeMs : state.updated
   const timing = state.timing && existsSync(state.timing) ? JSON.parse(readFileSync(state.timing, 'utf8')) : null
   if (state.browserProgress && existsSync(state.browserProgress)) {
+    const inventory = resolve(state.browserProgress,'../failure-inventory.json')
+    if (existsSync(inventory)) state.failures = JSON.parse(readFileSync(inventory,'utf8')).slice(-10)
     state.browser = JSON.parse(readFileSync(state.browserProgress, 'utf8'))
     if (state.browser.started) state.browser.elapsedSeconds = Math.floor((now - state.browser.started) / 1000)
   }

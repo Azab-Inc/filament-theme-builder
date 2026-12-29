@@ -1,6 +1,7 @@
 import { expect, test, type Download, type Frame, type Locator, type Page, type Request } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { refreshFtb056Auth, resetFtb056Preview, switchFtb056Mode } from './support/ftb-056-text-fixture'
+import { observeCoverage } from './support/coverage-observation'
 import { openNativeCharts } from './support/native-chart-fixture'
 import { journeyBudget } from './support/verification-timeouts'
 import { readNativeChart, readNativeChartOption } from './support/chart-runtime'
@@ -72,6 +73,7 @@ test('edits chart series palettes and types through the native Chart.js instance
   await seriesInput(linePanel, 0, 'background').fill('#112233')
   await expect.poll(async (): Promise<unknown> => (await readNativeChart(frame, lineSelector)).data && ((await readNativeChart(frame, lineSelector)).data as Array<Record<string, unknown>>)[0]?.backgroundColor).toBe('#112233')
   await expect(seriesInput(linePanel, 0, 'background')).toHaveValue('#112233')
+  observeCoverage('dashboard.chart.series','renderer','Light','paint')
   await seriesInput(linePanel, 0, 'border').fill('#223344')
   await seriesInput(linePanel, 0, 'point background').fill('#334455')
   await expect.poll(async (): Promise<unknown> => (((await readNativeChart(frame, lineSelector)).data as Array<Record<string, unknown>>)[0])?.pointBackgroundColor).toBe('#334455')
@@ -83,6 +85,7 @@ test('edits chart series palettes and types through the native Chart.js instance
   await seriesInput(linePanel, 0, 'background').fill('#445566')
   await expect.poll(async (): Promise<unknown> => (((await readNativeChart(frame, lineSelector)).data as Array<Record<string, unknown>>)[0])?.backgroundColor).toBe('#445566')
   await switchFtb056Mode(page, 'Light')
+  observeCoverage('dashboard.chart.series','renderer','Dark','paint')
   await expect(seriesInput(linePanel, 0, 'background')).toHaveValue('#112233')
   await expect.poll(async (): Promise<unknown> => (((await readNativeChart(frame, lineSelector)).data as Array<Record<string, unknown>>)[0])?.backgroundColor).toBe('#112233')
   const initialDatasets: Array<Record<string, unknown>> = (initialLine.data as Array<Record<string, unknown>>).map((dataset: Record<string, unknown>): Record<string, unknown> => ({ label: dataset.label, data: dataset.data }))
@@ -178,4 +181,5 @@ test('edits chart series palettes and types through the native Chart.js instance
   const cssDownload: Download = await cssPending
   const css: string = await readFile((await cssDownload.path())!, 'utf8')
   expect(css).not.toMatch(/#112233|#223344|#334455|#445566|#123abc|#778899|appearance-line|appearance-point|datasets|chart-type/i)
+  observeCoverage('dashboard.chart.series','renderer','both','export')
 })

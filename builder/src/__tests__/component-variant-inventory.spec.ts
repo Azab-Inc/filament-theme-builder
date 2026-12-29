@@ -6,6 +6,7 @@ import type { CoverageManifestEntry } from '@/models/coverage-manifest-entry.mod
 import type { ResolveRequest } from '@/models/theme.model'
 import { COVERAGE_INVENTORY_IDS } from '@/registry/coverage-manifest-catalog'
 import { declaredComponentCoverage, resolveComponentAcceptance } from '@/registry/component-inventory'
+import declarations from '@/registry/component-inventory.json'
 import { loadCoverageManifest } from '@/utils/coverage-manifest-source'
 import { renderSemanticOverrides } from '@/utils/vanilla-css-export-semantic-overrides'
 import { createThemeState, resetThemeStateTest } from './theme-state-test-helpers'
@@ -15,6 +16,14 @@ import { resolve } from 'node:path'
 
 describe('component variant inventory', (): void => {
   resetThemeStateTest()
+
+  it('exposes the installed tooltip roots consistently to raw and runtime inventory consumers', (): void => {
+    const raw: typeof declarations[number] | undefined = declarations.find((row: typeof declarations[number]): boolean => row.id === 'support.tooltip')
+    const rendered: ComponentInventoryEntry | undefined = createThemeRegistry().inventory.find((row: ComponentInventoryEntry): boolean => row.id === 'support.tooltip')
+    expect(raw?.declaredRoots).toBe('`.tippy-box`, `.tippy-arrow`')
+    expect(rendered?.declaredRoots).toBe(raw?.declaredRoots)
+    expect(rendered?.selectors).toEqual(['.tippy-box', '.tippy-arrow'])
+  })
 
   it('pins every declared root, variant axis and state to the approved spec artifact', (): void => {
     expect((): void => { execFileSync(process.execPath, ['scripts/component-inventory-sync.mjs', '--check'], { cwd: resolve(process.cwd(), '..') }) }).not.toThrow()
@@ -31,12 +40,12 @@ describe('component variant inventory', (): void => {
   })
 
   it('maps manifest dispositions onto component inventory acceptance levels', (): void => {
-    expect(resolveComponentAcceptance({ id: 'navigation.tenant-menu', status: 'not-applicable' }, ['css'])).toBe('not-applicable')
+    expect(resolveComponentAcceptance({ id: 'navigation.tenant-menu', status: 'not-applicable' }, ['css'])).toBe('open')
     expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'partial' }, ['renderer'])).toBe('open')
     expect(resolveComponentAcceptance({ id: 'dashboard.chart.series', status: 'supported' }, ['renderer'])).toBe('verified')
     expect(resolveComponentAcceptance({ id: 'form.field', status: 'partial' }, ['css'])).toBe('open')
     expect(resolveComponentAcceptance({ id: 'form.layout.flex', status: 'supported' }, ['css'])).toBe('open')
-    expect(resolveComponentAcceptance({ id: 'form.layout.flex', status: 'supported' }, ['css'], declaredComponentCoverage('form.layout.flex'))).toBe('verified')
+    expect(resolveComponentAcceptance({ id: 'form.layout.flex', status: 'supported' }, ['css'], declaredComponentCoverage('form.layout.flex'))).toBe('open')
   })
 
   it('declares the approved variant and state metadata on batch-A registry entries', (): void => {
@@ -51,6 +60,21 @@ describe('component variant inventory', (): void => {
       required.variants.forEach((variant: string): void => { expect(variants.has(variant), `${row.id}.${variant}`).toBe(true) })
       required.states.forEach((state: string): void => { expect(states.has(state), `${row.id}:${state}`).toBe(true) })
     })
+  })
+
+  it('declares batch-B form and support metadata and resolves supported acceptance', (): void => {
+    const registry: ReturnType<typeof createThemeRegistry> = createThemeRegistry()
+    expect(registry.entries.filter((entry: RegistryEntry): boolean => entry.id.startsWith('support.')).map((entry: RegistryEntry): string => entry.id)).toEqual([
+      'support.avatar', 'support.badge', 'support.breadcrumbs', 'support.dropdown', 'support.icon', 'support.icon-button', 'support.input', 'support.link', 'support.loading-indicator', 'support.loading-section', 'support.pagination', 'support.tooltip',
+    ])
+    const batch: readonly CoverageManifestEntry[] = loadCoverageManifest().manifest.entries.filter((row: CoverageManifestEntry): boolean => ['forms','support'].includes(row.family))
+    expect(batch).toHaveLength(43)
+    for (const row of batch) {
+      const item: ComponentInventoryEntry | undefined = registry.inventory?.find((entry: ComponentInventoryEntry): boolean => entry.id === row.id)
+      expect(item?.acceptance,row.id).toBe(row.status === 'not-applicable' ? 'not-applicable' : 'verified')
+      expect(item?.selectors.length,row.id).toBeGreaterThan(0)
+    }
+    expect(resolveComponentAcceptance({ id: 'support.button', status: 'not-applicable' }, ['css'])).toBe('not-applicable')
   })
 
   it('requires explicit coverage metadata and declares only verified CSS control projections', (): void => {

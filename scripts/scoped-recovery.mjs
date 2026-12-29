@@ -31,3 +31,25 @@ export function runSequence(entries, keepGoing, run) {
   }
   return failed
 }
+
+// Only deterministic, read-only browser fixtures may survive an explicit resume.
+const replayable = new Set(['browser-visual-regression','browser-smoke'])
+export function canResumeBrowser(saved,resume,runtime,timingHash) {
+  return Boolean(resume && saved?.completed === true && saved.exit === 0 && replayable.has(saved.id)
+    && runtime && saved.runtimeIdentity === runtime && timingHash && saved.timingHash === timingHash)
+}
+
+export function validateTargetEvidence(checkpoint,cases) {
+  for (const [id,proof] of Object.entries({...checkpoint.supported,...checkpoint.aliases})) {
+    const titles=new Set([proof.assertion,...(proof.requiredAssertions??[])])
+    const rows=cases.filter(row=>row.file===proof.spec.split('/').at(-1)&&titles.has(row.title)&&row.status==='passed')
+    const events=rows.flatMap(row=>row.targets??[]).filter(event=>event.id===id)
+    const kind=checkpoint.aliases[id]?'alias':'paint'
+    const required=[[kind,'Light'],[kind,'Dark']]
+    if(kind==='paint')required.push(['export','both'])
+    for(const [operation,mode] of required){
+      const observed=events.filter(event=>event.mode===mode&&event.kind===operation&&event.projection===proof.projection)
+      if(observed.length!==1)throw new Error(`Missing or duplicate runtime evidence for ${id}: ${operation} ${mode}`)
+    }
+  }
+}

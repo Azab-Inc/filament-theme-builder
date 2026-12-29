@@ -87,6 +87,9 @@ describe('generated chart PHP consumer contract', (): void => {
     expect(invalidType.data?.datasets?.[0]?.backgroundColor).toBeUndefined()
     expect(invalidType.reports).toContainEqual(expect.stringContaining('Invalid chart type'))
 
+  })
+
+  it('rejects invalid colors and stale consumer schemas', (): void => {
     const invalidColor: ConsumerResult = runConsumer('invalid-color', consumerCharts)
     expect(invalidColor.data?.datasets?.[0]?.backgroundColor).toBeUndefined()
     expect(invalidColor.reports).toContainEqual(expect.stringContaining('Invalid series palette'))
@@ -96,6 +99,9 @@ describe('generated chart PHP consumer contract', (): void => {
     expect(stale.data?.datasets?.[0]?.backgroundColor).toBeUndefined()
     expect(stale.reports).toContainEqual(expect.stringContaining('stale schemaVersion'))
 
+  })
+
+  it('rejects malformed chart keys and series indices', (): void => {
     const invalidKey: ConsumerResult = runConsumer('invalid-key', consumerCharts)
     expect(invalidKey.type).toBe('line')
     expect(invalidKey.data?.datasets?.[0]?.backgroundColor).toBeUndefined()
@@ -106,6 +112,9 @@ describe('generated chart PHP consumer contract', (): void => {
     expect(invalidIndex.data?.datasets?.[0]).toEqual({ label: 'Revenue (cents)', data: [1, 2], borderColor: '#000000', custom: 'keep' })
     expect(invalidIndex.reports).toContainEqual(expect.stringContaining('Invalid series index'))
 
+  })
+
+  it('rejects malformed series keys and tolerates missing configuration', (): void => {
     const invalidSeriesKey: ConsumerResult = runConsumer('invalid-series-key', consumerCharts)
     expect(invalidSeriesKey.type).toBe('line')
     expect(invalidSeriesKey.data?.datasets?.[0]).toEqual({ label: 'Revenue (cents)', data: [1, 2], borderColor: '#000000', custom: 'keep' })

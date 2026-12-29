@@ -5,11 +5,13 @@ namespace App\Filament\Pages\Showcase;
 use App\Filament\Pages\Showcase\Forms\CustomerContactForm;
 use App\Filament\Pages\Showcase\Forms\OrderStatusForm;
 use App\Filament\Pages\Showcase\Forms\ProductEditorForm;
+use App\Filament\Pages\Showcase\Forms\VariantFixtures;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use LogicException;
 use UnitEnum;
 
@@ -28,6 +30,9 @@ class FormsShowcase extends Page
     /** @var array<string, mixed> */
     public array $data = [];
 
+    #[Locked]
+    public bool $showVariants = false;
+
     public static function getSlug(?Panel $panel = null): string
     {
         return 'forms-showcase';
@@ -35,6 +40,13 @@ class FormsShowcase extends Page
 
     public function mount(): void
     {
+        $this->showVariants = request()->query('coverage') === 'variants';
+        if ($this->showVariants) {
+            $this->showcaseForm()->fill();
+
+            return;
+        }
+
         $this->showcaseForm()->fill([
             'product_name' => 'Considered Field Notebook',
             'product_reference' => 'FIXTURE-PRODUCT-001',
@@ -48,6 +60,9 @@ class FormsShowcase extends Page
             'product_long_text' => 'A long deterministic fixture paragraph keeps the showcase readable while exercising long-form text treatment without relying on persisted content.',
             'product_compare_price' => '28.00',
             'product_tags' => ['demo', 'featured'],
+            'builder_content' => [
+                ['type' => 'paragraph', 'data' => ['text' => 'Builder content']],
+            ],
             'product_variants' => [
                 ['name' => 'Natural', 'sku' => 'NOTEBOOK-NATURAL'],
             ],
@@ -77,6 +92,10 @@ class FormsShowcase extends Page
 
     public function form(Schema $schema): Schema
     {
+        if ($this->showVariants) {
+            return $schema->components(VariantFixtures::components())->statePath('data');
+        }
+
         return $schema
             ->components([
                 Section::make('ProductEditorForm')
@@ -89,6 +108,12 @@ class FormsShowcase extends Page
 
     public function save(): void
     {
+        if ($this->showVariants) {
+            $this->showcaseForm()->validate();
+
+            return;
+        }
+
         $this->showcaseForm()->validate();
 
         try {

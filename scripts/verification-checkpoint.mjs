@@ -436,6 +436,10 @@ export function deriveScopedPlan({ criteria, plan = verificationPlan() } = {}) {
       if (criterion.checks.includes('units') && !criterion.checks.includes('registry')) criterion.checks.push('registry')
     }
   }
+  for (const criterion of normalized) {
+    criterion.checks = [...browserClosure(criterion.checks)]
+    for (const id of criterion.checks) checkIds.add(id)
+  }
   const order = ['lint', 'wiring', 'registry', 'e2e-types', 'builder-types', 'browser-smoke', 'browser-clarity', 'browser-editor-layout', 'browser-export-ui', 'browser', 'tooling', 'units', 'builder-build', 'php']
   const rank = (id) => order.includes(id) ? order.indexOf(id) : id.startsWith('browser-') ? order.indexOf('browser') : order.length
   const commandIds = [...checkIds].sort((a, b) => rank(a) - rank(b))
@@ -450,7 +454,19 @@ export function readCriteriaFile(path) {
 
 const exportChecks = ['browser-export-ui', 'browser-export-handoff', 'browser-export-consumer', 'browser-export-mcp', 'browser-export-tabs']
 export function expandCheckId(id) { return id === 'browser-theme-export' ? exportChecks : [id] }
+function browserClosure(checks) {
+  const dependencies = {
+    'browser-theme-export':exportChecks,
+    'browser-coverage-manifest':['browser-component-variants','browser-chart-appearance'],
+    'browser-component-variants':['browser-batch-inspector','browser-batch-native','browser-batch-owners'],
+  }
+  const ids = new Set(checks)
+  for (const id of ids) for (const dependency of dependencies[id] ?? []) ids.add(dependency)
+  return ids
+}
 const browserDependencies = [
+  [/^(?:builder\/src\/registry\/coverage-|COVERAGE\.md$)/, ['browser-coverage-manifest']],
+  [/^e2e\/support\/batch-b\.ts$/, ['browser-component-variants']],
   [/^builder\/src\/(?:components\/(?:BuilderShell|ToolbarMenu|EditorToolbar|EditorWorkspace|PreviewViewport)|styles\/(?:editor-responsive|dashboard-editor-layout))/, ['browser-editor-layout','browser-smoke']],
   [/^(?:builder\/src\/(?:utils\/(?:theme-css-export|fully-explicit-theme-export|tailwind-css-export|export-css-parser|theme-export-options-validation|theme-export-handoff-features|theme-export-handoff-constants|theme-handoff-export-validation|panel-provider-snippet|panel-provider-example|panel-branding-export|icon-export|theme-installation-guidance)|components\/(?:ThemeExportOptions|ThemeExportHandoff|EditorToolbar)|composables\/use-(?:builder-exports|theme-css-export-read|theme-handoff-export-read|theme-handoff-export|export-clipboard))|demo\/app\/Mcp\/(?:Tools\/LocalThemeExport|ThemeRelay\/ThemeExportQueryValidator))/, ['browser-theme-export']],
   [/^(?:builder\/src\/(?:components\/(?:ChartAppearance|ChartRenderer|ChartSeries|ChartType|ChartExport)|composables\/use-chart-|registry\/(?:chart-|filament-chart-|theme-registry)|utils\/(?:theme-relay-|vanilla-css-export-semantic|chart-))|demo\/(?:resources\/(?:views\/filament\/preview-|theme-registry\/filament-chart-|js\/preview-chart-)|app\/(?:Mcp\/Tools\/LocalThemeTokenOperation|Filament\/Widgets\/|Filament\/Pages\/Showcase\/ChartFixtures|Filament\/Support\/ChartFixture))|e2e\/support\/chart-(?:runtime|fixtures))/, ['browser-chart-appearance']],
@@ -466,8 +482,7 @@ const browserDependencies = [
 ]
 
 export function affectedBrowserChecks(paths) {
-  const ids = new Set(browserDependencies.flatMap(([pattern, targets]) => paths.some(path => pattern.test(path)) ? targets : []))
-  if (ids.has('browser-theme-export')) for (const id of exportChecks) ids.add(id)
+  const ids = browserClosure(browserDependencies.flatMap(([pattern, targets]) => paths.some(path => pattern.test(path)) ? targets : []))
   return browserCommands().filter(entry => ids.has(entry.id))
 }
 
@@ -487,7 +502,12 @@ export function browserCommands({ changedSpecs = null } = {}) {
       ['browser-export-tabs', 'e2e/ftb-026-export-handoff.spec.ts', '--grep-invert', 'exports per-draft'],
     ].map(([id,...specs]) => ({ id, command:'npx', args:['playwright','test',...specs], cwd:'.', env, resumeReusable:false })),
     { id: 'browser-coverage-manifest', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-032-coverage-manifest.spec.ts', 'e2e/ftb-032-coverage-manifest-mcp.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
-    { id: 'browser-component-variants', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-071-component-variants.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
+    ...[
+      ['browser-batch-inspector','--grep','Inspector edits paint'],
+      ['browser-batch-native','--grep','native form variants|batch B native|support aliases|support variants'],
+      ['browser-batch-owners','--grep','paired semantic owners|MCP discovers verified support'],
+      ['browser-component-variants','--grep-invert','Inspector edits paint|native form variants|batch B native|support aliases|support variants|paired semantic owners|MCP discovers verified support'],
+    ].map(([id,flag,pattern])=>({id,command:'npx',args:['playwright','test','e2e/ftb-071-component-variants.spec.ts',flag,pattern],cwd:'.',env,resumeReusable:false})),
     { id: 'browser-chart-appearance', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-072-chart-appearance.spec.ts', 'e2e/ftb-072-chart-rendering.spec.ts', 'e2e/ftb-072-chart-mcp.spec.ts', 'e2e/ftb-073-chart-series-variants.spec.ts', 'e2e/ftb-073-chart-mcp.spec.ts', 'e2e/ftb-074-chart-fixtures.spec.ts', 'e2e/ftb-075-chart-export.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-editor-layout', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-050-editor-layout.spec.ts', 'e2e/ftb-019-responsive-preview.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },
     { id: 'browser-bridge-inspector', command: 'npx', args: ['playwright', 'test', 'e2e/ftb-007-bridge.spec.ts', 'e2e/ftb-007-inspector.spec.ts', '--reporter=line'], cwd: '.', env, resumeReusable: false },

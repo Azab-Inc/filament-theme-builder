@@ -1516,7 +1516,7 @@
   },
   {
     "id": "support.tooltip",
-    "declaredRoots": "`.fi-tooltip`",
+    "declaredRoots": "`.tippy-box`, `.tippy-arrow`",
     "variantAxes": "default",
     "declaredStates": [
       "visible"

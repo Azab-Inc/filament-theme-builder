@@ -20,7 +20,9 @@ describe('theme registry catalog', (): void => {
       'infolist.entry.code', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'infolist.entry.key-value', 'infolist.entry.repeatable',
       'infolist.entry.text', 'infolist.layout.flex', 'modal.content', 'modal.footer', 'modal.heading', 'modal.window', 'navigation.global-search',
        'navigation.global-search.result-detail-label', 'navigation.global-search.result-detail-value', 'navigation.global-search.result-details', 'navigation.global-search.result-heading', 'navigation.login', 'navigation.profile-menu', 'navigation.sidebar', 'navigation.sidebar-badge',
-       'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.tenant-switcher', 'navigation.topbar', 'navigation.topbar.navigation-text', 'notification.container', 'notification.item', 'notification.success.item', 'table.cell.image', 'table.cell.text', 'table.container', 'table.header', 'table.header-cell', 'widget.custom',
+       'navigation.sidebar-label', 'navigation.sidebar.group-label', 'navigation.tenant-switcher', 'navigation.topbar', 'navigation.topbar.navigation-text', 'notification.container', 'notification.item', 'notification.success.item',
+       'support.avatar', 'support.badge', 'support.breadcrumbs', 'support.dropdown', 'support.icon', 'support.icon-button', 'support.input', 'support.link', 'support.loading-indicator', 'support.loading-section', 'support.pagination', 'support.tooltip',
+       'table.cell.image', 'table.cell.text', 'table.container', 'table.header', 'table.header-cell', 'widget.custom',
     ])
     expect(registry.entries.find((entry) => entry.id === 'button.primary')?.selectors).toEqual(['.fi-btn.fi-color-primary'])
     expect(registry.entries.find((entry) => entry.id === 'button.secondary')?.selectors).toEqual(['.fi-btn.fi-outlined'])
@@ -71,7 +73,7 @@ describe('theme registry catalog', (): void => {
 
   it('classifies verified icon/image entries as non-text without promoting color controls', (): void => {
     const registry: FilamentRegistry = createThemeRegistry()
-    expect(nonTextTargetIds).toEqual(['action.group', 'dashboard.stats.sparkline', 'global.primary', 'form.layout.image', 'form.layout.icon', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'modal.window', 'navigation.sidebar', 'navigation.topbar', 'notification.container', 'table.container'])
+    expect(nonTextTargetIds).toEqual(['action.group', 'dashboard.stats.sparkline', 'global.primary', 'form.layout.image', 'form.layout.icon', 'infolist.entry.color', 'infolist.entry.icon', 'infolist.entry.image', 'modal.window', 'navigation.sidebar', 'navigation.topbar', 'notification.container', 'table.container', 'support.avatar', 'support.dropdown', 'support.icon-button', 'support.icon', 'support.loading-indicator', 'support.loading-section'])
     for (const id of nonTextTargetIds) {
       const entry: RegistryEntry | undefined = registry.entries.find((candidate: RegistryEntry): boolean => candidate.id === id)
       if (id === 'global.primary') {

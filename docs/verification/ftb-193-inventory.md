@@ -1,0 +1,7 @@
+# FTB-193 — evidence reassessment
+
+The 22 form rows and 21 support rows remain in the [frozen inventory](ftb-039-inventory.md). `e2e/support/batch-b.ts` enumerates 22 form roots, the shared input wrapper and ten other support roots. The paired Inspector tests edit the native selectors in light and dark, return to light and verify downloaded CSS. Tooltip uses its own paired semantic journey. Its installed source is `demo/vendor/filament/support/resources/css/components/tooltip.css`; the preview and exporter set `--tippy-background-color` on `.tippy-box` for inheritance by `.tippy-arrow`.
+
+The [checkpoint](../../builder/src/registry/coverage-checkpoint.json) records the nine shared primitives, source templates under `demo/vendor/filament/support`, and exact owner IDs. The source check validates the emitted class. The registry check requires one exact owner. The browser resolves the consumer to its ancestor, self or direct child (grid and empty state), then verifies the shared selector paints that node in both modes. Section and tabs retain narrower text projections. This does not claim all variants of the component owners are complete.
+
+`/demo/admin/forms-showcase?coverage=variants` is an opt-in fixture. It validates without saving and keeps upload storage disabled. Its four desktop/mobile, light/dark baselines supplement the ordinary showcase. Tests exercise password focus, affixes, disabled fields, invalid submissions, radio selection, searchable lists, grouped and disabled toggles, vertical slider tooltips and compact table repeaters.
